@@ -1,0 +1,12 @@
+repos:
+  - name: you/demo-python
+    test: {image: python:3.12-slim, install: "pip install -r requirements.txt pytest", run: "pytest -q"}
+  - name: you/demo-node
+    test: {image: node:22, install: "npm ci", run: "npm test"}
+poll_interval_minutes: 15
+workers: 4
+llm: {provider: gemini, model: SET_FROM_AI_STUDIO, daily_budget: 20, timeout_seconds: 30, fallback: ollama}
+report: {time: "09:00", timezone: Asia/Karachi, channels: [github, slack]}
+alerts: {repo: you/security-alerts, mention: [your-github-username]}
+policy_file: policies/default.policy
+simulator: {enabled: false, seed: 42, records_per_second: 5}
