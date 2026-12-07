@@ -1,5 +1,11 @@
 package io.supplyguard.core;
 
+/** Kind of incoming record. */
 public enum EventType {
-    PUSH, PULL_REQUEST, ADVISORY
+    /** Commits were pushed. */
+    PUSH,
+    /** A pull request changed. */
+    PULL_REQUEST,
+    /** An advisory was published or updated. */
+    ADVISORY
 }

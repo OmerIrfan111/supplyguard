@@ -1,5 +1,9 @@
 package io.supplyguard.core;
 
+/** Package ecosystem. */
 public enum Ecosystem {
-    PYPI, NPM
+    /** Python packages. */
+    PYPI,
+    /** JavaScript packages. */
+    NPM
 }

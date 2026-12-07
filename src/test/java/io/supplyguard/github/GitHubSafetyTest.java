@@ -28,8 +28,7 @@ class GitHubSafetyTest {
 
     @Test
     void nfr3_agentBranchIsAccepted() {
-        assertDoesNotThrow(
-                () -> new NewPullRequest("me/demo", "supplyguard/f1", "main", "t", "b"));
+        assertDoesNotThrow(() -> new NewPullRequest("me/demo", "supplyguard/f1", "main", "t", "b"));
     }
 
     @Test

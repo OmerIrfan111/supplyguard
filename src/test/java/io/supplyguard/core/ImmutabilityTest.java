@@ -50,8 +50,17 @@ class ImmutabilityTest {
         Set<String> functions = new HashSet<>(Set.of("load"));
         Advisory advisory =
                 new Advisory(
-                        "GHSA-x", aliases, Ecosystem.PYPI, "pyyaml", ranges, fixed, functions,
-                        OptionalDouble.of(9.8), Optional.empty(), "bad load", NOW);
+                        "GHSA-x",
+                        aliases,
+                        Ecosystem.PYPI,
+                        "pyyaml",
+                        ranges,
+                        fixed,
+                        functions,
+                        OptionalDouble.of(9.8),
+                        Optional.empty(),
+                        "bad load",
+                        NOW);
         aliases.clear();
         ranges.clear();
         fixed.clear();
@@ -64,8 +73,7 @@ class ImmutabilityTest {
         assertThrows(UnsupportedOperationException.class, () -> advisory.affectedRanges().add("x"));
         assertThrows(UnsupportedOperationException.class, () -> advisory.fixedVersions().add("x"));
         assertThrows(
-                UnsupportedOperationException.class,
-                () -> advisory.vulnerableFunctions().add("x"));
+                UnsupportedOperationException.class, () -> advisory.vulnerableFunctions().add("x"));
     }
 
     @Test
@@ -73,17 +81,31 @@ class ImmutabilityTest {
         List<Evidence> evidence = new ArrayList<>(List.of(new Evidence("app.py", 3)));
         Finding finding =
                 new Finding(
-                        "f1", "me/demo", "GHSA-x",
+                        "f1",
+                        "me/demo",
+                        "GHSA-x",
                         new Dependency(Ecosystem.PYPI, "pyyaml", "5.3", true, Optional.empty()),
-                        Reachability.REACHABLE, Severity.CRITICAL, OptionalDouble.of(9.8),
-                        Optional.of("5.4"), evidence);
+                        Reachability.REACHABLE,
+                        Severity.CRITICAL,
+                        OptionalDouble.of(9.8),
+                        Optional.of("5.4"),
+                        evidence);
         List<Command> commands = new ArrayList<>(List.of(new WriteLog("f1")));
         List<Integer> lines = new ArrayList<>(List.of(5));
         Decision decision = new Decision("f1", commands, lines, "hash");
         AuditRecord audit =
                 new AuditRecord(
-                        NOW, "e1", "me/demo", "f1", "{}", "hash", lines, Optional.empty(),
-                        ActionType.WRITE_LOG, Outcome.SUCCEEDED, "logged");
+                        NOW,
+                        "e1",
+                        "me/demo",
+                        "f1",
+                        "{}",
+                        "hash",
+                        lines,
+                        Optional.empty(),
+                        ActionType.WRITE_LOG,
+                        Outcome.SUCCEEDED,
+                        "logged");
         evidence.clear();
         commands.clear();
         lines.clear();

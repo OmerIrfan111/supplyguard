@@ -22,9 +22,7 @@ class AssessmentTest {
     void fr12_modelCanNeverDeclareAFindingNotReachable() {
         assertThrows(
                 IllegalArgumentException.class,
-                () ->
-                        new Assessment(
-                                Reachability.NOT_REACHABLE, Optional.empty(), Set.of(), ""));
+                () -> new Assessment(Reachability.NOT_REACHABLE, Optional.empty(), Set.of(), ""));
     }
 
     @Test
@@ -44,20 +42,17 @@ class AssessmentTest {
     @Test
     void nfr8_requestAndAnswerCollectionsAreCopiedAndReadOnly() {
         Set<ActionType> actions = new HashSet<>(Set.of(ActionType.OPEN_FIX_PR));
-        Assessment answer =
-                new Assessment(Reachability.UNKNOWN, Optional.empty(), actions, "");
+        Assessment answer = new Assessment(Reachability.UNKNOWN, Optional.empty(), actions, "");
         Set<String> functions = new HashSet<>(Set.of("load"));
         Map<String, String> snippets = new HashMap<>(Map.of("a.py", "x"));
-        AssessmentRequest request =
-                new AssessmentRequest("f1", "pyyaml", "s", functions, snippets);
+        AssessmentRequest request = new AssessmentRequest("f1", "pyyaml", "s", functions, snippets);
         actions.clear();
         functions.clear();
         snippets.clear();
         assertDoesNotThrow(() -> answer.proposedActions().iterator().next());
         assertDoesNotThrow(() -> request.vulnerableFunctions().iterator().next());
         assertDoesNotThrow(() -> request.snippets().get("a.py").length());
-        assertThrows(
-                UnsupportedOperationException.class, () -> answer.proposedActions().clear());
+        assertThrows(UnsupportedOperationException.class, () -> answer.proposedActions().clear());
         assertThrows(
                 UnsupportedOperationException.class, () -> request.vulnerableFunctions().clear());
         assertThrows(UnsupportedOperationException.class, () -> request.snippets().clear());

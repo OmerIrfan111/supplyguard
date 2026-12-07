@@ -1,5 +1,9 @@
 package io.supplyguard.core;
 
+/** Where an alert is sent. */
 public enum Channel {
-    GITHUB, SLACK
+    /** A GitHub issue. */
+    GITHUB,
+    /** A Slack message. */
+    SLACK
 }

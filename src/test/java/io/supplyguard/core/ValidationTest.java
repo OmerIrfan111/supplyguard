@@ -17,8 +17,8 @@ import org.junit.jupiter.params.provider.ValueSource;
 
 /**
  * Partitions. text: null, blank, valid; repository: owner/name, other; CVSS: below 0, in range,
- * above 10, not a number, absent; line: below 1, 1 or more; dependency: direct or transitive, with or
- * without parent; reachability: with or without evidence; commands: none, distinct, repeated,
+ * above 10, not a number, absent; line: below 1, 1 or more; dependency: direct or transitive, with
+ * or without parent; reachability: with or without evidence; commands: none, distinct, repeated,
  * foreign finding; URL: https, other. Boundary values: CVSS -0.1, 0, 10, 10.1; line 0 and 1.
  */
 @Tag("blackbox")
@@ -29,14 +29,30 @@ class ValidationTest {
 
     private static Advisory advisory(OptionalDouble cvss, List<String> ranges) {
         return new Advisory(
-                "GHSA-x", Set.of(), Ecosystem.NPM, "lodash", ranges, List.of(), Set.of(), cvss,
-                Optional.empty(), "", NOW);
+                "GHSA-x",
+                Set.of(),
+                Ecosystem.NPM,
+                "lodash",
+                ranges,
+                List.of(),
+                Set.of(),
+                cvss,
+                Optional.empty(),
+                "",
+                NOW);
     }
 
     private static Finding finding(Reachability reachability, List<Evidence> evidence) {
         return new Finding(
-                "f1", "me/demo", "GHSA-x", DIRECT, reachability, Severity.HIGH,
-                OptionalDouble.empty(), Optional.empty(), evidence);
+                "f1",
+                "me/demo",
+                "GHSA-x",
+                DIRECT,
+                reachability,
+                Severity.HIGH,
+                OptionalDouble.empty(),
+                Optional.empty(),
+                evidence);
     }
 
     @Test
@@ -79,8 +95,7 @@ class ValidationTest {
     @Test
     void fr6_advisoryWithoutAnyAffectedRangeIsRejected() {
         assertThrows(
-                IllegalArgumentException.class,
-                () -> advisory(OptionalDouble.empty(), List.of()));
+                IllegalArgumentException.class, () -> advisory(OptionalDouble.empty(), List.of()));
     }
 
     @Test
@@ -97,15 +112,13 @@ class ValidationTest {
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new Dependency(Ecosystem.NPM, "a", "1", false, Optional.empty()));
-        assertDoesNotThrow(
-                () -> new Dependency(Ecosystem.NPM, "a", "1", false, Optional.of("b")));
+        assertDoesNotThrow(() -> new Dependency(Ecosystem.NPM, "a", "1", false, Optional.of("b")));
     }
 
     @Test
     void fr8_reachableFindingMustCiteEvidence() {
         assertThrows(
-                IllegalArgumentException.class,
-                () -> finding(Reachability.REACHABLE, List.of()));
+                IllegalArgumentException.class, () -> finding(Reachability.REACHABLE, List.of()));
         assertDoesNotThrow(() -> finding(Reachability.UNKNOWN, List.of()));
     }
 
@@ -118,8 +131,10 @@ class ValidationTest {
                 IllegalArgumentException.class,
                 () ->
                         new Decision(
-                                "f1", List.of(new WriteLog("f1"), new WriteLog("f1")),
-                                List.of(), "h"));
+                                "f1",
+                                List.of(new WriteLog("f1"), new WriteLog("f1")),
+                                List.of(),
+                                "h"));
         assertThrows(
                 IllegalArgumentException.class,
                 () -> new Decision("f1", List.of(new WriteLog("f2")), List.of(), "h"));
@@ -134,8 +149,10 @@ class ValidationTest {
                 IllegalArgumentException.class,
                 () ->
                         new ActionResult(
-                                new WriteLog("f1"), Outcome.SUCCEEDED,
-                                Optional.of("http://x"), ""));
+                                new WriteLog("f1"),
+                                Outcome.SUCCEEDED,
+                                Optional.of("http://x"),
+                                ""));
     }
 
     @Test
