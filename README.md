@@ -2,6 +2,8 @@
 
 Agentic supply-chain security system (Software Construction, NUST SEECS).
 
+Team: Omer Irfan, Musa Nadeem, Ali Abdullah.
+
 ## Build
 
 Needs JDK 21 and Git. Docker and Node.js 22 are needed for later features.
