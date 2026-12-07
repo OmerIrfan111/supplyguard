@@ -1,0 +1,10 @@
+target/
+.env
+config.yaml
+*.db
+*.db-wal
+*.db-shm
+*.log
+.idea/
+*.iml
+.vscode/
