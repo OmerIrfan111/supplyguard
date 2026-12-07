@@ -46,7 +46,7 @@ class AppConfigTest {
     void srs24_exampleFileInTheRepositoryIsValid() {
         AppConfig config = AppConfig.load(Path.of("config.example.yaml"));
         assertEquals(2, config.repos().size());
-        assertEquals("pytest -q", config.repos().get(0).test().run());
+        assertEquals("pytest -q", config.repos().get(0).test().orElseThrow().run());
         assertEquals(List.of("your-github-username"), config.alerts().mention());
     }
 
@@ -108,17 +108,14 @@ class AppConfigTest {
                 Set.of("SUPPLYGUARD_GITHUB_TOKEN", "SUPPLYGUARD_WEBHOOK_SECRET"),
                 AppConfig.parse(MINIMAL + "llm: {provider: ollama}\nreport: {channels: [github]}\n")
                         .requiredVariables());
-        assertEquals(
-                Set.of(),
-                AppConfig.parse("simulator: {enabled: true}\n").requiredVariables());
+        assertEquals(Set.of(), AppConfig.parse("simulator: {enabled: true}\n").requiredVariables());
     }
 
     @Test
     void srs24_collectionsCannotBeChanged() {
         AppConfig config = AppConfig.parse(MINIMAL);
         assertThrows(UnsupportedOperationException.class, () -> config.repos().clear());
-        assertThrows(
-                UnsupportedOperationException.class, () -> config.report().channels().clear());
+        assertThrows(UnsupportedOperationException.class, () -> config.report().channels().clear());
         assertThrows(UnsupportedOperationException.class, () -> config.alerts().mention().clear());
     }
 }

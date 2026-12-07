@@ -32,8 +32,7 @@ class SecretsTest {
     void nfr4_everyMissingOrBlankVariableIsNamed() {
         ConfigException e =
                 assertThrows(
-                        ConfigException.class,
-                        () -> Secrets.load(Map.of(B, "  "), List.of(A, B)));
+                        ConfigException.class, () -> Secrets.load(Map.of(B, "  "), List.of(A, B)));
         assertTrue(e.getMessage().contains(A), e.getMessage());
         assertTrue(e.getMessage().contains(B), e.getMessage());
     }

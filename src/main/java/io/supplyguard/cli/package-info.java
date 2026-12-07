@@ -1,4 +1,2 @@
-/**
- * Command line entry point and its commands.
- */
+/** Command line entry point and its commands. */
 package io.supplyguard.cli;
