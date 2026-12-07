@@ -1,0 +1,12 @@
+services:
+  supplyguard:
+    build: .
+    volumes:
+      - ./config.yaml:/app/config.yaml:ro
+      - ./policies:/app/policies:ro
+    environment:
+      - SUPPLYGUARD_GITHUB_TOKEN
+      - SUPPLYGUARD_WEBHOOK_SECRET
+      - SUPPLYGUARD_NVD_API_KEY
+      - SUPPLYGUARD_GEMINI_API_KEY
+      - SUPPLYGUARD_SLACK_WEBHOOK_URL

@@ -1,0 +1,7 @@
+# Reachable high or critical: fix and alert
+IF severity >= HIGH AND reachable == true THEN pr, alert(github), alert(slack)
+# Critical with unknown reachability: fix and alert
+IF severity == CRITICAL AND reachable == unknown THEN pr, alert(github), alert(slack)
+IF severity == HIGH AND reachable == unknown THEN ticket
+IF severity == MEDIUM AND reachable != false THEN ticket
+IF severity >= LOW THEN log
