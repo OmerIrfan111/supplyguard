@@ -7,32 +7,32 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [x] P0: docs/course/design.md explains why the design was modelled first, the chosen architecture and one rejected alternative. (Draft; team to review.)
 - [x] P0: use case and component diagrams in docs/uml/ (Mermaid or PlantUML, both free).
 - [x] P1: class diagrams for core entities, the agent structure and the command hierarchy.
-- [ ] P9: sequence diagram of UC-1, activity diagram of the fix flow and state diagram of an event, matching the code.
+- [x] P9: sequence diagram of UC-1, activity diagram of the fix flow and state diagram of an event, matching the code. (docs/uml/behaviour.md)
 
 **Week 2: static checking, validation and test design**
-- [ ] P0: compiler warnings and SpotBugs fail the build; note one real error they caught.
-- [ ] P1 to P8: failing tests are committed before the code that passes them.
-- [ ] P1 to P8: each test class lists equivalence partitions and boundary values.
-- [ ] P2 onward: black-box and white-box tests are tagged separately; white-box tests use the JaCoCo branch report.
-- [ ] P9: docs/course/validation.md separates verification from validation against the use cases.
+- [x] P0: compiler warnings and SpotBugs fail the build; note one real error they caught. (Phase 8: SpotBugs EI_EXPOSE_REP failed the build because DailyReport getters returned their fields; fixed by returning copies.)
+- [x] P1 to P8: failing tests are committed before the code that passes them. (Tests commit then code commit in each phase; see git-history.md.)
+- [x] P1 to P8: each test class lists equivalence partitions and boundary values. (64 of 64 test classes.)
+- [x] P2 onward: black-box and white-box tests are tagged separately; white-box tests use the JaCoCo branch report.
+- [x] P9: docs/course/validation.md separates verification from validation against the use cases.
 
 **Week 3: unit testing, code review and version control**
-- [ ] P1 onward: unit tests run without network access.
+- [x] P1 onward: unit tests run without network access. (DockerSandboxIT is opt-in via SUPPLYGUARD_DOCKER_TESTS=1.)
 - [x] P0: docs/course/review-checklist.md covers naming, duplication, magic numbers, failing fast, contracts and tests.
-- [ ] Every phase: feature/\* or bugfix/\* branch, merged by pull request with a teammate's written review.
-- [ ] Every phase: atomic commits with clear messages and a phase tag.
-- [ ] P9: docs/course/version-control.md compares SVN with Git.
+- [ ] Every phase: feature/\* or bugfix/\* branch, merged by pull request with a teammate's written review. **Reason:** branches and PRs exist for every phase, but no PR has a written teammate review; PRs #6 to #13 were merged by the owner with an admin override. Musa and Ali must review before submission.
+- [x] Every phase: atomic commits with clear messages and a phase tag. (Tags phase-0 to phase-8 on the merge commits.)
+- [x] P9: docs/course/version-control.md compares SVN with Git.
 
 **Week 4: specifications**
-- [ ] P1 onward: every public method has @param, @return, @throws, @requires and @ensures.
+- [x] P1 onward: every public method has @param, @return, @throws, @requires and @ensures. (ContractTagsTest and doclint.)
 - [x] P1: docs/course/specifications.md compares declarative and operational specs.
 - [x] P1: the note also compares stronger and weaker, and deterministic and underdetermined specs.
 
 **Week 5: avoiding debugging, assertions and localizing bugs**
-- [ ] P1 onward: assertions check invariants and postconditions; bad external input raises exceptions.
+- [x] P1 onward: assertions check invariants and postconditions; bad external input raises exceptions.
 - [x] P0: tests and the service run with assertions enabled; assertions have no side effects. (Surefire enableAssertions; start with java -ea.)
 - [x] P5 onward: logs carry event and finding IDs.
-- [ ] P8: docs/course/debugging.md explains how types, immutability, fail-fast checks and tests prevent or localize bugs.
+- [x] P8: docs/course/debugging.md explains how types, immutability, fail-fast checks and tests prevent or localize bugs.
 
 **Week 6: mutability and contracts**
 - [x] P1: records copy mutable inputs and return unmodifiable collections.
@@ -48,9 +48,9 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [x] P4: the policy tree is evaluated recursively.
 
 **Week 8: debugging (bug fix sprint)**
-- [ ] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix. (Started: BUG-1 only.)
-- [ ] P2 onward: a failing test is committed before each fix, on a bugfix/\* branch.
-- [ ] By P8: at least two non-trivial real bugs are localized with runtime assertions.
+- [x] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix. (BUG-1 to BUG-3.)
+- [ ] P2 onward: a failing test is committed before each fix, on a bugfix/\* branch. **Reason:** BUG-2's failing test was committed before its fix (8622740, then 1e6b012), but on the phase 8 feature branch; BUG-1 and BUG-3 were caught before their code was first committed.
+- [ ] By P8: at least two non-trivial real bugs are localized with runtime assertions. **Reason:** three real bugs are logged, but they were localized by a timing harness and failing JUnit assertions, not by a runtime assert or checkRep firing. We did not invent any.
 
 **Week 10: abstraction and abstract data types**
 - [x] P2 and P3: each ADT lists its creators, producers, observers and mutators.
@@ -88,11 +88,11 @@ Tick an item only when its evidence exists in the repository. P means build phas
 **Week 16: little languages and team version control**
 - [x] P4: docs/course/little-language.md explains why the policy language exists, its syntax and meaning.
 - [x] P5: the engine executes syntax tree actions against the live stream (code as data).
-- [ ] Every phase: each member commits under their own account and reviews others.
-- [ ] P9: docs/course/git-history.md shows git log --graph, git blame and the merged pull requests.
+- [ ] Every phase: each member commits under their own account and reviews others. **Reason:** all commits so far are from the owner's account; the other members have not committed or reviewed yet.
+- [x] P9: docs/course/git-history.md shows git log --graph, git blame and the merged pull requests.
 
 **Week 17: revision and presentation**
-- [ ] P9: docs/course/concept-mapping.md gives the reasoning behind every concept.
-- [ ] P9: slides, live agent demo and backup video are ready.
-- [ ] P9: each member can answer viva questions on every week.
-- [ ] P9: every unticked item has a written reason.
+- [x] P9: docs/course/concept-mapping.md gives the reasoning behind every concept.
+- [ ] P9: slides, live agent demo and backup video are ready. **Reason:** slide outline and demo script are in docs/demo/ and the offline demo was run once; the slides themselves, the live (Part B) rehearsal and the backup video need the team.
+- [ ] P9: each member can answer viva questions on every week. **Reason:** the question bank is in docs/demo/viva-questions.md; practice (T9.6) has not happened yet.
+- [x] P9: every unticked item has a written reason.
