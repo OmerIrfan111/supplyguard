@@ -86,10 +86,28 @@ unchanged:
 | Route | Page | Shows |
 | --- | --- | --- |
 | `#/` | Overview | the hero with every key number, and jump cards to the other pages |
-| `#/findings` | Findings | repository cards with severity, CVSS, reachability and actions |
-| `#/policy` | Policy | the active policy line by line, with hit counts |
-| `#/actions` | Actions & alerts | the outcome matrix next to the alert and report tiles |
-| `#/audit` | Audit trail | the full table with its filters, at full height |
+| `#/findings` | Problems | project cards with severity, risk score, "used by your code" and what was done |
+| `#/policy` | Rules | the rules in use, line by line, with how often each was used |
+| `#/actions` | Actions & alerts | what was done and how it went, next to the alert and report tiles |
+| `#/audit` | History | every decision, with its filters, at full height |
+| `#/help` | Help | what SupplyGuard does, severity levels, actions and a glossary |
+
+## Plain language
+
+The page is written for someone who has never heard of supply-chain security.
+- **Everyday words on screen:** problem (not finding), project (not repository), library (not
+  dependency), rules (not policy), history (not audit trail), fix proposed (not fix PR), issue
+  opened (not ticket), used by your code (not reachable), risk score out of 10 (not CVSS),
+  skipped (not duplicate).
+- **Explanations where they are needed:**
+  - a short note under the counts that are easy to misread;
+  - a tooltip on each footer count;
+  - a "What does this mean?" box (a `<details>` element, no modal) on every panel with
+    jargon.
+- **The Help page** explains the six steps of a check, the four severity levels, the four
+  actions and the words on the page.
+- **Terms in the code, APIs and course documents are unchanged.** Only the text people read
+  on screen changes.
 
 Every page keeps the frame: the nav, the live status, the pause button and the policy line with
 failed, blocked and repeat counts. Sub-pages swap the wordmark for a large page title and a

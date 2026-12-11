@@ -7,21 +7,21 @@
   const TIMEOUT_MS = 4000;
   const SEVERITY_RANK = { CRITICAL: 4, HIGH: 3, MEDIUM: 2, LOW: 1 };
   const ACTION_NAME = {
-    OPEN_FIX_PR: "Fix PR",
-    OPEN_TICKET: "Ticket",
-    SEND_ALERT: "Alert",
-    WRITE_LOG: "Log",
+    OPEN_FIX_PR: "Fix proposed",
+    OPEN_TICKET: "Issue opened",
+    SEND_ALERT: "Alert sent",
+    WRITE_LOG: "Noted",
   };
   const OUTCOME_NAME = {
     SUCCEEDED: "Done",
-    DUPLICATE: "Repeat",
+    DUPLICATE: "Skipped",
     FAILED: "Failed",
     BLOCKED: "Blocked",
   };
   const REACH_NAME = {
-    REACHABLE: "Reachable",
-    UNKNOWN: "Unknown",
-    NOT_REACHABLE: "Not reachable",
+    REACHABLE: "Used by your code",
+    UNKNOWN: "Maybe used",
+    NOT_REACHABLE: "Not used by your code",
   };
   const KEYWORDS = new Set(["IF", "THEN", "AND", "OR", "NOT", "CONTINUE"]);
 
@@ -130,18 +130,18 @@
     const r = s.reports || {};
     setCount("reports", r.count);
     $("#report-note").textContent =
-      "Alerts go to GitHub issues and Slack through an outbox, so an outage only delays them. " +
+      "Alerts go to GitHub and Slack. If they are down, the alert waits and is sent later; nothing is lost. " +
       (r.latest ? "Latest daily report: " + r.latest + "." : "No daily report made yet.");
 
     const line = $("#policy-line");
     line.replaceChildren();
     if (s.policy) {
-      line.append("Policy ");
+      line.append("Rules version ");
       const hash = el("span", "mono", s.policy.hash.slice(0, 12));
       hash.title = s.policy.hash;
-      line.append(hash, " · " + s.policy.rules + " rules · active since " + clock(s.policy.activatedAt));
+      line.append(hash, " · " + s.policy.rules + " rules · in use since " + clock(s.policy.activatedAt));
     } else {
-      line.textContent = "No policy loaded yet";
+      line.textContent = "No rules loaded yet";
     }
     $("#jump-rules").textContent = s.policy ? fmt(s.policy.rules) : "0";
 
@@ -175,8 +175,8 @@
     updateRepoFilter(repos);
     if (findings.length === 0) {
       const empty = el("div", "empty");
-      empty.append(el("strong", null, "No findings yet"));
-      empty.append("Findings appear as soon as events are processed. To start a demonstration run: ");
+      empty.append(el("strong", null, "No security problems found yet"));
+      empty.append("Problems appear here as soon as a project is checked. To try it with made-up projects, run: ");
       empty.append(el("code", null, "java -jar target/supplyguard.jar simulate --rate 10 --dashboard 8080"));
       box.append(empty);
       return;
@@ -205,10 +205,10 @@
         row.append(el("span", "sev sev-" + f.severity, f.severity));
         const pkg = el("span", "pkg", f.package);
         pkg.append(el("span", "ver", "@" + f.version));
-        if (!f.direct) pkg.title = "Transitive dependency";
+        if (!f.direct) pkg.title = "Not used directly: another library brings it in";
         row.append(pkg);
         const meta = el("div", "meta");
-        const adv = el("span", "adv", f.advisory + (f.cvss !== null && f.cvss !== undefined ? " · CVSS " + f.cvss : ""));
+        const adv = el("span", "adv", f.advisory + (f.cvss !== null && f.cvss !== undefined ? " · risk score " + f.cvss + "/10" : ""));
         meta.append(adv);
         const reach = el("span", "reach-cell");
         reach.append(el("span", "reach reach-" + f.reachability), REACH_NAME[f.reachability] || f.reachability);
@@ -216,7 +216,7 @@
         const chips = el("span", "chips");
         const kinds = (f.done || []).filter((d) => d !== "WRITE_LOG");
         if (kinds.length === 0) {
-          chips.append(el("span", "chip", (f.done || []).includes("WRITE_LOG") ? "Logged only" : "Pending"));
+          chips.append(el("span", "chip", (f.done || []).includes("WRITE_LOG") ? "Noted only" : "Not handled yet"));
         } else {
           for (const d of kinds) chips.append(el("span", "chip chip-strong", ACTION_NAME[d] || d));
         }
@@ -267,7 +267,7 @@
     const list = $("#policy");
     if (!p) {
       if (state.policyHash !== "none") {
-        list.replaceChildren(el("li", "empty-policy", "No policy is active yet."));
+        list.replaceChildren(el("li", "empty-policy", "No rules are in use yet."));
         state.policyHash = "none";
       }
       return;
@@ -275,7 +275,7 @@
     state.policyLines = p.lines || [];
     state.policyHash = p.hash;
     $("#policy-meta").textContent =
-      "Rules run top to bottom; the first match wins. Marked lines made decisions in the latest audit rows (×N times).";
+      "For each problem, the rules are read from the top. The first rule that fits decides what to do. A ×N badge shows how many of the latest decisions that rule made.";
     paintPolicy();
   }
 
@@ -309,7 +309,7 @@
     state.hits = new Map();
     if (rows.length === 0) {
       const tr = el("tr", "empty-row");
-      const td = el("td", null, state.repo ? "No actions for this repository yet." : "No actions recorded yet.");
+      const td = el("td", null, state.repo ? "Nothing done for this project yet." : "Nothing recorded yet.");
       td.colSpan = 8;
       tr.append(td);
       tbody.append(tr);
@@ -342,7 +342,7 @@
       tr.append(out);
       const lines = r.ruleLines || [];
       for (const n of lines) state.hits.set(n, (state.hits.get(n) || 0) + 1);
-      tr.append(el("td", "mono", lines.length ? "line " + lines.join(", ") : "none"));
+      tr.append(el("td", "mono", lines.length ? "line " + lines.join(", ") : "no rule"));
       const hash = el("td", "mono", String(r.policyHash).slice(0, 8));
       hash.title = r.policyHash;
       tr.append(hash);
@@ -352,7 +352,7 @@
     const hidden = data.duplicatesHidden || 0;
     $("#audit-note").textContent =
       "Newest first. Each row is one action and the rule that chose it." +
-      (hidden > 0 ? " " + fmt(hidden) + " repeats hidden." : "");
+      (hidden > 0 ? " " + fmt(hidden) + " skipped repeats are hidden." : "");
     paintPolicy();
   }
 
@@ -393,8 +393,8 @@
     } catch (err) {
       if (ctrl.signal.aborted && state.inFlight !== ctrl) return; // replaced by a newer request
       setStatus("stale", state.lastOk
-        ? "Disconnected, data from " + clock(state.lastOk.toISOString())
-        : "Cannot reach SupplyGuard, retrying");
+        ? "Not connected. Showing data from " + clock(state.lastOk.toISOString())
+        : "Cannot reach SupplyGuard. Trying again");
     } finally {
       clearTimeout(timeout);
       if (state.inFlight === ctrl) state.inFlight = null;
@@ -423,20 +423,24 @@
   const PAGES = {
     overview: { title: "", lede: "" },
     findings: {
-      title: "Findings",
-      lede: "Every vulnerable dependency per repository, with severity, CVSS score, reachability and what was done about it.",
+      title: "Problems",
+      lede: "Libraries in your projects with known security holes, how serious each is, and what was done about it.",
     },
     policy: {
-      title: "Policy",
-      lede: "The policy in force, line by line, and how many of the latest decisions each rule made.",
+      title: "Rules",
+      lede: "The rules that decide what to do about each problem, and how often each one was used.",
     },
     actions: {
       title: "Actions & alerts",
-      lede: "What the agent did for each kind of action, and where its alerts and daily reports stand.",
+      lede: "What SupplyGuard did, whether it worked, and where alerts and daily reports stand.",
     },
     audit: {
-      title: "Audit trail",
-      lede: "One row per action, newest first, with the event, the rule lines and the policy version behind it.",
+      title: "History",
+      lede: "Every decision ever made, newest first, with the rule behind it. Nothing here can be changed.",
+    },
+    help: {
+      title: "Help",
+      lede: "What SupplyGuard does and what every word on these pages means.",
     },
   };
 

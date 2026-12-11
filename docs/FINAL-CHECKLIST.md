@@ -54,6 +54,7 @@ gives its status, its evidence and, if it is open, who has to do it.
   - actions by outcome;
   - alerts and reports;
   - the full audit trail with a repository filter and repeats.
+- [x] 3.3a Plain language for anyone: everyday words on screen, a "What does this mean?" box on every panel, tooltips on the counts, and a Help page with the steps, severity levels, actions and a glossary.
 - [x] 3.4 Works offline: no CDN, and the font is bundled under the SIL OFL (`/fonts/OFL.txt`).
 - [x] 3.5 Read only: GET only, loopback address only, CSP `default-src 'self'`, and all data inserted as text (`DashboardServerTest`).
 - [x] 3.6 Live: polls every 2 s, can pause, and shows "stale" when the agent stops answering.

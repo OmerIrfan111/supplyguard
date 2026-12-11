@@ -29,10 +29,11 @@
       <nav aria-label="Pages">
         <ul class="nav-links">
           <li><a href="#/" data-route="overview">Overview</a></li>
-          <li><a href="#/findings" data-route="findings">Findings</a></li>
-          <li><a href="#/policy" data-route="policy">Policy</a></li>
+          <li><a href="#/findings" data-route="findings">Problems</a></li>
+          <li><a href="#/policy" data-route="policy">Rules</a></li>
           <li><a href="#/actions" data-route="actions">Actions &amp; alerts <span class="tag-new" id="nav-pending" hidden>0</span></a></li>
-          <li><a href="#/audit" data-route="audit">Audit</a></li>
+          <li><a href="#/audit" data-route="audit">History</a></li>
+          <li><a href="#/help" data-route="help">Help</a></li>
         </ul>
       </nav>
       <div class="nav-right">
@@ -45,26 +46,27 @@
     </header>
 
     <h1 class="wordmark" aria-label="SupplyGuard" data-page="overview" tabindex="-1">Supply<wbr>Guard</h1>
-    <div class="page-intro" data-page="findings policy actions audit">
-      <h1 class="page-title" id="page-title" tabindex="-1">Findings</h1>
+    <div class="page-intro" data-page="findings policy actions audit help">
+      <h1 class="page-title" id="page-title" tabindex="-1">Problems</h1>
       <p class="page-lede" id="page-lede"></p>
     </div>
 
     <div class="hero" data-page="overview">
       <div class="hero-left">
-        <p class="lede">Finds vulnerable dependencies, decides with your policy, opens tested fix pull requests. Never merges. Read only view.</p>
-        <a class="btn btn-yellow btn-big" href="#/audit">
-          <span>Open audit trail</span>
+        <p class="lede">SupplyGuard watches the code libraries your projects use. When one has a known security hole, it follows your rules: it proposes a tested fix, opens an issue, sends an alert, or just notes it. It never changes your main code on its own.</p>
+        <a class="btn btn-yellow btn-big" href="#/help">
+          <span>New here? Start with Help</span>
           <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m10 7 5 5-5 5"/></svg>
         </a>
         <section class="stack" aria-labelledby="queue-title">
-          <h2 class="stack-title" id="queue-title">Event queue</h2>
+          <h2 class="stack-title" id="queue-title">Incoming work</h2>
           <dl class="stack-list">
-            <div><dt>Queued</dt><dd class="n" data-k="queued">0</dd></div>
-            <div class="live-stage"><dt>In progress</dt><dd class="n" data-k="leased">0</dd></div>
-            <div><dt>Done</dt><dd class="n" data-k="done">0</dd></div>
-            <div><dt>Dead</dt><dd class="n is-bad" data-k="dead">0</dd></div>
+            <div><dt>Waiting</dt><dd class="n" data-k="queued">0</dd></div>
+            <div class="live-stage"><dt>Being checked</dt><dd class="n" data-k="leased">0</dd></div>
+            <div><dt>Checked</dt><dd class="n" data-k="done">0</dd></div>
+            <div><dt>Gave up</dt><dd class="n is-bad" data-k="dead">0</dd></div>
           </dl>
+          <p class="stack-note">Each change pushed to a project is checked once. "Gave up" means it failed 5 times.</p>
         </section>
       </div>
 
@@ -73,9 +75,9 @@
       </div>
 
       <section class="decisions" aria-labelledby="decisions-title">
-        <h2 id="decisions-title">Decisions</h2>
+        <h2 id="decisions-title">Decisions made</h2>
         <p class="n big" data-k="decisions">0</p>
-        <p class="decisions-sub"><span data-k="findings">0</span> findings in <span data-k="repos">0</span> repositories</p>
+        <p class="decisions-sub"><span data-k="findings">0</span> security problems found in <span data-k="repos">0</span> projects</p>
       </section>
 
       <div class="hero-right">
@@ -93,23 +95,24 @@
           <path class="m-mouth" d="M90 172c9 6 20 5 27-4"/>
         </svg>
         <section class="stack stack-right" aria-labelledby="done-title">
-          <h2 class="stack-title" id="done-title">Carried out</h2>
+          <h2 class="stack-title" id="done-title">What it did</h2>
           <dl class="stack-list">
-            <div><dt>Fix PRs</dt><dd class="n" data-k="OPEN_FIX_PR">0</dd></div>
-            <div><dt>Tickets</dt><dd class="n" data-k="OPEN_TICKET">0</dd></div>
-            <div><dt>Alerts</dt><dd class="n" data-k="SEND_ALERT">0</dd></div>
-            <div><dt>Logged</dt><dd class="n" data-k="WRITE_LOG">0</dd></div>
+            <div><dt>Fixes proposed</dt><dd class="n" data-k="OPEN_FIX_PR">0</dd></div>
+            <div><dt>Issues opened</dt><dd class="n" data-k="OPEN_TICKET">0</dd></div>
+            <div><dt>Alerts sent</dt><dd class="n" data-k="SEND_ALERT">0</dd></div>
+            <div><dt>Noted only</dt><dd class="n" data-k="WRITE_LOG">0</dd></div>
           </dl>
+          <p class="stack-note">A proposed fix is a pull request for a person to review and merge.</p>
         </section>
       </div>
     </div>
 
     <footer class="frame-foot">
-      <p id="policy-line">No policy loaded yet</p>
+      <p id="policy-line">No rules loaded yet</p>
       <ul class="foot-facts">
-        <li><span class="n" data-k="failed">0</span> failed</li>
-        <li><span class="n" data-k="blocked">0</span> blocked</li>
-        <li><span class="n" data-k="repeat">0</span> repeats skipped</li>
+        <li title="Actions that were tried but did not work"><span class="n" data-k="failed">0</span> failed</li>
+        <li title="Actions your rules do not allow, stopped before they ran"><span class="n" data-k="blocked">0</span> blocked by your rules</li>
+        <li title="Actions already done once, so not done again"><span class="n" data-k="repeat">0</span> repeats skipped</li>
       </ul>
     </footer>
   </div>
@@ -117,113 +120,197 @@
   <main id="main" class="panels" tabindex="-1">
     <nav class="jump" data-page="overview" aria-label="Open a page">
       <a class="jump-card jump-teal" href="#/findings">
-        <span class="jump-name">Findings</span>
+        <span class="jump-name">Problems</span>
         <span class="jump-n"><span data-k="findings">0</span></span>
-        <span class="jump-sub">in <span data-k="repos">0</span> repositories, by severity and reachability</span>
+        <span class="jump-sub">security problems in <span data-k="repos">0</span> projects, worst first</span>
       </a>
       <a class="jump-card jump-yellow" href="#/policy">
-        <span class="jump-name">Policy</span>
+        <span class="jump-name">Rules</span>
         <span class="jump-n"><span id="jump-rules">0</span></span>
-        <span class="jump-sub">rules, each line with the decisions it made</span>
+        <span class="jump-sub">rules decide what to do about each problem</span>
       </a>
       <a class="jump-card jump-purple" href="#/actions">
         <span class="jump-name">Actions &amp; alerts</span>
         <span class="jump-n"><span class="n" data-k="pending">0</span></span>
-        <span class="jump-sub">alerts waiting; outcomes per action type</span>
+        <span class="jump-sub">alerts still waiting to be sent</span>
       </a>
       <a class="jump-card jump-paper" href="#/audit">
-        <span class="jump-name">Audit trail</span>
+        <span class="jump-name">History</span>
         <span class="jump-n"><span class="n" data-k="decisions">0</span></span>
-        <span class="jump-sub">decisions with rule lines and policy hash</span>
+        <span class="jump-sub">every decision, and the rule that made it</span>
       </a>
     </nav>
 
     <section class="panel panel-findings solo" data-page="findings" aria-labelledby="findings-title">
       <header class="panel-head">
-        <h2 id="findings-title">Findings</h2>
-        <p class="hint">Latest state of each vulnerable dependency, most severe first.</p>
+        <h2 id="findings-title">Problems</h2>
+        <p class="hint">One card per project. Each row is a library with a known security hole, worst first.</p>
       </header>
+      <details class="explain">
+        <summary>What does this mean?</summary>
+        <ul>
+          <li><strong>The coloured tag</strong> says how serious it is: Critical, High, Medium or Low.</li>
+          <li><strong>lodash@4.17.20</strong> is the library and the version your project uses.</li>
+          <li><strong>Risk score</strong> is the public score for the hole, from 0 (harmless) to 10 (worst).</li>
+          <li><strong>Used by your code</strong> means your code calls the faulty part, so the risk is real. "Maybe used" means SupplyGuard could not tell.</li>
+          <li><strong>The small labels</strong> show what was done: fix proposed, issue opened, alert sent, or noted only.</li>
+        </ul>
+      </details>
       <div id="repos" class="repo-list">
         <div class="skeleton" aria-hidden="true"></div>
         <div class="skeleton" aria-hidden="true"></div>
       </div>
-      <ul class="legend" aria-label="Reachability marks">
-        <li><span class="reach reach-REACHABLE" aria-hidden="true"></span>Reachable: the code calls the flaw</li>
-        <li><span class="reach reach-UNKNOWN" aria-hidden="true"></span>Unknown</li>
-        <li><span class="reach reach-NOT_REACHABLE" aria-hidden="true"></span>Not reachable</li>
+      <ul class="legend" aria-label="What the circles mean">
+        <li><span class="reach reach-REACHABLE" aria-hidden="true"></span>Used by your code</li>
+        <li><span class="reach reach-UNKNOWN" aria-hidden="true"></span>Maybe used</li>
+        <li><span class="reach reach-NOT_REACHABLE" aria-hidden="true"></span>Not used by your code</li>
       </ul>
     </section>
 
     <section class="panel panel-actions" data-page="actions" aria-labelledby="actions-title">
       <header class="panel-head">
-        <h2 id="actions-title">Actions by outcome</h2>
+        <h2 id="actions-title">What it did, and how it went</h2>
       </header>
       <table class="matrix" id="matrix">
         <thead>
           <tr>
             <th scope="col">Action</th>
             <th scope="col" class="num">Done</th>
-            <th scope="col" class="num">Repeat</th>
+            <th scope="col" class="num">Skipped</th>
             <th scope="col" class="num">Failed</th>
             <th scope="col" class="num">Blocked</th>
           </tr>
         </thead>
         <tbody></tbody>
       </table>
-      <p class="hint">A repeat is an action already carried out. It is recorded, never done twice.</p>
+      <details class="explain">
+        <summary>What does this mean?</summary>
+        <ul>
+          <li><strong>Done:</strong> the action worked.</li>
+          <li><strong>Skipped:</strong> it was already done before, so it was not done twice. For example, the same problem seen again in a later push.</li>
+          <li><strong>Failed:</strong> it was tried but did not work, for example GitHub was down. It is tried again later.</li>
+          <li><strong>Blocked:</strong> something suggested an action your rules do not allow, so it was stopped.</li>
+        </ul>
+      </details>
     </section>
 
     <section class="panel panel-alerts" data-page="actions" aria-labelledby="alerts-title">
       <header class="panel-head">
-        <h2 id="alerts-title">Alerts and reports</h2>
+        <h2 id="alerts-title">Alerts and daily reports</h2>
       </header>
       <dl class="tiles">
-        <div class="tile tile-teal"><dt>Delivered</dt><dd class="n" data-k="sent">0</dd></div>
-        <div class="tile tile-yellow"><dt>Waiting</dt><dd class="n" data-k="pending">0</dd></div>
-        <div class="tile tile-orange"><dt>Retrying</dt><dd class="n" data-k="retrying">0</dd></div>
+        <div class="tile tile-teal"><dt>Alerts delivered</dt><dd class="n" data-k="sent">0</dd></div>
+        <div class="tile tile-yellow"><dt>Waiting to send</dt><dd class="n" data-k="pending">0</dd></div>
+        <div class="tile tile-orange"><dt>Trying again</dt><dd class="n" data-k="retrying">0</dd></div>
         <div class="tile tile-purple"><dt>Daily reports</dt><dd class="n" data-k="reports">0</dd></div>
       </dl>
-      <p class="hint" id="report-note">Alerts go to GitHub issues and Slack through an outbox, so an outage only delays them.</p>
+      <p class="hint" id="report-note">Alerts go to GitHub and Slack. If they are down, the alert waits and is sent later; nothing is lost.</p>
     </section>
 
     <section class="panel panel-policy solo" data-page="policy" aria-labelledby="policy-title">
       <header class="panel-head">
-        <h2 id="policy-title">Active policy</h2>
-        <p class="hint" id="policy-meta">Rules run top to bottom; the first match wins.</p>
+        <h2 id="policy-title">Your rules</h2>
+        <p class="hint" id="policy-meta">For each problem, the rules are read from the top. The first rule that fits decides what to do.</p>
       </header>
+      <details class="explain">
+        <summary>How do I read a rule?</summary>
+        <p><code>IF severity &gt;= HIGH AND reachable == true THEN pr, alert(slack)</code> means: if the problem is High or Critical, and your code uses the faulty part, then propose a fix and send a Slack alert.</p>
+        <ul>
+          <li><strong>pr</strong>: propose a tested fix (a pull request). <strong>ticket</strong>: open an issue. <strong>alert</strong>: send a message. <strong>log</strong>: just note it.</li>
+          <li>Lines starting with <strong>#</strong> are notes for people; they do nothing.</li>
+          <li>The <strong>×9</strong> badge means that rule made 9 of the latest decisions.</li>
+        </ul>
+      </details>
       <ol class="policy" id="policy"></ol>
     </section>
 
     <section class="panel panel-audit solo" data-page="audit" aria-labelledby="audit-title">
       <header class="panel-head audit-head">
-        <h2 id="audit-title" tabindex="-1">Audit trail</h2>
+        <h2 id="audit-title" tabindex="-1">History</h2>
         <div class="filters">
-          <div class="segmented" id="repo-filter" role="group" aria-label="Repository">
+          <div class="segmented" id="repo-filter" role="group" aria-label="Project">
             <button type="button" class="seg" data-repo="" aria-pressed="true">All</button>
           </div>
           <label class="check">
             <input type="checkbox" id="show-repeats">
-            <span>Show repeats</span>
+            <span>Show skipped repeats</span>
           </label>
         </div>
       </header>
       <p class="hint" id="audit-note">Newest first. Each row is one action and the rule that chose it.</p>
+      <details class="explain">
+        <summary>What does this mean?</summary>
+        <ul>
+          <li>Every decision is written down here and can never be changed or deleted, so you can always see why something happened.</li>
+          <li><strong>Rule</strong> is the line in your rules that decided it. <strong>Rules version</strong> is a short code for the exact rules in use at that moment.</li>
+          <li><strong>Trigger</strong> is the change or alert that started the check.</li>
+        </ul>
+      </details>
       <div class="table-wrap">
         <table class="log" id="audit">
           <thead>
             <tr>
               <th scope="col">Time</th>
-              <th scope="col">Repository</th>
-              <th scope="col">Finding</th>
+              <th scope="col">Project</th>
+              <th scope="col">Problem</th>
               <th scope="col">Action</th>
-              <th scope="col">Outcome</th>
+              <th scope="col">Result</th>
               <th scope="col">Rule</th>
-              <th scope="col">Policy</th>
-              <th scope="col">Event</th>
+              <th scope="col">Rules version</th>
+              <th scope="col">Trigger</th>
             </tr>
           </thead>
           <tbody></tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="panel panel-help solo" data-page="help" aria-labelledby="help-title">
+      <header class="panel-head">
+        <h2 id="help-title">Help</h2>
+      </header>
+      <div class="help-grid">
+        <div class="help-card help-teal">
+          <h3>What SupplyGuard does</h3>
+          <ol class="steps">
+            <li>Someone pushes a change to a project.</li>
+            <li>SupplyGuard lists the code libraries the project uses.</li>
+            <li>It looks each one up in a public list of known security holes.</li>
+            <li>It checks whether your code really uses the faulty part.</li>
+            <li>Your rules decide what to do.</li>
+            <li>It does it, and writes the decision in the history.</li>
+          </ol>
+        </div>
+        <div class="help-card help-yellow">
+          <h3>How serious is it?</h3>
+          <dl class="terms">
+            <div><dt><span class="sev sev-CRITICAL">Critical</span></dt><dd>Fix now. Attackers can do serious harm.</dd></div>
+            <div><dt><span class="sev sev-HIGH">High</span></dt><dd>Fix soon.</dd></div>
+            <div><dt><span class="sev sev-MEDIUM">Medium</span></dt><dd>Plan a fix.</dd></div>
+            <div><dt><span class="sev sev-LOW">Low</span></dt><dd>Little risk; noted for later.</dd></div>
+          </dl>
+          <p>If your code does not use the faulty part, the problem is always rated Low.</p>
+        </div>
+        <div class="help-card help-purple">
+          <h3>What it can do</h3>
+          <dl class="terms">
+            <div><dt>Fix proposed</dt><dd>It upgrades the library on a new branch, runs your tests, and opens a pull request. A person reviews and merges it. SupplyGuard never merges by itself.</dd></div>
+            <div><dt>Issue opened</dt><dd>A to-do item on GitHub, when there is no safe automatic fix.</dd></div>
+            <div><dt>Alert sent</dt><dd>A message on GitHub or Slack.</dd></div>
+            <div><dt>Noted only</dt><dd>Written in the history and the daily report, nothing else.</dd></div>
+          </dl>
+        </div>
+        <div class="help-card help-paper">
+          <h3>Words you will see</h3>
+          <dl class="terms">
+            <div><dt>Project</dt><dd>A code repository on GitHub that SupplyGuard watches.</dd></div>
+            <div><dt>Library</dt><dd>Code written by others that your project uses, such as lodash.</dd></div>
+            <div><dt>Security problem</dt><dd>A known hole in a library version, published with an ID like <span class="nowrap">CVE-2021-23337</span>.</dd></div>
+            <div><dt>Rules</dt><dd>Short lines you write that say what to do for each kind of problem.</dd></div>
+            <div><dt>Skipped repeat</dt><dd>Something already done once; it is never done twice.</dd></div>
+            <div><dt>Live / Paused</dt><dd>The page updates every 2 seconds. Pause it to read without changes.</dd></div>
+          </dl>
+        </div>
       </div>
     </section>
   </main>
