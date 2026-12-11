@@ -32,6 +32,9 @@ import org.junit.jupiter.api.io.TempDir;
  * <p>Races depend on timing, so a plain test might pass by luck. A one millisecond pause between
  * the check and the mark widens the window so the naive version fails in practically every round,
  * and the test repeats 100 rounds.
+ *
+ * <p>Partitions. claim implementation: naive check-then-act, locked, real queue; contention: two
+ * threads per event (naive, locked), eight threads per event (real queue).
  */
 @Tag("whitebox")
 class ClaimRaceTest {

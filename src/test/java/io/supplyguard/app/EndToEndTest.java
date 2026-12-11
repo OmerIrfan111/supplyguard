@@ -46,6 +46,11 @@ import org.junit.jupiter.api.io.TempDir;
  * T8.1 to T8.4 and T8.8, UC-1 to UC-5. The whole service runs with the GitHub mock, a fixed
  * advisory source, the mock model, scripted tests and recording notifiers; nothing leaves the
  * machine.
+ *
+ * <p>Partitions (one scenario per use case). event source: push, advisory feed, clock; finding:
+ * high and reachable, medium and unknown, many low and medium; fix tests: pass, fail every version;
+ * chat: up, down then up; policy: valid, invalid; repeats: same finding twice. Boundary: 200
+ * dependencies (NFR-1).
  */
 @Tag("blackbox")
 class EndToEndTest {
