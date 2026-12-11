@@ -11,11 +11,11 @@ Two groups. First, the three-person student team who run SupplyGuard against the
 SupplyGuard watches repositories for vulnerable dependencies, decides with a written policy what to do (fix pull request, ticket, alert, log) and records every decision in an append-only audit log. The dashboard is a read-only window onto that: the event queue, the actions taken and skipped, the open findings per repository, and the audit trail with the policy version and rule lines behind each action. Success: a viewer can explain why a given pull request was opened, from the screen alone, within a minute.
 
 ## Brand Personality
-Accountable, calm, exact. It should read like a well-kept ledger: every number traceable, nothing decorative, no alarmism. Confidence comes from showing provenance (policy hash, rule line, event id), not from loud color.
+Accountable, bold, exact. The team chose a neo-brutalist look (thick borders, flat bright blocks, a wide black display face) so the demonstration reads clearly from the back of a room. It is loud in form but never alarmist in meaning: every number stays traceable, and confidence comes from showing provenance (policy hash, rule line, event id).
 
 ## Anti-references
 - Neon-on-black "hacker terminal" security dashboards.
-- SaaS hero-metric pages: giant numbers, gradient accents, identical stat cards.
+- SaaS hero-metric pages: gradient accents and stat cards with nothing behind them. (The hero here shows large counts, but each one is explained in the panels below.)
 - Grafana-style walls of charts where nothing is explained.
 - Alert-fatigue red everywhere; red is reserved for critical findings and failures.
 

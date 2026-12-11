@@ -75,4 +75,21 @@ public final class Reports {
                     }
                 });
     }
+
+    /**
+     * Counts reported dates.
+     *
+     * @return how many dates have a report
+     * @requires true
+     * @ensures nothing is mutated
+     */
+    public long count() {
+        return db.locked(
+                c -> {
+                    try (PreparedStatement ps = c.prepareStatement("SELECT COUNT(*) FROM reports");
+                            ResultSet rs = ps.executeQuery()) {
+                        return rs.next() ? rs.getLong(1) : 0L;
+                    }
+                });
+    }
 }

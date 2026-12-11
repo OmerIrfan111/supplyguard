@@ -7,12 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.supplyguard.agent.RecordingAdapter;
+import io.supplyguard.core.Channel;
+import io.supplyguard.core.Severity;
+import io.supplyguard.notifier.Message;
 import io.supplyguard.policy.PolicyHolder;
 import io.supplyguard.sim.SimulatedWorld;
 import io.supplyguard.sim.Simulation;
 import io.supplyguard.sim.TelemetrySimulator;
 import io.supplyguard.store.Database;
+import io.supplyguard.store.Outbox;
 import io.supplyguard.store.PolicyVersions;
+import io.supplyguard.store.Reports;
 import java.net.InetSocketAddress;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -23,6 +28,8 @@ import java.nio.file.Path;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.util.List;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -30,7 +37,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * The read-only dashboard (SRS 3.3, FR-20). Partitions: empty database, database after a run;
  * route: page, asset, API, unknown; method: GET, other; query: valid limit, too large, repository
- * filter, duplicates shown or hidden.
+ * filter, duplicates shown or hidden; policy: none, active (comment and rule lines); outbox: empty,
+ * sent, pending, retrying; reports: none, one; asset: bundled font and its licence.
  */
 @Tag("blackbox")
 class DashboardServerTest {
@@ -154,6 +162,80 @@ class DashboardServerTest {
                                     .build(),
                             HttpResponse.BodyHandlers.ofString());
             assertEquals(405, post.statusCode());
+        }
+    }
+
+    @Test
+    void policyEndpointGivesTheActiveTextLineByLine() throws Exception {
+        try (Database db = Database.open(dir.resolve("p.db"), Clock.systemUTC())) {
+            try (DashboardServer server =
+                    DashboardServer.start(db, new InetSocketAddress("127.0.0.1", 0))) {
+                assertTrue(
+                        JSON.readTree(get(server, "/api/policy").body()).path("policy").isNull());
+            }
+            new PolicyHolder(new PolicyVersions(db))
+                    .reload(Files.readString(Path.of("policies/default.policy")));
+            try (DashboardServer server =
+                    DashboardServer.start(db, new InetSocketAddress("127.0.0.1", 0))) {
+                JsonNode p = JSON.readTree(get(server, "/api/policy").body()).path("policy");
+                assertEquals(64, p.path("hash").asText().length());
+                JsonNode lines = p.path("lines");
+                assertEquals(7, lines.size());
+                assertEquals(2, lines.get(1).path("n").asInt());
+                assertTrue(lines.get(1).path("text").asText().startsWith("IF severity >= HIGH"));
+                assertTrue(lines.get(0).path("comment").asBoolean());
+                assertFalse(lines.get(1).path("comment").asBoolean());
+            }
+        }
+    }
+
+    @Test
+    void summaryCountsAlertsInTheOutboxAndSavedReports() throws Exception {
+        try (Database db = Database.open(dir.resolve("o.db"), Clock.systemUTC());
+                DashboardServer server =
+                        DashboardServer.start(db, new InetSocketAddress("127.0.0.1", 0))) {
+            JsonNode empty = JSON.readTree(get(server, "/api/summary").body());
+            assertEquals(0, empty.path("outbox").path("pending").asInt(-1));
+            assertEquals(0, empty.path("reports").path("count").asInt(-1));
+            assertTrue(empty.path("reports").path("latest").isNull());
+
+            Outbox outbox = new Outbox(db);
+            Message m = new Message("k1", Severity.HIGH, "s", "b");
+            outbox.add(Channel.GITHUB, m);
+            outbox.add(Channel.SLACK, m);
+            outbox.add(Channel.SLACK, new Message("k2", Severity.LOW, "s", "b"));
+            List<Outbox.Pending> due = outbox.due(10);
+            outbox.sent(due.get(0).id());
+            outbox.failed(due.get(1).id(), "down", Instant.now().plusSeconds(60));
+            new Reports(db).claim(LocalDate.of(2026, 12, 10));
+
+            JsonNode s = JSON.readTree(get(server, "/api/summary").body());
+            assertEquals(1, s.path("outbox").path("sent").asInt());
+            assertEquals(2, s.path("outbox").path("pending").asInt());
+            assertEquals(1, s.path("outbox").path("retrying").asInt());
+            assertEquals(1, s.path("reports").path("count").asInt());
+            assertEquals("2026-12-10", s.path("reports").path("latest").asText());
+        }
+    }
+
+    @Test
+    void bundledFontIsServedForOfflineUse() throws Exception {
+        try (Database db = Database.open(dir.resolve("f.db"), Clock.systemUTC());
+                DashboardServer server =
+                        DashboardServer.start(db, new InetSocketAddress("127.0.0.1", 0))) {
+            HttpResponse<byte[]> font =
+                    http.send(
+                            HttpRequest.newBuilder(
+                                            URI.create(
+                                                    "http://127.0.0.1:"
+                                                            + server.port()
+                                                            + "/fonts/archivo.ttf"))
+                                    .build(),
+                            HttpResponse.BodyHandlers.ofByteArray());
+            assertEquals(200, font.statusCode());
+            assertEquals("font/ttf", font.headers().firstValue("Content-Type").orElse(""));
+            assertTrue(font.body().length > 100_000);
+            assertTrue(get(server, "/fonts/OFL.txt").body().contains("SIL Open Font License"));
         }
     }
 

@@ -11,8 +11,11 @@ import io.supplyguard.policy.PolicyCompiler;
 import io.supplyguard.store.AuditQueries;
 import io.supplyguard.store.Database;
 import io.supplyguard.store.EventQueue;
+import io.supplyguard.store.Outbox;
 import io.supplyguard.store.PolicyVersions;
+import io.supplyguard.store.Reports;
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.Map;
 import java.util.Optional;
 
@@ -24,11 +27,42 @@ final class DashboardData {
     private final EventQueue queue;
     private final AuditQueries audit;
     private final PolicyVersions policies;
+    private final Outbox outbox;
+    private final Reports reports;
 
     DashboardData(Database db) {
         this.queue = new EventQueue(db);
         this.audit = new AuditQueries(db);
         this.policies = new PolicyVersions(db);
+        this.outbox = new Outbox(db);
+        this.reports = new Reports(db);
+    }
+
+    /** The active policy text, one entry per line, so the page can mark the lines that fired. */
+    ObjectNode policy() {
+        ObjectNode root = JSON.createObjectNode();
+        Optional<PolicyVersions.Stored> stored = policies.latest();
+        if (stored.isEmpty()) {
+            root.putNull("policy");
+            return root;
+        }
+        ObjectNode p = root.putObject("policy");
+        p.put("hash", stored.get().hash());
+        p.put("activatedAt", stored.get().activatedAt().toString());
+        ArrayNode lines = p.putArray("lines");
+        String[] text = stored.get().text().split("\\R", -1);
+        int last = text.length;
+        while (last > 0 && text[last - 1].isBlank()) {
+            last--;
+        }
+        for (int i = 0; i < last; i++) {
+            ObjectNode line = lines.addObject();
+            line.put("n", i + 1);
+            line.put("text", text[i]);
+            String t = text[i].strip();
+            line.put("comment", t.isEmpty() || t.startsWith("#"));
+        }
+        return root;
     }
 
     ObjectNode summary() {
@@ -49,6 +83,19 @@ final class DashboardData {
                                 row.put(o.name(), outcomes.get(o));
                             }
                         });
+        Outbox.Counts sent = outbox.counts();
+        ObjectNode o = root.putObject("outbox");
+        o.put("sent", sent.sent());
+        o.put("pending", sent.pending());
+        o.put("retrying", sent.retrying());
+        ObjectNode rep = root.putObject("reports");
+        rep.put("count", reports.count());
+        Optional<LocalDate> latest = reports.latest();
+        if (latest.isPresent()) {
+            rep.put("latest", latest.get().toString());
+        } else {
+            rep.putNull("latest");
+        }
         Optional<PolicyVersions.Stored> stored = policies.latest();
         if (stored.isEmpty()) {
             root.putNull("policy");

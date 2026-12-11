@@ -45,7 +45,9 @@ public final class DashboardServer implements AutoCloseable {
                     "/index.html", new String[] {"index.html", "text/html; charset=utf-8"},
                     "/app.css", new String[] {"app.css", "text/css; charset=utf-8"},
                     "/app.js", new String[] {"app.js", "text/javascript; charset=utf-8"},
-                    "/favicon.svg", new String[] {"favicon.svg", "image/svg+xml"});
+                    "/favicon.svg", new String[] {"favicon.svg", "image/svg+xml"},
+                    "/fonts/archivo.ttf", new String[] {"fonts/archivo.ttf", "font/ttf"},
+                    "/fonts/OFL.txt", new String[] {"fonts/OFL.txt", "text/plain; charset=utf-8"});
 
     private final HttpServer server;
     private final ExecutorService executor;
@@ -119,7 +121,11 @@ public final class DashboardServer implements AutoCloseable {
             h.set("Content-Security-Policy", CSP);
             h.set("X-Content-Type-Options", "nosniff");
             h.set("Referrer-Policy", "no-referrer");
-            h.set("Cache-Control", "no-store");
+            h.set(
+                    "Cache-Control",
+                    exchange.getRequestURI().getPath().startsWith("/fonts/")
+                            ? "public, max-age=86400"
+                            : "no-store");
             if (!"GET".equals(exchange.getRequestMethod())) {
                 h.set("Allow", "GET");
                 send(exchange, 405, "text/plain; charset=utf-8", bytes("Only GET is allowed"));
@@ -130,6 +136,7 @@ public final class DashboardServer implements AutoCloseable {
                 switch (path) {
                     case "/api/summary" -> json(exchange, data.summary());
                     case "/api/findings" -> json(exchange, data.findings());
+                    case "/api/policy" -> json(exchange, data.policy());
                     case "/api/audit" -> json(exchange, data.audit(query(exchange)));
                     default -> asset(exchange, path);
                 }

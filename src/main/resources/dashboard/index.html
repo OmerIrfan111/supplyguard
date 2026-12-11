@@ -5,104 +5,194 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>SupplyGuard</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/archivo.ttf" as="font" type="font/ttf" crossorigin>
   <link rel="stylesheet" href="/app.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#audit-title">Skip to audit trail</a>
+  <a class="skip" href="#main">Skip to content</a>
 
-  <header class="topbar">
-    <div class="brand">
-      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M12 2.5 4 5.6v6.1c0 4.9 3.4 8.6 8 9.8 4.6-1.2 8-4.9 8-9.8V5.6L12 2.5Z" />
-        <path class="mark-tick" d="m8.4 12.2 2.5 2.5 4.8-5" />
-      </svg>
-      <span class="brand-name">SupplyGuard</span>
-      <span class="brand-sub">operator view, read only</span>
-    </div>
-    <p class="policy" id="policy">No policy loaded yet</p>
-    <div class="status" id="status" role="status" aria-live="polite">
-      <span class="status-dot" aria-hidden="true"></span>
-      <span id="status-text">Connecting</span>
-    </div>
-    <button class="btn" id="pause" type="button" aria-pressed="false">Pause updates</button>
-  </header>
-
-  <main id="main">
-    <section class="flow" aria-label="Pipeline counts">
-      <div class="flow-group">
-        <h2 class="flow-caption">Event queue</h2>
-        <ol class="flow-stages">
-          <li><span class="n" data-k="queued">0</span><span class="l">Queued</span></li>
-          <li class="live-stage"><span class="n" data-k="leased">0</span><span class="l">In progress</span></li>
-          <li><span class="n" data-k="done">0</span><span class="l">Done</span></li>
-          <li><span class="n" data-k="dead">0</span><span class="l">Dead</span></li>
-        </ol>
-      </div>
-      <div class="flow-link" aria-hidden="true"></div>
-      <div class="flow-group">
-        <h2 class="flow-caption">Policy</h2>
-        <ol class="flow-stages">
-          <li><span class="n" data-k="decisions">0</span><span class="l">Decisions</span></li>
-        </ol>
-      </div>
-      <div class="flow-link" aria-hidden="true"></div>
-      <div class="flow-group">
-        <h2 class="flow-caption">Actions</h2>
-        <ol class="flow-stages">
-          <li><span class="n" data-k="ran">0</span><span class="l">Carried out</span></li>
-          <li><span class="n" data-k="repeat">0</span><span class="l">Skipped as repeat</span></li>
-          <li><span class="n is-bad" data-k="failed">0</span><span class="l">Failed</span></li>
-        </ol>
-      </div>
-    </section>
-
-    <div class="split">
-      <section class="repos" aria-labelledby="repos-title">
-        <div class="section-head">
-          <h2 id="repos-title">Findings by repository</h2>
-          <p class="hint">Latest state of each vulnerable dependency, most severe first.</p>
+  <div class="frame" id="top">
+    <header class="nav">
+      <a class="logo" href="#/" aria-label="SupplyGuard overview">
+        <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect class="g-face" x="9" y="20" width="46" height="40" rx="19"/>
+          <path class="g-cap" d="M12 25c1-13 10-20 20-20s19 7 20 20Z"/>
+          <rect class="g-brim" x="7" y="23" width="50" height="6" rx="3"/>
+          <circle class="g-dot" cx="24" cy="39" r="4"/><circle class="g-dot" cx="40" cy="39" r="4"/>
+          <path class="g-smile" d="M24 48c5 5 11 5 16 0"/>
+        </svg>
+        <span>SupplyGuard</span>
+      </a>
+      <nav aria-label="Pages">
+        <ul class="nav-links">
+          <li><a href="#/" data-route="overview">Overview</a></li>
+          <li><a href="#/findings" data-route="findings">Findings</a></li>
+          <li><a href="#/policy" data-route="policy">Policy</a></li>
+          <li><a href="#/actions" data-route="actions">Actions &amp; alerts <span class="tag-new" id="nav-pending" hidden>0</span></a></li>
+          <li><a href="#/audit" data-route="audit">Audit</a></li>
+        </ul>
+      </nav>
+      <div class="nav-right">
+        <div class="status" id="status" role="status" aria-live="polite">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="status-text">Connecting</span>
         </div>
-        <div id="repos" class="repo-list">
-          <div class="skeleton" aria-hidden="true"></div>
-          <div class="skeleton" aria-hidden="true"></div>
-          <div class="skeleton" aria-hidden="true"></div>
-        </div>
+        <button class="btn btn-purple" id="pause" type="button" aria-pressed="false">Pause updates</button>
+      </div>
+    </header>
+
+    <h1 class="wordmark" aria-label="SupplyGuard" data-page="overview" tabindex="-1">Supply<wbr>Guard</h1>
+    <div class="page-intro" data-page="findings policy actions audit">
+      <h1 class="page-title" id="page-title" tabindex="-1">Findings</h1>
+      <p class="page-lede" id="page-lede"></p>
+    </div>
+
+    <div class="hero" data-page="overview">
+      <div class="hero-left">
+        <p class="lede">Finds vulnerable dependencies, decides with your policy, opens tested fix pull requests. Never merges. Read only view.</p>
+        <a class="btn btn-yellow btn-big" href="#/audit">
+          <span>Open audit trail</span>
+          <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m10 7 5 5-5 5"/></svg>
+        </a>
+        <section class="stack" aria-labelledby="queue-title">
+          <h2 class="stack-title" id="queue-title">Event queue</h2>
+          <dl class="stack-list">
+            <div><dt>Queued</dt><dd class="n" data-k="queued">0</dd></div>
+            <div class="live-stage"><dt>In progress</dt><dd class="n" data-k="leased">0</dd></div>
+            <div><dt>Done</dt><dd class="n" data-k="done">0</dd></div>
+            <div><dt>Dead</dt><dd class="n is-bad" data-k="dead">0</dd></div>
+          </dl>
+        </section>
+      </div>
+
+      <div class="hero-mid" aria-hidden="true">
+        <svg class="squiggle" viewBox="0 0 120 90"><path d="M8 40c10-30 46-34 40-6-4 18-30 14-22-4 9-20 52-22 72 22m0 0-3-12m3 12-12-3"/></svg>
+      </div>
+
+      <section class="decisions" aria-labelledby="decisions-title">
+        <h2 id="decisions-title">Decisions</h2>
+        <p class="n big" data-k="decisions">0</p>
+        <p class="decisions-sub"><span data-k="findings">0</span> findings in <span data-k="repos">0</span> repositories</p>
       </section>
 
-      <aside class="side">
-        <section aria-labelledby="matrix-title">
-          <div class="section-head">
-            <h2 id="matrix-title">Actions by outcome</h2>
-          </div>
-          <table class="matrix" id="matrix">
-            <thead>
-              <tr>
-                <th scope="col">Action</th>
-                <th scope="col" class="num">Done</th>
-                <th scope="col" class="num">Repeat</th>
-                <th scope="col" class="num">Failed</th>
-                <th scope="col" class="num">Blocked</th>
-              </tr>
-            </thead>
-            <tbody></tbody>
-          </table>
+      <div class="hero-right">
+        <svg class="mascot" viewBox="0 0 210 220" aria-hidden="true">
+          <path class="m-arm" d="M168 150c18-4 28-22 24-44"/><circle class="m-hand" cx="191" cy="98" r="11"/>
+          <rect class="m-body" x="32" y="70" width="140" height="138" rx="62"/>
+          <path class="m-cap" d="M40 86c4-44 32-70 62-70s58 26 62 70Z"/>
+          <rect class="m-brim" x="26" y="80" width="152" height="16" rx="8"/>
+          <path class="m-badge" d="M102 30 88 35v10c0 9 6 14 14 17 8-3 14-8 14-17V35Z"/>
+          <path class="m-tick" d="m95 45 5 5 8-9"/>
+          <circle class="m-eye" cx="80" cy="130" r="15"/><circle class="m-eye" cx="124" cy="130" r="15"/>
+          <circle class="m-pupil" cx="83" cy="133" r="7"/><circle class="m-pupil" cx="127" cy="133" r="7"/>
+          <ellipse class="m-cheek" cx="58" cy="160" rx="11" ry="7"/><ellipse class="m-cheek" cx="146" cy="160" rx="11" ry="7"/>
+          <path class="m-mouth" d="M84 166c10 14 26 14 36 0"/>
+        </svg>
+        <section class="stack stack-right" aria-labelledby="done-title">
+          <h2 class="stack-title" id="done-title">Carried out</h2>
+          <dl class="stack-list">
+            <div><dt>Fix PRs</dt><dd class="n" data-k="OPEN_FIX_PR">0</dd></div>
+            <div><dt>Tickets</dt><dd class="n" data-k="OPEN_TICKET">0</dd></div>
+            <div><dt>Alerts</dt><dd class="n" data-k="SEND_ALERT">0</dd></div>
+            <div><dt>Logged</dt><dd class="n" data-k="WRITE_LOG">0</dd></div>
+          </dl>
         </section>
-
-        <section class="legend" aria-labelledby="legend-title">
-          <h2 id="legend-title">Reading the marks</h2>
-          <ul>
-            <li><span class="reach reach-REACHABLE" aria-hidden="true"></span> Reachable: the project calls the flawed code</li>
-            <li><span class="reach reach-UNKNOWN" aria-hidden="true"></span> Unknown: not yet shown either way</li>
-            <li><span class="reach reach-NOT_REACHABLE" aria-hidden="true"></span> Not reachable: flawed code never called</li>
-          </ul>
-          <p>A repeat is an action the ledger had already carried out. It is recorded, never done twice.</p>
-        </section>
-      </aside>
+      </div>
     </div>
 
-    <section class="audit" aria-labelledby="audit-title">
-      <div class="section-head audit-head">
+    <footer class="frame-foot">
+      <p id="policy-line">No policy loaded yet</p>
+      <ul class="foot-facts">
+        <li><span class="n" data-k="failed">0</span> failed</li>
+        <li><span class="n" data-k="blocked">0</span> blocked</li>
+        <li><span class="n" data-k="repeat">0</span> repeats skipped</li>
+      </ul>
+    </footer>
+  </div>
+
+  <main id="main" class="panels" tabindex="-1">
+    <nav class="jump" data-page="overview" aria-label="Open a page">
+      <a class="jump-card jump-teal" href="#/findings">
+        <span class="jump-name">Findings</span>
+        <span class="jump-n"><span data-k="findings">0</span></span>
+        <span class="jump-sub">in <span data-k="repos">0</span> repositories, by severity and reachability</span>
+      </a>
+      <a class="jump-card jump-yellow" href="#/policy">
+        <span class="jump-name">Policy</span>
+        <span class="jump-n"><span id="jump-rules">0</span></span>
+        <span class="jump-sub">rules, each line with the decisions it made</span>
+      </a>
+      <a class="jump-card jump-purple" href="#/actions">
+        <span class="jump-name">Actions &amp; alerts</span>
+        <span class="jump-n"><span class="n" data-k="pending">0</span></span>
+        <span class="jump-sub">alerts waiting; outcomes per action type</span>
+      </a>
+      <a class="jump-card jump-paper" href="#/audit">
+        <span class="jump-name">Audit trail</span>
+        <span class="jump-n"><span class="n" data-k="decisions">0</span></span>
+        <span class="jump-sub">decisions with rule lines and policy hash</span>
+      </a>
+    </nav>
+
+    <section class="panel panel-findings solo" data-page="findings" aria-labelledby="findings-title">
+      <header class="panel-head">
+        <h2 id="findings-title">Findings</h2>
+        <p class="hint">Latest state of each vulnerable dependency, most severe first.</p>
+      </header>
+      <div id="repos" class="repo-list">
+        <div class="skeleton" aria-hidden="true"></div>
+        <div class="skeleton" aria-hidden="true"></div>
+      </div>
+      <ul class="legend" aria-label="Reachability marks">
+        <li><span class="reach reach-REACHABLE" aria-hidden="true"></span>Reachable: the code calls the flaw</li>
+        <li><span class="reach reach-UNKNOWN" aria-hidden="true"></span>Unknown</li>
+        <li><span class="reach reach-NOT_REACHABLE" aria-hidden="true"></span>Not reachable</li>
+      </ul>
+    </section>
+
+    <section class="panel panel-actions" data-page="actions" aria-labelledby="actions-title">
+      <header class="panel-head">
+        <h2 id="actions-title">Actions by outcome</h2>
+      </header>
+      <table class="matrix" id="matrix">
+        <thead>
+          <tr>
+            <th scope="col">Action</th>
+            <th scope="col" class="num">Done</th>
+            <th scope="col" class="num">Repeat</th>
+            <th scope="col" class="num">Failed</th>
+            <th scope="col" class="num">Blocked</th>
+          </tr>
+        </thead>
+        <tbody></tbody>
+      </table>
+      <p class="hint">A repeat is an action already carried out. It is recorded, never done twice.</p>
+    </section>
+
+    <section class="panel panel-alerts" data-page="actions" aria-labelledby="alerts-title">
+      <header class="panel-head">
+        <h2 id="alerts-title">Alerts and reports</h2>
+      </header>
+      <dl class="tiles">
+        <div class="tile tile-teal"><dt>Delivered</dt><dd class="n" data-k="sent">0</dd></div>
+        <div class="tile tile-yellow"><dt>Waiting</dt><dd class="n" data-k="pending">0</dd></div>
+        <div class="tile tile-orange"><dt>Retrying</dt><dd class="n" data-k="retrying">0</dd></div>
+        <div class="tile tile-purple"><dt>Daily reports</dt><dd class="n" data-k="reports">0</dd></div>
+      </dl>
+      <p class="hint" id="report-note">Alerts go to GitHub issues and Slack through an outbox, so an outage only delays them.</p>
+    </section>
+
+    <section class="panel panel-policy solo" data-page="policy" aria-labelledby="policy-title">
+      <header class="panel-head">
+        <h2 id="policy-title">Active policy</h2>
+        <p class="hint" id="policy-meta">Rules run top to bottom; the first match wins.</p>
+      </header>
+      <ol class="policy" id="policy"></ol>
+    </section>
+
+    <section class="panel panel-audit solo" data-page="audit" aria-labelledby="audit-title">
+      <header class="panel-head audit-head">
         <h2 id="audit-title" tabindex="-1">Audit trail</h2>
         <div class="filters">
           <div class="segmented" id="repo-filter" role="group" aria-label="Repository">
@@ -113,7 +203,7 @@
             <span>Show repeats</span>
           </label>
         </div>
-      </div>
+      </header>
       <p class="hint" id="audit-note">Newest first. Each row is one action and the rule that chose it.</p>
       <div class="table-wrap">
         <table class="log" id="audit">
@@ -134,5 +224,10 @@
       </div>
     </section>
   </main>
+
+  <footer class="page-foot">
+    <p>SupplyGuard. Software Construction, NUST SEECS. Omer Irfan, Musa Nadeem, Ali Abdullah.</p>
+    <p>Listens on 127.0.0.1 only. Font: Archivo, <a href="/fonts/OFL.txt">SIL Open Font License</a>.</p>
+  </footer>
 </body>
 </html>
