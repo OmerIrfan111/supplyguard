@@ -1,0 +1,46 @@
+package io.supplyguard.agent;
+
+import io.supplyguard.core.Dependency;
+import io.supplyguard.core.Finding;
+import io.supplyguard.core.TelemetryRecord;
+import java.util.List;
+
+/**
+ * Works out what an event means for its repository: the dependencies in use and the findings. Phase
+ * 5 uses a simulated analyzer; phase 6 reads real manifests and advisories.
+ */
+@FunctionalInterface
+public interface Analyzer {
+    /**
+     * The result of analysing one event.
+     *
+     * @param inventory the repository's dependencies after the event
+     * @param findings the findings the event revealed, each for a dependency in inventory
+     */
+    record Analysis(List<Dependency> inventory, List<Finding> findings) {
+        /**
+         * Copies the lists.
+         *
+         * @param inventory the dependencies
+         * @param findings the findings
+         * @throws NullPointerException if a list or element is null
+         * @requires true
+         * @ensures both lists are unmodifiable copies
+         */
+        public Analysis {
+            inventory = List.copyOf(inventory);
+            findings = List.copyOf(findings);
+        }
+    }
+
+    /**
+     * Analyses one event.
+     *
+     * @param record the event
+     * @return the inventory and findings
+     * @throws RuntimeException if analysis failed; the event is retried
+     * @requires true
+     * @ensures every finding is for record.repo() and a dependency of the inventory
+     */
+    Analysis analyse(TelemetryRecord record);
+}
