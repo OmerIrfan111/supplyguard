@@ -4,4 +4,10 @@
   <Match>
     <Class name="~io\.supplyguard\.policy\.Policy(Lexer|Parser|BaseVisitor|Visitor|BaseListener|Listener)(\$.*)?"/>
   </Match>
+  <!-- Service.Parts carries the shared, thread-safe service objects (GitHub client, notifiers)
+       into the service on purpose; copying them would defeat dependency injection. -->
+  <Match>
+    <Class name="io.supplyguard.app.Service$Parts"/>
+    <Bug pattern="EI_EXPOSE_REP,EI_EXPOSE_REP2"/>
+  </Match>
 </FindBugsFilter>

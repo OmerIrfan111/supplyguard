@@ -1,11 +1,9 @@
 package io.supplyguard.cli;
 
 import io.supplyguard.agent.ConsoleAdapter;
-import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.AuditRecord;
 import io.supplyguard.core.ConfigException;
 import io.supplyguard.core.Redactor;
-import io.supplyguard.core.Secrets;
 import io.supplyguard.core.TelemetryRecord;
 import io.supplyguard.policy.ParseResult;
 import io.supplyguard.policy.Policy;
@@ -80,12 +78,19 @@ public final class Main {
             PrintWriter err,
             CommandRunner runner) {
         CommandLine line = new CommandLine(new Root());
-        line.addSubcommand(new RunCommand(env, out));
+        line.addSubcommand(new OpsCommands.RunCommand(env, out));
         line.addSubcommand(new DoctorCommand(env, out, runner));
         line.addSubcommand(new SimulateCommand(out, err));
         line.addSubcommand(new DashboardCommand(out, err));
         line.addSubcommand(
                 new CommandLine(new PolicyCommand()).addSubcommand(new ValidateCommand(out, err)));
+        line.addSubcommand(
+                new CommandLine(new OpsCommands.AuditCommand())
+                        .addSubcommand(new OpsCommands.AuditListCommand(env, out))
+                        .addSubcommand(new OpsCommands.AuditShowCommand(env, out, err)));
+        line.addSubcommand(
+                new CommandLine(new OpsCommands.ReportCommand())
+                        .addSubcommand(new OpsCommands.ReportNowCommand(out)));
         line.setOut(out);
         line.setErr(err);
         line.setExecutionExceptionHandler(
@@ -107,28 +112,6 @@ public final class Main {
         @Override
         public void run() {
             spec.commandLine().usage(spec.commandLine().getOut());
-        }
-    }
-
-    @Command(name = "run", description = "Check settings and start the service.")
-    private static final class RunCommand implements Callable<Integer> {
-        private final Map<String, String> env;
-        private final PrintWriter out;
-
-        @Option(names = "--config", description = "Configuration file.")
-        private Path config = Path.of("config.yaml");
-
-        RunCommand(Map<String, String> env, PrintWriter out) {
-            this.env = Map.copyOf(env);
-            this.out = out;
-        }
-
-        @Override
-        public Integer call() {
-            AppConfig settings = AppConfig.load(config);
-            Secrets.load(env, settings.requiredVariables());
-            out.println("Settings are valid. The processing pipeline arrives in phase 5.");
-            return 0;
         }
     }
 

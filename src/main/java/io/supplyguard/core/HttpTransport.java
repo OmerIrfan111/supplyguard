@@ -48,15 +48,17 @@ public interface HttpTransport {
         }
 
         /**
-         * Prints the request without headers or body, which may hold secrets.
+         * Prints the request without headers or body, which may hold secrets. The path is left out
+         * of chat webhook addresses, where the path itself is the secret.
          *
          * @return method and address
          * @requires true
-         * @ensures the result contains no header value
+         * @ensures the result contains no header value and no webhook path
          */
         @Override
         public String toString() {
-            return method + " " + uri.getScheme() + "://" + uri.getHost() + uri.getPath();
+            String path = "hooks.slack.com".equals(uri.getHost()) ? "/..." : uri.getPath();
+            return method + " " + uri.getScheme() + "://" + uri.getHost() + path;
         }
     }
 
