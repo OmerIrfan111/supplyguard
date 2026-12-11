@@ -1,38 +1,145 @@
 # SupplyGuard
 
-Agentic supply-chain security system (Software Construction, NUST SEECS).
+An agent that watches your repositories for vulnerable dependencies, decides what to do with a
+policy you write, and opens a **tested** fix pull request. It never merges and never pushes to a
+default branch: a human always reviews.
 
+Software Construction semester project, NUST SEECS.
 Team: Omer Irfan (@OmerIrfan111), Musa Nadeem (@MusaNadeem), Ali Abdullah (@nowayitsme-eng).
-
-## Build
-
-Needs JDK 21 and Git. Docker and Node.js 22 are needed for later features.
-
-    ./mvnw verify          # Linux
-    .\mvnw.cmd verify      # Windows
-
-## Run
-
-    java -ea -jar target/supplyguard.jar doctor
-    java -ea -jar target/supplyguard.jar run --config config.yaml
-    java -ea -jar target/supplyguard.jar policy validate policies/default.policy
-    java -ea -jar target/supplyguard.jar simulate --seed 42 --events 200 --workers 4
-
-`simulate` runs the whole pipeline offline (no network, no keys): seeded events go through
-the queue and worker threads, the policy decides, and each action is printed instead of performed.
-Repeated deliveries are dropped and repeated actions are audited as duplicates.
-
-### Dashboard
-
-A read-only web view of the queue, the actions, the findings per repository and the audit trail
-(policy hash and rule line for every action). It listens on 127.0.0.1 only.
-
-    java -jar target/supplyguard.jar simulate --events 400 --rate 15 --dashboard 8080   # watch a run live
-    java -jar target/supplyguard.jar dashboard --db data/simulator.db --port 8080      # view a finished run
-
-Then open http://127.0.0.1:8080/.
 
 ![Dashboard during a simulated run](docs/images/dashboard.png)
 
-Copy `config.example.yaml` to `config.yaml`. Set the variables listed in
-`.env.example` in your shell; the service does not read `.env` files itself.
+## What it does
+
+1. A push arrives by webhook, or the advisory feed reports something new.
+2. SupplyGuard reads `requirements.txt`, `package.json` or `package-lock.json` and the source.
+3. It matches versions against advisories, checks whether the vulnerable code is actually used
+   (static analysis first, a language model only when unsure), and scores severity.
+4. Your policy decides: open a fix pull request, open a ticket, alert, or log.
+5. A fix is tested in a locked-down Docker container before the pull request is opened.
+6. Alerts go to GitHub issues and Slack. Every decision is audited with the rule that caused it.
+
+## Install
+
+Needs **JDK 21** (Temurin) and Git. Docker is needed only for real fix pull requests (tests run
+in a container). No paid service is required.
+
+```
+git clone https://github.com/OmerIrfan111/supplyguard.git
+cd supplyguard
+./mvnw verify          # Linux and macOS
+.\mvnw.cmd verify      # Windows
+```
+
+This builds `target/supplyguard.jar` and runs all tests (no network needed). Check the machine:
+
+```
+java -ea -jar target/supplyguard.jar doctor
+```
+
+## Try it offline (no keys, no network)
+
+```
+java -ea -jar target/supplyguard.jar simulate --seed 42 --events 400 --rate 15 --dashboard 8080
+```
+
+Open http://127.0.0.1:8080/ to watch the queue, actions, findings and audit trail live. Seeded
+events go through the real queue, worker threads and policy; actions are printed instead of
+performed. Then:
+
+```
+java -ea -jar target/supplyguard.jar audit list --db data/simulator.db
+java -ea -jar target/supplyguard.jar audit show 1 --db data/simulator.db
+java -ea -jar target/supplyguard.jar report now --db data/simulator.db --zone UTC
+java -ea -jar target/supplyguard.jar dashboard --db data/simulator.db --port 8080
+```
+
+## Run it for real
+
+1. Copy `config.example.yaml` to `config.yaml` and list your repositories, alert repository and
+   report time.
+2. Set the variables named in `.env.example` in your shell (the service does not read `.env`
+   files): a fine-grained GitHub token limited to those repositories, a webhook secret, and the
+   Slack webhook URL if Slack is a channel; a Gemini key if the provider is `gemini`.
+3. In each repository's settings, add a webhook for `push` events with that secret, pointing to a
+   relay (for example smee.io) that forwards to `http://127.0.0.1:8081/webhook`.
+4. Turn on branch protection for the default branch.
+5. Start:
+
+```
+java -ea -jar target/supplyguard.jar run --check            # settings only
+java -ea -jar target/supplyguard.jar run --dashboard 8080
+```
+
+## Commands
+
+| Command | What it does |
+| --- | --- |
+| `run [--config F] [--check] [--db F] [--webhook-port N] [--dashboard N]` | Start the service, or only check settings |
+| `simulate [--seed N] [--events N] [--workers N] [--rate N] [--db F] [--dashboard N]` | Offline run on simulated events |
+| `dashboard [--db F] [--port N]` | Read-only web view of a database |
+| `policy validate FILE` | Check a policy and list every error with line and column |
+| `audit list [--repo R] [--limit N] [--db F]` | Latest decisions |
+| `audit show ID [--db F]` | One decision in full: input, rule lines, policy hash, proposal, outcome |
+| `report now [--date D] [--zone Z] [--out DIR] [--db F]` | Write a daily report file now |
+| `doctor [--config F]` | Check Java, Git, Docker, Node.js, settings and secrets |
+
+Output from stored data is redacted: values of `SUPPLYGUARD_*` variables are never printed.
+
+## Policy guide
+
+A policy is a list of rules, checked top to bottom for each finding. The **first matching rule
+wins**, unless it ends with `CONTINUE`, in which case later rules are checked too. If nothing
+matches, the action is `log`. Lines starting with `#` are comments.
+
+```
+IF severity >= HIGH AND reachable == true THEN pr, alert(github), alert(slack)
+IF severity == CRITICAL AND reachable == unknown THEN pr, alert(github), alert(slack)
+IF severity == MEDIUM AND reachable != false THEN ticket
+IF severity >= LOW THEN log
+```
+
+| Part | Values |
+| --- | --- |
+| Fields | `severity`, `reachable`, `cvss`, `package`, `ecosystem`, `direct`, `fix_available` |
+| Severity | `LOW` < `MEDIUM` < `HIGH` < `CRITICAL` |
+| Reachable | `true`, `false`, `unknown` |
+| Other values | numbers (`cvss >= 9.0`), quoted strings (`package == "lodash"`), `true` / `false` |
+| Comparisons | `==` `!=` `>=` `<=` `>` `<` |
+| Logic | `NOT`, `AND`, `OR`, parentheses; `NOT` binds tightest, then `AND`, then `OR` |
+| Actions | `pr` (tested fix pull request), `ticket` (issue), `alert(github)`, `alert(slack)`, `log` |
+
+Validate before use: `policy validate my.policy`. An invalid policy is refused with every error,
+and a running service keeps the previous policy. Every audit row records the policy's SHA-256
+hash and the line numbers of the rules that fired. More in
+[docs/course/little-language.md](docs/course/little-language.md).
+
+The language model can never add an action or lower a risk: it may only help decide whether
+vulnerable code is reachable, and any action it proposes outside the policy is blocked and
+audited.
+
+## Known limitations
+
+- Python (`requirements.txt`) and JavaScript (npm) only; manifests at the repository root only.
+- Python transitive dependencies are not resolved (direct pins and `-r` includes only); npm
+  uses the lockfile's full tree. Transitive npm fixes become tickets.
+- Advisories come from GitHub's advisory database; the NVD feed is not built.
+- Reachability is best-effort static analysis; dynamic imports or reflection can hide a use.
+- Docker isolates tests but is not a perfect security boundary; the install step needs network.
+- One process per database file.
+- Not yet validated against live services: real push to pull request (T7.10), real GitHub and
+  Slack alerts (T8.9), an overnight run (T8.10), live Gemini or Ollama answers.
+
+## Documentation
+
+| Document | Contents |
+| --- | --- |
+| [docs/course/concept-mapping.md](docs/course/concept-mapping.md) | Every course concept: where it is and why |
+| [docs/traceability.md](docs/traceability.md) | Every requirement and its evidence, with gaps |
+| [docs/uml/](docs/uml/) | Use case, component, class, sequence, activity and state diagrams |
+| [docs/security-review.md](docs/security-review.md) | Threats, controls and scan results |
+| [docs/srs-1.1-changes.md](docs/srs-1.1-changes.md) | Changes from SRS 1.0 |
+| [docs/demo/](docs/demo/) | Demo script, slide outline, viva questions |
+| [docs/course/](docs/course/) | Course notes: ADTs, recursion, grammar, concurrency, bugs, Git and more |
+
+Javadoc: `./mvnw javadoc:javadoc`, then open `target/reports/apidocs/index.html`.
