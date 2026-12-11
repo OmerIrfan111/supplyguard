@@ -5,11 +5,8 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.supplyguard.core.Dependency;
 import io.supplyguard.core.Ecosystem;
-import java.lang.reflect.Field;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
@@ -148,8 +145,7 @@ class DependencyGraphTest {
         assertThrows(UnsupportedOperationException.class, () -> graph.nodes().clear());
         assertThrows(UnsupportedOperationException.class, () -> graph.roots().clear());
         assertThrows(
-                UnsupportedOperationException.class,
-                () -> graph.children(direct("n0")).clear());
+                UnsupportedOperationException.class, () -> graph.children(direct("n0")).clear());
         graph.findPath(d -> true).orElseThrow();
         assertEquals(2, graph.size());
     }

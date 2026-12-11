@@ -44,7 +44,9 @@ class NodeFilesParserTest {
                                 + "\"devDependencies\":{\"b\":\"~2.1.0\"}}");
         assertEquals(Map.of("a", "^1.0.0", "b", "~2.1.0"), ranges);
         assertEquals(Map.of(), PackageJsonParser.parse("{}"));
-        assertEquals(Map.of("a", "1.0.0"), PackageJsonParser.parse("{\"dependencies\":{\"a\":\"1.0.0\"}}"));
+        assertEquals(
+                Map.of("a", "1.0.0"),
+                PackageJsonParser.parse("{\"dependencies\":{\"a\":\"1.0.0\"}}"));
     }
 
     @Test
@@ -53,8 +55,7 @@ class NodeFilesParserTest {
         assertThrows(ParseFailure.class, () -> PackageJsonParser.parse("[1]"));
         assertThrows(ParseFailure.class, () -> PackageJsonParser.parse(""));
         assertThrows(
-                ParseFailure.class,
-                () -> PackageJsonParser.parse("{\"dependencies\":{\"a\":5}}"));
+                ParseFailure.class, () -> PackageJsonParser.parse("{\"dependencies\":{\"a\":5}}"));
     }
 
     @Test
@@ -70,7 +71,8 @@ class NodeFilesParserTest {
         DependencyGraph graph = PackageLockParser.parse(LOCK);
         List<String> roots = graph.roots().stream().map(Dependency::name).sorted().toList();
         assertEquals(List.of("@s/dev", "a"), roots);
-        Dependency c = graph.nodes().stream().filter(d -> d.name().equals("c")).findFirst().orElseThrow();
+        Dependency c =
+                graph.nodes().stream().filter(d -> d.name().equals("c")).findFirst().orElseThrow();
         assertEquals(Optional.of("b"), c.parent());
     }
 

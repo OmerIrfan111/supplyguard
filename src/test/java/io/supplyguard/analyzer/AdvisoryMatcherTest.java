@@ -33,8 +33,17 @@ class AdvisoryMatcherTest {
     private static Advisory advisory(
             Ecosystem eco, String pkg, List<String> ranges, List<String> fixed, double score) {
         return new Advisory(
-                "GHSA-cfgh-jmpq-rvwx", Set.of(), eco, pkg, ranges, fixed, Set.of(),
-                OptionalDouble.of(score), Optional.empty(), "", NOW);
+                "GHSA-cfgh-jmpq-rvwx",
+                Set.of(),
+                eco,
+                pkg,
+                ranges,
+                fixed,
+                Set.of(),
+                OptionalDouble.of(score),
+                Optional.empty(),
+                "",
+                NOW);
     }
 
     private static List<Finding> match(Dependency dep, Advisory adv) {
@@ -46,7 +55,12 @@ class AdvisoryMatcherTest {
         List<Finding> findings =
                 match(
                         py("pyyaml", "5.3"),
-                        advisory(Ecosystem.PYPI, "pyyaml", List.of("<5.4"), List.of("5.4", "6.0"), 9.8));
+                        advisory(
+                                Ecosystem.PYPI,
+                                "pyyaml",
+                                List.of("<5.4"),
+                                List.of("5.4", "6.0"),
+                                9.8));
         assertEquals(1, findings.size());
         Finding f = findings.get(0);
         assertEquals("me/demo", f.repo());
@@ -59,7 +73,8 @@ class AdvisoryMatcherTest {
 
     @Test
     void fr6_fixedVersionAndOlderOutOfRangeAreNotFindings() {
-        Advisory adv = advisory(Ecosystem.PYPI, "pyyaml", List.of(">=5.0,<5.4"), List.of("5.4"), 7.5);
+        Advisory adv =
+                advisory(Ecosystem.PYPI, "pyyaml", List.of(">=5.0,<5.4"), List.of("5.4"), 7.5);
         assertEquals(List.of(), match(py("pyyaml", "5.4"), adv));
         assertEquals(List.of(), match(py("pyyaml", "4.9"), adv));
     }
@@ -68,10 +83,14 @@ class AdvisoryMatcherTest {
     void fr6_otherPackageOrEcosystemDoesNotMatch() {
         assertEquals(
                 List.of(),
-                match(py("flask", "1.0"), advisory(Ecosystem.PYPI, "pyyaml", List.of("<9"), List.of(), 5)));
+                match(
+                        py("flask", "1.0"),
+                        advisory(Ecosystem.PYPI, "pyyaml", List.of("<9"), List.of(), 5)));
         assertEquals(
                 List.of(),
-                match(py("pyyaml", "1.0"), advisory(Ecosystem.NPM, "pyyaml", List.of("<9.0.0"), List.of(), 5)));
+                match(
+                        py("pyyaml", "1.0"),
+                        advisory(Ecosystem.NPM, "pyyaml", List.of("<9.0.0"), List.of(), 5)));
     }
 
     @Test

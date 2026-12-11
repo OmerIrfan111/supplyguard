@@ -16,9 +16,9 @@ import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Partitions. identifiers: none, one, several, repeated, lower case, GHSA, too short; ranges:
- * word forms (before, through, and earlier, from), symbol forms, combined, none; text: ordinary,
- * 200 000 characters of digits and dots. Boundary values: 7-digit CVE number, 3-digit number.
+ * Partitions. identifiers: none, one, several, repeated, lower case, GHSA, too short; ranges: word
+ * forms (before, through, and earlier, from), symbol forms, combined, none; text: ordinary, 200 000
+ * characters of digits and dots. Boundary values: 7-digit CVE number, 3-digit number.
  */
 @Tag("blackbox")
 class AdvisoryExtractorTest {
@@ -47,8 +47,7 @@ class AdvisoryExtractorTest {
         List<String> misses = new ArrayList<>();
         for (String[] row : rows) {
             AdvisoryExtractor.Extraction got = AdvisoryExtractor.extract(row[0]);
-            List<String> wantRanges =
-                    row[2].equals("-") ? List.of() : List.of(row[2].split(","));
+            List<String> wantRanges = row[2].equals("-") ? List.of() : List.of(row[2].split(","));
             if (!got.ids().equals(set(row[1])) || !got.ranges().equals(wantRanges)) {
                 misses.add(row[0] + " -> " + got);
             }
@@ -58,15 +57,19 @@ class AdvisoryExtractorTest {
 
     @Test
     void fr7_knownMissesStillMiss() {
-        assertEquals(List.of(), AdvisoryExtractor.extract("All versions of this package are affected.").ranges());
-        assertEquals(List.of(), AdvisoryExtractor.extract("Versions 1.0 to 1.5 inclusive are vulnerable.").ranges());
+        assertEquals(
+                List.of(),
+                AdvisoryExtractor.extract("All versions of this package are affected.").ranges());
+        assertEquals(
+                List.of(),
+                AdvisoryExtractor.extract("Versions 1.0 to 1.5 inclusive are vulnerable.")
+                        .ranges());
         assertEquals(Set.of(), AdvisoryExtractor.extract("CVE-2024-1 is too short.").ids());
     }
 
     @Test
     void fr7_veryLongInputIsHandledQuickly() {
         String hostile = "1.".repeat(100_000) + " before " + "9".repeat(100_000);
-        assertTimeoutPreemptively(
-                Duration.ofSeconds(2), () -> AdvisoryExtractor.extract(hostile));
+        assertTimeoutPreemptively(Duration.ofSeconds(2), () -> AdvisoryExtractor.extract(hostile));
     }
 }

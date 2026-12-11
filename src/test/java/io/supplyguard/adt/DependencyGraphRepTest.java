@@ -1,12 +1,10 @@
 package io.supplyguard.adt;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 
 import io.supplyguard.core.Dependency;
 import io.supplyguard.core.Ecosystem;
 import java.lang.reflect.Field;
-import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;

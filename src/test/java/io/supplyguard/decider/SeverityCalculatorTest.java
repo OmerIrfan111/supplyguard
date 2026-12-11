@@ -26,7 +26,13 @@ class SeverityCalculatorTest {
 
     @ParameterizedTest
     @CsvSource({
-        "0.0,LOW", "3.9,LOW", "4.0,MEDIUM", "6.9,MEDIUM", "7.0,HIGH", "8.9,HIGH", "9.0,CRITICAL",
+        "0.0,LOW",
+        "3.9,LOW",
+        "4.0,MEDIUM",
+        "6.9,MEDIUM",
+        "7.0,HIGH",
+        "8.9,HIGH",
+        "9.0,CRITICAL",
         "10.0,CRITICAL"
     })
     void fr9_bandsApplyToReachableAndUnknownFindings(double score, Severity expected) {
@@ -43,7 +49,10 @@ class SeverityCalculatorTest {
     void fr9_notReachableIsAlwaysLow(Severity label) {
         assertEquals(
                 Severity.LOW,
-                rate(OptionalDouble.of(10.0), OptionalDouble.empty(), Optional.of(label),
+                rate(
+                                OptionalDouble.of(10.0),
+                                OptionalDouble.empty(),
+                                Optional.of(label),
                                 Reachability.NOT_REACHABLE)
                         .severity());
     }
@@ -52,17 +61,26 @@ class SeverityCalculatorTest {
     void fr9_advisoryScoreBeatsNvdScoreBeatsLabel() {
         assertEquals(
                 Severity.LOW,
-                rate(OptionalDouble.of(1.0), OptionalDouble.of(9.9), Optional.of(Severity.HIGH),
+                rate(
+                                OptionalDouble.of(1.0),
+                                OptionalDouble.of(9.9),
+                                Optional.of(Severity.HIGH),
                                 Reachability.UNKNOWN)
                         .severity());
         assertEquals(
                 Severity.CRITICAL,
-                rate(OptionalDouble.empty(), OptionalDouble.of(9.9), Optional.of(Severity.LOW),
+                rate(
+                                OptionalDouble.empty(),
+                                OptionalDouble.of(9.9),
+                                Optional.of(Severity.LOW),
                                 Reachability.UNKNOWN)
                         .severity());
         assertEquals(
                 Severity.HIGH,
-                rate(OptionalDouble.empty(), OptionalDouble.empty(), Optional.of(Severity.HIGH),
+                rate(
+                                OptionalDouble.empty(),
+                                OptionalDouble.empty(),
+                                Optional.of(Severity.HIGH),
                                 Reachability.UNKNOWN)
                         .severity());
     }
@@ -70,7 +88,10 @@ class SeverityCalculatorTest {
     @Test
     void fr9_noScoreAtAllMeansMediumAndIsMarked() {
         SeverityCalculator.Result result =
-                rate(OptionalDouble.empty(), OptionalDouble.empty(), Optional.empty(),
+                rate(
+                        OptionalDouble.empty(),
+                        OptionalDouble.empty(),
+                        Optional.empty(),
                         Reachability.REACHABLE);
         assertEquals(Severity.MEDIUM, result.severity());
         assertEquals(true, result.scoreMissing());

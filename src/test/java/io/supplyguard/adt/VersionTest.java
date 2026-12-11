@@ -38,8 +38,15 @@ class VersionTest {
     void fr6_pypiOrderFollowsPep440() {
         assertAscending(
                 List.of(
-                        py("1.0.dev1"), py("1.0a1"), py("1.0b2"), py("1.0rc1"), py("1.0"),
-                        py("1.0.post1"), py("1.0.1"), py("1.1"), py("2")));
+                        py("1.0.dev1"),
+                        py("1.0a1"),
+                        py("1.0b2"),
+                        py("1.0rc1"),
+                        py("1.0"),
+                        py("1.0.post1"),
+                        py("1.0.1"),
+                        py("1.1"),
+                        py("2")));
     }
 
     @Test
@@ -58,9 +65,16 @@ class VersionTest {
     void fr6_npmOrderFollowsSemver() {
         assertAscending(
                 List.of(
-                        npm("1.0.0-alpha"), npm("1.0.0-alpha.1"), npm("1.0.0-alpha.beta"),
-                        npm("1.0.0-beta"), npm("1.0.0-beta.2"), npm("1.0.0-beta.11"),
-                        npm("1.0.0-rc.1"), npm("1.0.0"), npm("1.0.1"), npm("1.1.0"),
+                        npm("1.0.0-alpha"),
+                        npm("1.0.0-alpha.1"),
+                        npm("1.0.0-alpha.beta"),
+                        npm("1.0.0-beta"),
+                        npm("1.0.0-beta.2"),
+                        npm("1.0.0-beta.11"),
+                        npm("1.0.0-rc.1"),
+                        npm("1.0.0"),
+                        npm("1.0.1"),
+                        npm("1.1.0"),
                         npm("2.0.0")));
     }
 

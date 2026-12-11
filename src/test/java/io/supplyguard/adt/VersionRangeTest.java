@@ -14,8 +14,8 @@ import org.junit.jupiter.params.provider.ValueSource;
  * Partitions. ecosystem: PyPI, npm; operator: &lt;, &lt;=, &gt;, &gt;=, ==, !=, ~=, caret, tilde,
  * star; shape: single comparator, AND of comparators, OR of groups, spaces after operator; invalid:
  * empty text, garbage, empty range (lower above upper), unsupported operator. Boundary values: the
- * bound itself for each operator, one version below and above, a single-point range, a
- * pre-release of the upper bound.
+ * bound itself for each operator, one version below and above, a single-point range, a pre-release
+ * of the upper bound.
  */
 @Tag("blackbox")
 class VersionRangeTest {
