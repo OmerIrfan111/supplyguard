@@ -41,14 +41,14 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [ ] P3: docs/course/mutability.md lists what is mutable on purpose and its contract.
 
 **Week 7: recursion**
-- [ ] P2: recursive search for a dependency path, with base cases and cycle handling.
-- [ ] P2: nested requirement files are read recursively with cycle detection.
-- [ ] P2: docs/course/recursion.md proves termination and explains the choice of subproblem, helper parameters and common mistakes.
-- [ ] P2: tests cover empty input, cycles and a very deep chain.
+- [x] P2: recursive search for a dependency path, with base cases and cycle handling.
+- [x] P2: nested requirement files are read recursively with cycle detection.
+- [x] P2: docs/course/recursion.md proves termination and explains the choice of subproblem, helper parameters and common mistakes.
+- [x] P2: tests cover empty input, cycles and a very deep chain.
 - [ ] P4: the policy tree is evaluated recursively.
 
 **Week 8: debugging (bug fix sprint)**
-- [ ] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix.
+- [ ] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix. (Started: BUG-1 only.)
 - [ ] P2 onward: a failing test is committed before each fix, on a bugfix/\* branch.
 - [ ] By P8: at least two non-trivial real bugs are localized with runtime assertions.
 
@@ -60,13 +60,13 @@ Tick an item only when its evidence exists in the repository. P means build phas
 **Week 11: abstraction function and invariants**
 - [ ] P2 and P3: each ADT documents AF, RI and safety from rep exposure.
 - [ ] P2 and P3: private checkRep() is asserted at the start and end of every public method.
-- [ ] P2: one example where an invariant replaces a precondition (an invalid VersionRange cannot exist).
+- [x] P2: one example where an invariant replaces a precondition (an invalid VersionRange cannot exist).
 - [ ] P3: white-box tests show that internal state cannot be changed from outside.
 
 **Week 12: recursive data types, regular expressions and grammars**
 - [ ] P4: the policy tree is written as a datatype definition: Expr = Not, And, Or or Compare.
 - [ ] P4: evaluate, toText and fieldsUsed recurse over it; parsing toText(tree) returns the same tree.
-- [ ] P2: advisory regular expressions use named groups and are tested, including very long input.
+- [x] P2: advisory regular expressions use named groups and are tested, including very long input.
 - [ ] P4: docs/course/grammar.md explains terminals, nonterminals and operators.
 
 **Week 13: parser generators and ANTLR**
