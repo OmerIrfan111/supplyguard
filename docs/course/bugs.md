@@ -87,12 +87,48 @@ cause and fix.
   - In the same 2-minute reproduction run, 1 632 events finished instead of 398, and 8 037
     audit rows were written instead of 1 863.
 - **Honest note:** the first soak run did its job. It found this bug, so it is not evidence of
-  stable long-running operation. The run is repeated after the fix (see
-  `docs/course/validation.md`).
+  stable long-running operation. The run was repeated after the fix and found BUG-5.
+
+## BUG-5: the rep-invariant check itself slowed the queue as history grew (phase 5 code, found in phase 9)
+
+- **Symptom:** the soak run repeated after the BUG-4 fix (same settings) did far better at first,
+  but still fell behind.
+  - After 112 minutes, 38 494 events were done and 22 322 were waiting.
+  - At the end the queue finished only 36 events a minute, and `/api/summary` took 3.0 s.
+  - The simulator stored 61 224 new events and dropped 30 719 repeated deliveries. It then waited
+    the full 5 minutes for the queue to empty and stopped with work left (`awaitIdle` timed out).
+  - Memory again stayed flat, 245 to 267 MB over 117 minutes, so it was not a leak.
+- **Reproduction:** `EventQueueTest.bug5_queueCallsStayFastWithALongHistory` (commit 9281519,
+  on `bugfix/bug5-checkrep-scan`, before the fix). It stores 60 000 finished events with
+  realistic payloads and makes 50 `count()` calls. It failed with "50 calls took 5294 ms".
+- **Location:**
+  - Three thread dumps (`jcmd <pid> Thread.print`), a few seconds apart, showed the lock
+    holder in two places: in `EventQueue.claim` (line 208) and inside
+    `EventQueue.checkRep` → `one()` (line 450). Everyone else was parked on the `Database` lock.
+  - Timed alone on the soak database, the claim query now took 1 ms (BUG-4 stays fixed). Of
+    the three `checkRep` queries, two took under 1 ms and one took 40 to 45 ms:
+    `SELECT COUNT(*) FROM events WHERE attempts<0 OR attempts>5`. Its query plan was
+    `SCAN events`, a read of every stored event including its payload.
+  - It was localized with runtime observation. No `assert` failed: the invariant always held;
+    checking it was the slow part.
+- **Cause:**
+  - The service runs with `-ea`, as the course asks, and every `EventQueue` call checks the rep
+    invariant before and after its work, inside the database lock.
+  - One part of that check had no index to use, so its cost grew with the whole history, not
+    with the number of open events.
+  - `Engine.awaitIdle` polls `count()` every 10 ms, and idle workers call `claim()`; each call
+    paid for two full scans. As the table grew, these checks took most of the lock time.
+- **Fix:** one index, `events(attempts)`, created by `Database.open` (commit b1153d6).
+  - SQLite now answers the check with two range lookups on the index (`MULTI-INDEX OR`).
+  - On the soak database the check takes 0.23 ms instead of 40 to 45 ms. Building the index
+    on that 61 000-event file took 89 ms.
+  - The reproduction test passes, and the invariant checked is unchanged.
+- **Lesson:** a `checkRep` should cost in proportion to the part of the rep that an operation
+  can change. Ours cost in proportion to everything ever stored.
 
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
 assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions
-(JUnit), BUG-4 by timing and thread dumps, not by a `checkRep()` or `assert` firing at run
-time. We do not invent more: if a
+(JUnit), BUG-4 and BUG-5 by timing and thread dumps, not by a `checkRep()` or `assert` firing
+at run time. BUG-5 was inside a `checkRep`, but it was a cost problem, not a failed assertion. We do not invent more: if a
 `checkRep()` assertion catches a real bug before submission, record it here.
