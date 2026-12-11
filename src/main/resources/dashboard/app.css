@@ -22,6 +22,9 @@
   --orange: oklch(0.76 0.15 50);
   --red: oklch(0.68 0.19 27);
   --green: oklch(0.8 0.15 150);
+  --mascot-skin: oklch(0.85 0.1 350);
+  --mascot-lid: oklch(0.74 0.15 350);
+  --mascot-line: oklch(0.5 0.2 355);
 
   --line: 3px solid var(--ink);
   --line-thin: 2px solid var(--ink);
@@ -85,10 +88,12 @@ a { color: inherit; }
   text-transform: uppercase;
 }
 .logo-mark { width: 38px; height: 38px; flex: none; overflow: visible; }
-.g-face { fill: var(--pink); stroke: var(--ink); stroke-width: 3.5; }
+.g-face { fill: var(--mascot-skin); stroke: var(--mascot-line); stroke-width: 3.5; }
 .g-cap { fill: var(--teal); stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; }
 .g-brim, .g-dot { fill: var(--ink); }
-.g-smile { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; }
+.g-eye { fill: var(--paper); stroke: var(--mascot-line); stroke-width: 2; }
+.g-lid { fill: var(--mascot-lid); stroke: var(--mascot-line); stroke-width: 2; stroke-linejoin: round; }
+.g-smile { fill: none; stroke: var(--mascot-line); stroke-width: 3; stroke-linecap: round; }
 
 .nav-links {
   display: flex; gap: 22px; list-style: none; margin: 0; padding: 0;
@@ -211,17 +216,18 @@ a { color: inherit; }
 
 .hero-right { display: flex; align-items: center; justify-content: flex-end; gap: 18px; }
 .mascot { width: clamp(120px, 12vw, 190px); flex: none; overflow: visible; }
-.m-body { fill: var(--pink); stroke: var(--ink); stroke-width: 5; }
+.m-body { fill: var(--mascot-skin); stroke: var(--mascot-line); stroke-width: 5; }
+.m-lid { fill: var(--mascot-lid); stroke: var(--mascot-line); stroke-width: 3.5; stroke-linejoin: round; }
 .m-cap { fill: var(--teal); stroke: var(--ink); stroke-width: 5; stroke-linejoin: round; }
 .m-brim { fill: var(--ink); }
 .m-badge { fill: var(--yellow); stroke: var(--ink); stroke-width: 3.5; stroke-linejoin: round; }
 .m-tick { fill: none; stroke: var(--ink); stroke-width: 3.5; stroke-linecap: round; stroke-linejoin: round; }
-.m-cheek { fill: oklch(0.66 0.2 355); }
-.m-eye { fill: var(--paper); stroke: var(--ink); stroke-width: 3.5; }
+.m-cheek { fill: oklch(0.72 0.17 355); }
+.m-eye { fill: var(--paper); stroke: var(--mascot-line); stroke-width: 3.5; }
 .m-pupil { fill: var(--ink); }
-.m-mouth { fill: none; stroke: var(--ink); stroke-width: 4.5; stroke-linecap: round; }
-.m-arm { fill: none; stroke: var(--ink); stroke-width: 4; stroke-linecap: round; }
-.m-hand { fill: var(--paper); stroke: var(--ink); stroke-width: 3.5; }
+.m-mouth { fill: none; stroke: var(--mascot-line); stroke-width: 4.5; stroke-linecap: round; }
+.m-arm { fill: none; stroke: var(--mascot-line); stroke-width: 4; stroke-linecap: round; }
+.m-hand { fill: var(--mascot-skin); stroke: var(--mascot-line); stroke-width: 3.5; }
 
 .frame-foot {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px 24px;
