@@ -21,7 +21,7 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * T6.7, FR-5, NFR-3. Analysis reads manifests and code as text and never runs them. Partitions: npm
  * install hook, Python setup script, code that would write a file if executed; architecture: only
- * the cli package may start processes.
+ * the cli package and actions/SystemProcesses (git and the Docker sandbox) may start processes.
  */
 @Tag("blackbox")
 class NoScriptExecutionTest {
@@ -74,7 +74,7 @@ class NoScriptExecutionTest {
     }
 
     @Test
-    void t67_onlyTheCliPackageStartsProcesses() throws IOException {
+    void t67_onlyApprovedClassesStartProcesses() throws IOException {
         Pattern spawn =
                 Pattern.compile(
                         "\\bProcessBuilder\\b|\\.exec\\s*\\(|\\bProcessRunner\\b|\\bCommandRunner\\b");
@@ -83,7 +83,7 @@ class NoScriptExecutionTest {
         try (Stream<Path> paths = Files.walk(root)) {
             for (Path p : paths.filter(f -> f.toString().endsWith(".java")).toList()) {
                 String rel = root.relativize(p).toString().replace('\\', '/');
-                if (rel.startsWith("cli/")) {
+                if (rel.startsWith("cli/") || rel.equals("actions/SystemProcesses.java")) {
                     continue;
                 }
                 String code = Files.readString(p);
