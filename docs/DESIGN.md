@@ -52,7 +52,11 @@ shown by color alone: every tag carries its word.
 - **Stack cards**: the event queue (queued, in progress, done, dead) and "Carried out" (fix
   PRs, tickets, alerts, logged), each a 2 by 2 grid of numbers.
 - **Decisions box**: purple, giving the total decisions, findings and repositories.
-- **Mascot**: an original shield character drawn in inline SVG, decorative and `aria-hidden`.
+- **Mascot and logo**: an original character drawn for SupplyGuard in inline SVG: a round pink
+  guard in a teal cap with a yellow shield badge, waving. The nav logo and `favicon.svg` use its
+  face. It is decorative and `aria-hidden`.
+- **Jump cards**: on the overview, four colored links to the other pages, each with a live number.
+- **Current page**: the nav link of the open page is a yellow, bordered tab (`aria-current="page"`).
 - **Buttons**: thick border with a 4px shadow; when pressed they move into the shadow.
 - **Severity tag**: fixed width, uppercase, filled with its severity color.
 - **Reachability mark**: a circle that is filled (reachable), half filled (unknown) or hollow
@@ -72,13 +76,30 @@ shown by color alone: every tag carries its word.
 - The live dot pulses while the stream is connected.
 - All motion is turned off under `prefers-reduced-motion`.
 
+## Pages
+
+One document with a page per hash route, so the server, its fixed asset list and the CSP stay
+unchanged:
+
+| Route | Page | Shows |
+| --- | --- | --- |
+| `#/` | Overview | the hero with every key number, and jump cards to the other pages |
+| `#/findings` | Findings | repository cards with severity, CVSS, reachability and actions |
+| `#/policy` | Policy | the active policy line by line, with hit counts |
+| `#/actions` | Actions & alerts | the outcome matrix next to the alert and report tiles |
+| `#/audit` | Audit trail | the full table with its filters, at full height |
+
+Every page keeps the frame: the nav, the live status, the pause button and the policy line with
+failed, blocked and repeat counts. Sub-pages swap the wordmark for a large page title and a
+one-line description. A route change scrolls to the top and moves focus to the page title.
+Hashes not starting with `#/` (the skip link) stay ordinary in-page jumps. Without script, no
+page is hidden and every panel shows on one long page.
+
 ## Layout
 
-- The hero frame comes first. It holds every key number, so the whole state of the agent is
-  visible in the first view at 1440 by 900.
-- The panels follow on a 3-column grid:
-  - findings (two columns wide) and the active policy;
-  - actions by outcome and alerts and reports (two columns wide);
-  - the audit trail, full width.
-- Under 1180px the grid has two columns and the frame is plain paper.
+- On the overview, the hero holds every key number, so the whole state of the agent is visible
+  in the first view at 1440 by 900. The four jump cards sit below it.
+- Sub-pages use one full-width column; Actions & alerts uses two.
+- Under 1180px the hero has two columns, the jump cards form a 2 by 2 grid, and the frame is
+  plain paper.
 - Under 860px everything stacks into one column.

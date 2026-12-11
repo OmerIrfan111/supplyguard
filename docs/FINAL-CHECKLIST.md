@@ -44,8 +44,10 @@ gives its status, its evidence and, if it is open, who has to do it.
 
 ## 3. Dashboard (operator view)
 
-- [x] 3.1 Neo-brutalist design to match the team's reference: pink page, split white and pink frame, a huge wide black wordmark (bundled Archivo), a purple stat box, a yellow button, stack cards, 3px ink borders, hard shadows and an original mascot.
-- [x] 3.2 Everything in one view: the hero holds the event queue, decisions, findings, repositories, actions carried out, policy hash, failed, blocked and repeats.
+- [x] 3.1 Neo-brutalist design to match the team's reference: pink page, split white and pink frame, a huge wide black wordmark (bundled Archivo), a purple stat box, a yellow button, stack cards, 3px ink borders, hard shadows and an original mascot drawn for the project.
+- [x] 3.2 Everything in one view: the overview hero holds the event queue, decisions, findings, repositories, actions carried out, policy hash, failed, blocked and repeats.
+- [x] 3.2a Separate pages for Overview, Findings, Policy, Actions & alerts and Audit (`#/…` routes). The nav marks the current page.
+- [x] 3.2b Original mascot and logo (a pink guard in a cap) in the nav, the hero and the favicon.
 - [x] 3.3 Panels:
   - findings per repository (severity, CVSS, reachability, action);
   - the active policy with hit counts per line;
@@ -60,7 +62,7 @@ gives its status, its evidence and, if it is open, who has to do it.
   - severity and reachability shown by words and shapes, not color alone;
   - `aria-pressed` filters;
   - reduced motion respected.
-- [x] 3.8 Responsive at 1440, 1180 and 820 px, checked in screenshots.
+- [x] 3.8 Responsive at 1440, 1180, 820 and 520 px, checked in screenshots.
 - [x] 3.9 New endpoints are tested: `/api/policy`, the outbox and report counts in `/api/summary`, and font serving.
 - [x] 3.10 `docs/DESIGN.md` and `docs/PRODUCT.md` describe the new look, and the README screenshot is updated.
 
