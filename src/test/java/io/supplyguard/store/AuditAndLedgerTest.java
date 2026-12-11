@@ -22,9 +22,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Partitions. audit: append, read by id, list newest first with limit, update, delete, reopen,
- * with and without model proposal and rule lines; ledger: new key, repeated key, done with and
- * without address, unknown key, blank key, reopen. Boundary values: limit 0 and 1; empty ledger.
+ * Partitions. audit: append, read by id, list newest first with limit, update, delete, reopen, with
+ * and without model proposal and rule lines; ledger: new key, repeated key, done with and without
+ * address, unknown key, blank key, reopen. Boundary values: limit 0 and 1; empty ledger.
  */
 @Tag("blackbox")
 class AuditAndLedgerTest {
@@ -44,8 +44,17 @@ class AuditAndLedgerTest {
 
     private static AuditRecord audit(String finding, List<Integer> lines, Optional<String> llm) {
         return new AuditRecord(
-                T0, "e1", "me/x", finding, "{\"k\":\"v\"}", "hash", lines, llm,
-                ActionType.OPEN_FIX_PR, Outcome.SUCCEEDED, "opened");
+                T0,
+                "e1",
+                "me/x",
+                finding,
+                "{\"k\":\"v\"}",
+                "hash",
+                lines,
+                llm,
+                ActionType.OPEN_FIX_PR,
+                Outcome.SUCCEEDED,
+                "opened");
     }
 
     @Test
@@ -64,7 +73,8 @@ class AuditAndLedgerTest {
         AuditStore store = new AuditStore(db);
         store.append(audit("f1", List.of(), Optional.empty()));
         store.append(audit("f2", List.of(), Optional.empty()));
-        assertEquals(List.of("f2", "f1"), store.list(10).stream().map(AuditRecord::findingId).toList());
+        assertEquals(
+                List.of("f2", "f1"), store.list(10).stream().map(AuditRecord::findingId).toList());
         assertEquals(List.of("f2"), store.list(1).stream().map(AuditRecord::findingId).toList());
         assertEquals(List.of(), store.list(0));
         assertThrows(IllegalArgumentException.class, () -> store.list(-1));
@@ -74,7 +84,8 @@ class AuditAndLedgerTest {
     void t36_auditRowsCannotBeChangedOrDeleted() {
         new AuditStore(db).append(audit("f1", List.of(), Optional.empty()));
         ServiceException update =
-                assertThrows(ServiceException.class, () -> db.executeRaw("UPDATE audit SET detail='x'"));
+                assertThrows(
+                        ServiceException.class, () -> db.executeRaw("UPDATE audit SET detail='x'"));
         assertTrue(update.getMessage().contains("append-only"), update.getMessage());
         assertThrows(ServiceException.class, () -> db.executeRaw("DELETE FROM audit"));
         assertEquals(1, new AuditStore(db).list(10).size());
@@ -121,16 +132,21 @@ class AuditAndLedgerTest {
     @Test
     void nfr6_ledgerRejectsBadInput() {
         ActionLedger ledger = new ActionLedger(db);
-        assertThrows(IllegalArgumentException.class, () -> ledger.tryRecord(" ", ActionType.WRITE_LOG));
+        assertThrows(
+                IllegalArgumentException.class, () -> ledger.tryRecord(" ", ActionType.WRITE_LOG));
         assertThrows(NullPointerException.class, () -> ledger.tryRecord("k", null));
-        assertThrows(IllegalArgumentException.class, () -> ledger.markDone("unknown", Optional.empty()));
-        assertThrows(IllegalArgumentException.class, () -> ledger.markDone("k", Optional.of("http://x")));
+        assertThrows(
+                IllegalArgumentException.class, () -> ledger.markDone("unknown", Optional.empty()));
+        assertThrows(
+                IllegalArgumentException.class,
+                () -> ledger.markDone("k", Optional.of("http://x")));
     }
 
     @Test
     void t32_blankKeyTripsCheckRep() {
         ActionLedger ledger = new ActionLedger(db);
-        db.executeRaw("INSERT INTO actions(action_key,type,state) VALUES(' ','WRITE_LOG','started')");
+        db.executeRaw(
+                "INSERT INTO actions(action_key,type,state) VALUES(' ','WRITE_LOG','started')");
         assertThrows(AssertionError.class, ledger::unfinished);
     }
 }

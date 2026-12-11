@@ -20,10 +20,10 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * Partitions. enqueue: new key, repeated key; claim: empty queue, one event, two events of one
- * repository, events of two repositories, expired lease, event in back-off; ending: complete,
- * fail below the limit, fail at the limit, wrong owner; restart: clean, with an unfinished event;
- * key: push, pull request, advisory, missing attributes. Boundary values: lease 5 minutes (4:59
- * and 5:01), 5th failed attempt, back-off 2 seconds.
+ * repository, events of two repositories, expired lease, event in back-off; ending: complete, fail
+ * below the limit, fail at the limit, wrong owner; restart: clean, with an unfinished event; key:
+ * push, pull request, advisory, missing attributes. Boundary values: lease 5 minutes (4:59 and
+ * 5:01), 5th failed attempt, back-off 2 seconds.
  */
 @Tag("blackbox")
 class EventQueueTest {
@@ -64,15 +64,28 @@ class EventQueueTest {
                 "me/x|pr|7|abc",
                 EventQueue.dedupKey(
                         new TelemetryRecord(
-                                "p", EventType.PULL_REQUEST, "me/x",
-                                Map.of("number", "7", "sha", "abc"), T0)));
+                                "p",
+                                EventType.PULL_REQUEST,
+                                "me/x",
+                                Map.of("number", "7", "sha", "abc"),
+                                T0)));
         assertEquals(
                 "me/x|advisory|GHSA-1|lodash|4.0.0|h1",
                 EventQueue.dedupKey(
                         new TelemetryRecord(
-                                "v", EventType.ADVISORY, "me/x",
-                                Map.of("advisory", "GHSA-1", "package", "lodash",
-                                        "version", "4.0.0", "hash", "h1"), T0)));
+                                "v",
+                                EventType.ADVISORY,
+                                "me/x",
+                                Map.of(
+                                        "advisory",
+                                        "GHSA-1",
+                                        "package",
+                                        "lodash",
+                                        "version",
+                                        "4.0.0",
+                                        "hash",
+                                        "h1"),
+                                T0)));
         assertEquals(
                 "me/x|push|id9",
                 EventQueue.dedupKey(
@@ -133,7 +146,8 @@ class EventQueueTest {
         clock.advance(Duration.ofMinutes(6));
         db = Database.open(dir.resolve("sg.db"), clock);
         queue = new EventQueue(db);
-        assertEquals(2, queue.count(EventQueue.Status.QUEUED) + queue.count(EventQueue.Status.LEASED));
+        assertEquals(
+                2, queue.count(EventQueue.Status.QUEUED) + queue.count(EventQueue.Status.LEASED));
         assertEquals("a", queue.claim("w9").orElseThrow().record().id());
         assertEquals("b", queue.claim("w9").orElseThrow().record().id());
     }
@@ -163,7 +177,8 @@ class EventQueueTest {
     void fr22_leaseOfAnotherOwnerOrAFinishedEventIsRefused() {
         queue.enqueue(push("a", "me/x", "1"));
         EventQueue.Lease lease = queue.claim("w1").orElseThrow();
-        EventQueue.Lease forged = new EventQueue.Lease(lease.eventId(), lease.record(), "w2", lease.until());
+        EventQueue.Lease forged =
+                new EventQueue.Lease(lease.eventId(), lease.record(), "w2", lease.until());
         assertThrows(IllegalStateException.class, () -> queue.complete(forged));
         queue.complete(lease);
         assertThrows(IllegalStateException.class, () -> queue.complete(lease));

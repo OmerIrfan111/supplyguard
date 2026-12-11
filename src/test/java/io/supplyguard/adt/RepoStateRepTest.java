@@ -26,8 +26,16 @@ class RepoStateRepTest {
         Dependency d = new Dependency(Ecosystem.NPM, "a", "1.0.0", true, Optional.empty());
         state.setInventory(List.of(d));
         state.openFinding(
-                new Finding("f1", "me/x", "G", d, Reachability.UNKNOWN, Severity.LOW,
-                        OptionalDouble.empty(), Optional.empty(), List.of()));
+                new Finding(
+                        "f1",
+                        "me/x",
+                        "G",
+                        d,
+                        Reachability.UNKNOWN,
+                        Severity.LOW,
+                        OptionalDouble.empty(),
+                        Optional.empty(),
+                        List.of()));
         Field inventory = RepoState.class.getDeclaredField("inventory");
         inventory.setAccessible(true);
         ((Set<Dependency>) inventory.get(state)).clear();

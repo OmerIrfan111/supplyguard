@@ -31,8 +31,15 @@ class RepoStateTest {
 
     private static Finding finding(String id, String repo, Dependency d) {
         return new Finding(
-                id, repo, "GHSA-x", d, Reachability.UNKNOWN, Severity.HIGH,
-                OptionalDouble.empty(), Optional.empty(), List.of());
+                id,
+                repo,
+                "GHSA-x",
+                d,
+                Reachability.UNKNOWN,
+                Severity.HIGH,
+                OptionalDouble.empty(),
+                Optional.empty(),
+                List.of());
     }
 
     @Test
@@ -47,7 +54,8 @@ class RepoStateTest {
     @Test
     void fr6_openFindingNeedsItsPackageInTheInventory() {
         RepoState state = new RepoState("me/x");
-        assertThrows(IllegalArgumentException.class, () -> state.openFinding(finding("f1", "me/x", A)));
+        assertThrows(
+                IllegalArgumentException.class, () -> state.openFinding(finding("f1", "me/x", A)));
         state.setInventory(List.of(A));
         assertTrue(state.openFinding(finding("f1", "me/x", A)));
         assertFalse(state.openFinding(finding("f1", "me/x", A)));
@@ -58,7 +66,8 @@ class RepoStateTest {
     void fr6_findingOfAnotherRepositoryIsRejected() {
         RepoState state = new RepoState("me/x");
         state.setInventory(List.of(A));
-        assertThrows(IllegalArgumentException.class, () -> state.openFinding(finding("f1", "me/y", A)));
+        assertThrows(
+                IllegalArgumentException.class, () -> state.openFinding(finding("f1", "me/y", A)));
     }
 
     @Test

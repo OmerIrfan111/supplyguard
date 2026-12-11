@@ -11,6 +11,7 @@ import io.supplyguard.core.Finding;
 import io.supplyguard.core.Reachability;
 import io.supplyguard.core.Severity;
 import java.lang.reflect.Field;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,13 +20,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
-import java.util.ArrayList;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
 /**
- * Partitions. register: new, repeated; lookup: known, unknown; names: none, several (sorted);
- * use: one thread, many threads on one and on different repositories.
+ * Partitions. register: new, repeated; lookup: known, unknown; names: none, several (sorted); use:
+ * one thread, many threads on one and on different repositories.
  */
 @Tag("blackbox")
 class RepoGridTest {
@@ -35,8 +35,15 @@ class RepoGridTest {
 
     private static Finding finding(String id, String repo, Dependency d) {
         return new Finding(
-                id, repo, "G", d, Reachability.UNKNOWN, Severity.LOW,
-                OptionalDouble.empty(), Optional.empty(), List.of());
+                id,
+                repo,
+                "G",
+                d,
+                Reachability.UNKNOWN,
+                Severity.LOW,
+                OptionalDouble.empty(),
+                Optional.empty(),
+                List.of());
     }
 
     @Test

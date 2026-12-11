@@ -19,7 +19,10 @@ class EventQueueRepTest {
 
     @Test
     void t32_twoLeasedEventsOfOneRepositoryTripCheckRep() {
-        try (Database db = Database.open(dir.resolve("a.db"), java.time.Clock.fixed(Instant.EPOCH, java.time.ZoneOffset.UTC))) {
+        try (Database db =
+                Database.open(
+                        dir.resolve("a.db"),
+                        java.time.Clock.fixed(Instant.EPOCH, java.time.ZoneOffset.UTC))) {
             EventQueue queue = new EventQueue(db);
             db.executeRaw(String.format(LEASED, "k1", "'w1'"));
             db.executeRaw(String.format(LEASED, "k2", "'w2'"));
@@ -29,7 +32,10 @@ class EventQueueRepTest {
 
     @Test
     void t32_leaseWithoutOwnerTripsCheckRep() {
-        try (Database db = Database.open(dir.resolve("b.db"), java.time.Clock.fixed(Instant.EPOCH, java.time.ZoneOffset.UTC))) {
+        try (Database db =
+                Database.open(
+                        dir.resolve("b.db"),
+                        java.time.Clock.fixed(Instant.EPOCH, java.time.ZoneOffset.UTC))) {
             EventQueue queue = new EventQueue(db);
             db.executeRaw(String.format(LEASED, "k1", "NULL"));
             assertThrows(AssertionError.class, () -> queue.claim("w"));
