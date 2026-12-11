@@ -37,8 +37,8 @@ Tick an item only when its evidence exists in the repository. P means build phas
 **Week 6: mutability and contracts**
 - [x] P1: records copy mutable inputs and return unmodifiable collections.
 - [x] P1: tests try to mutate inputs and outputs and fail to change the object.
-- [ ] P3: a test shows the aliasing risk of returning an internal list, then the fix.
-- [ ] P3: docs/course/mutability.md lists what is mutable on purpose and its contract.
+- [x] P3: a test shows the aliasing risk of returning an internal list, then the fix.
+- [x] P3: docs/course/mutability.md lists what is mutable on purpose and its contract.
 
 **Week 7: recursion**
 - [x] P2: recursive search for a dependency path, with base cases and cycle handling.
@@ -53,15 +53,15 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [ ] By P8: at least two non-trivial real bugs are localized with runtime assertions.
 
 **Week 10: abstraction and abstract data types**
-- [ ] P2 and P3: each ADT lists its creators, producers, observers and mutators.
-- [ ] P3: docs/course/adts.md explains what abstraction means and why each ADT hides its representation.
-- [ ] P2 and P3: clients use only the ADT operations.
+- [x] P2 and P3: each ADT lists its creators, producers, observers and mutators.
+- [x] P3: docs/course/adts.md explains what abstraction means and why each ADT hides its representation.
+- [x] P2 and P3: clients use only the ADT operations.
 
 **Week 11: abstraction function and invariants**
-- [ ] P2 and P3: each ADT documents AF, RI and safety from rep exposure.
-- [ ] P2 and P3: private checkRep() is asserted at the start and end of every public method.
+- [x] P2 and P3: each ADT documents AF, RI and safety from rep exposure.
+- [x] P2 and P3: private checkRep() is asserted at the start and end of every public method.
 - [x] P2: one example where an invariant replaces a precondition (an invalid VersionRange cannot exist).
-- [ ] P3: white-box tests show that internal state cannot be changed from outside.
+- [x] P3: white-box tests show that internal state cannot be changed from outside.
 
 **Week 12: recursive data types, regular expressions and grammars**
 - [ ] P4: the policy tree is written as a datatype definition: Expr = Not, And, Or or Compare.
