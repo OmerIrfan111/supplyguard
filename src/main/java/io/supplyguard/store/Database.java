@@ -45,6 +45,9 @@ public final class Database implements AutoCloseable {
                             + " input_json TEXT NOT NULL, policy_hash TEXT NOT NULL, rule_lines TEXT NOT NULL,"
                             + " llm_proposal TEXT, action TEXT NOT NULL, outcome TEXT NOT NULL,"
                             + " detail TEXT NOT NULL)",
+                    "CREATE TABLE IF NOT EXISTS policy_versions("
+                            + "seq INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL,"
+                            + " text TEXT NOT NULL, activated_at INTEGER NOT NULL)",
                     "CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit"
                             + " BEGIN SELECT RAISE(ABORT, 'audit rows are append-only'); END",
                     "CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit"
