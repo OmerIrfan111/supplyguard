@@ -18,3 +18,7 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    # The project targets Java 21 (LTS); only patch updates of the base image.
+    ignore:
+      - dependency-name: eclipse-temurin
+        update-types: [version-update:semver-major]

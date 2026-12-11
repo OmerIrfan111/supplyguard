@@ -120,6 +120,37 @@ public final class AuditStore {
         return query("SELECT * FROM audit ORDER BY id DESC LIMIT ?", limit);
     }
 
+    /**
+     * Lists the records written in a time range, oldest first.
+     *
+     * @param from start, inclusive
+     * @param to end, exclusive
+     * @return the records, as an unmodifiable list
+     * @throws NullPointerException if an argument is null
+     * @requires true
+     * @ensures nothing is mutated
+     */
+    public List<AuditRecord> between(Instant from, Instant to) {
+        long a = from.toEpochMilli();
+        long b = to.toEpochMilli();
+        return db.locked(
+                c -> {
+                    List<AuditRecord> rows = new ArrayList<>();
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "SELECT * FROM audit WHERE time>=? AND time<? ORDER BY id")) {
+                        ps.setLong(1, a);
+                        ps.setLong(2, b);
+                        try (ResultSet rs = ps.executeQuery()) {
+                            while (rs.next()) {
+                                rows.add(read(rs));
+                            }
+                        }
+                    }
+                    return List.copyOf(rows);
+                });
+    }
+
     private List<AuditRecord> query(String sql, long parameter) {
         return db.locked(
                 c -> {

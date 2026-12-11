@@ -50,6 +50,13 @@ public final class Database implements AutoCloseable {
                             + " text TEXT NOT NULL, activated_at INTEGER NOT NULL)",
                     "CREATE TABLE IF NOT EXISTS feed_watermarks("
                             + "feed TEXT PRIMARY KEY, updated_at INTEGER NOT NULL)",
+                    "CREATE TABLE IF NOT EXISTS outbox("
+                            + "id INTEGER PRIMARY KEY AUTOINCREMENT, dedup_key TEXT NOT NULL UNIQUE,"
+                            + " channel TEXT NOT NULL, severity TEXT NOT NULL, subject TEXT NOT NULL,"
+                            + " body TEXT NOT NULL, attempts INTEGER NOT NULL DEFAULT 0,"
+                            + " next_try_at INTEGER NOT NULL DEFAULT 0, sent_at INTEGER, last_error TEXT)",
+                    "CREATE TABLE IF NOT EXISTS reports("
+                            + "report_date TEXT PRIMARY KEY, created_at INTEGER NOT NULL)",
                     "CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit"
                             + " BEGIN SELECT RAISE(ABORT, 'audit rows are append-only'); END",
                     "CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit"

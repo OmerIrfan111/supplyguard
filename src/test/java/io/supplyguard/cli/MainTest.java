@@ -56,9 +56,11 @@ class MainTest {
                                 "SUPPLYGUARD_WEBHOOK_SECRET", "hook-1234"),
                         command -> new CommandRunner.Result(0, ""),
                         "run",
+                        "--check",
                         "--config",
                         config().toString());
         assertEquals(0, code, err.toString());
+        assertTrue(out.toString().contains("Settings are valid"), out.toString());
     }
 
     @Test
