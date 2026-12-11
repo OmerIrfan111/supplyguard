@@ -175,6 +175,38 @@ public final class Outbox {
                 });
     }
 
+    /**
+     * Delivery state of the whole outbox, for the dashboard.
+     *
+     * @param sent messages delivered
+     * @param pending messages not yet delivered, due or not
+     * @param retrying pending messages that failed at least once
+     */
+    public record Counts(long sent, long pending, long retrying) {}
+
+    /**
+     * Counts messages by delivery state.
+     *
+     * @return the counts, read in one query
+     * @requires true
+     * @ensures nothing is mutated; retrying is at most pending
+     */
+    public Counts counts() {
+        return db.locked(
+                c -> {
+                    try (PreparedStatement ps =
+                                    c.prepareStatement(
+                                            "SELECT COALESCE(SUM(sent_at IS NOT NULL),0),"
+                                                    + " COALESCE(SUM(sent_at IS NULL),0),"
+                                                    + " COALESCE(SUM(sent_at IS NULL AND attempts>0),0)"
+                                                    + " FROM outbox");
+                            ResultSet rs = ps.executeQuery()) {
+                        rs.next();
+                        return new Counts(rs.getLong(1), rs.getLong(2), rs.getLong(3));
+                    }
+                });
+    }
+
     private void update(String sql, long first, long id, String text) {
         db.inTransaction(
                 c -> {
