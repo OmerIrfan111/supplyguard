@@ -81,6 +81,9 @@ public final class Database implements AutoCloseable {
             try (Statement s = c.createStatement()) {
                 s.execute("PRAGMA journal_mode=WAL");
                 s.execute("PRAGMA busy_timeout=5000");
+                // With WAL, NORMAL survives an application crash; only a power cut can lose the
+                // last commits.
+                s.execute("PRAGMA synchronous=NORMAL");
                 for (String ddl : SCHEMA) {
                     s.execute(ddl);
                 }

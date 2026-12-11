@@ -1,20 +1,34 @@
 package io.supplyguard.cli;
 
+import io.supplyguard.agent.ConsoleAdapter;
 import io.supplyguard.core.AppConfig;
+import io.supplyguard.core.AuditRecord;
 import io.supplyguard.core.ConfigException;
 import io.supplyguard.core.Redactor;
 import io.supplyguard.core.Secrets;
+import io.supplyguard.core.TelemetryRecord;
 import io.supplyguard.policy.ParseResult;
 import io.supplyguard.policy.Policy;
 import io.supplyguard.policy.PolicyCompiler;
+import io.supplyguard.policy.PolicyHolder;
+import io.supplyguard.sim.SimulatedWorld;
+import io.supplyguard.sim.Simulation;
+import io.supplyguard.sim.TelemetrySimulator;
+import io.supplyguard.store.AuditStore;
+import io.supplyguard.store.Database;
+import io.supplyguard.store.PolicyVersions;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.time.Clock;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
 import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.Callable;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
@@ -64,6 +78,7 @@ public final class Main {
         CommandLine line = new CommandLine(new Root());
         line.addSubcommand(new RunCommand(env, out));
         line.addSubcommand(new DoctorCommand(env, out, runner));
+        line.addSubcommand(new SimulateCommand(out, err));
         line.addSubcommand(
                 new CommandLine(new PolicyCommand()).addSubcommand(new ValidateCommand(out, err)));
         line.setOut(out);
@@ -154,6 +169,87 @@ public final class Main {
             }
             result.errors().forEach(e -> out.println(file + ":" + e));
             return 1;
+        }
+    }
+
+    @Command(
+            name = "simulate",
+            description =
+                    "Run the whole pipeline offline on simulated events and print each action.")
+    private static final class SimulateCommand implements Callable<Integer> {
+        private final PrintWriter out;
+        private final PrintWriter err;
+
+        @Option(names = "--seed", description = "Decides the event stream (default 42).")
+        private long seed = 42;
+
+        @Option(names = "--events", description = "How many events (default 200).")
+        private int events = 200;
+
+        @Option(names = "--workers", description = "Worker threads (default 4).")
+        private int workers = 4;
+
+        @Option(names = "--db", description = "Database file (default data/simulator.db).")
+        private Path db = Path.of("data", "simulator.db");
+
+        @Option(names = "--policy", description = "Policy file (default policies/default.policy).")
+        private Path policy = Path.of("policies", "default.policy");
+
+        SimulateCommand(PrintWriter out, PrintWriter err) {
+            this.out = out;
+            this.err = err;
+        }
+
+        @Override
+        public Integer call() throws IOException, InterruptedException {
+            if (events < 0 || workers < 1 || workers > 64) {
+                err.println("--events must not be negative and --workers must be from 1 to 64");
+                return USAGE_ERROR;
+            }
+            String text;
+            try {
+                text = Files.readString(policy, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                err.println("Cannot read " + policy + ": " + e.getClass().getSimpleName());
+                return USAGE_ERROR;
+            }
+            Path parent = db.toAbsolutePath().getParent();
+            if (parent != null) {
+                Files.createDirectories(parent);
+            }
+            try (Database database = Database.open(db, Clock.systemUTC())) {
+                PolicyHolder holder = new PolicyHolder(new PolicyVersions(database));
+                PolicyHolder.ReloadResult loaded = holder.reload(text);
+                if (!loaded.activated()) {
+                    loaded.errors().forEach(e -> err.println(policy + ":" + e));
+                    return 1;
+                }
+                SimulatedWorld world = SimulatedWorld.demo();
+                Simulation sim =
+                        new Simulation(database, world, holder, new ConsoleAdapter(out), workers);
+                sim.start();
+                for (TelemetryRecord r :
+                        new TelemetrySimulator(seed, world, Instant.now()).take(events)) {
+                    sim.submit(r);
+                }
+                boolean idle = sim.awaitIdle(Duration.ofMinutes(5));
+                sim.shutdown(Duration.ofSeconds(30));
+                Map<String, Long> outcomes = new TreeMap<>();
+                for (AuditRecord row : new AuditStore(database).list(Integer.MAX_VALUE)) {
+                    outcomes.merge(row.action() + " " + row.outcome(), 1L, Long::sum);
+                }
+                out.printf(
+                        "%nEvents: %d new, %d repeated deliveries dropped%s%n",
+                        sim.accepted(), sim.duplicates(), idle ? "" : " (timed out)");
+                outcomes.forEach((k, v) -> out.printf("  %-24s %d%n", k, v));
+                for (String repo : world.repos()) {
+                    out.printf(
+                            "  %-16s open findings: %d%n",
+                            repo, sim.snapshot(repo).openFindings().size());
+                }
+                out.println("Audit and queue are in " + db);
+                return idle ? 0 : 1;
+            }
         }
     }
 

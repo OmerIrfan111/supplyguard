@@ -228,6 +228,30 @@ public final class EventQueue {
     }
 
     /**
+     * Releases every lease at startup, so events that a stopped or crashed run was holding are
+     * processed again without waiting for their leases to expire (NFR-2). Only one process may use
+     * the database, so at startup no lease can belong to a live worker.
+     *
+     * @return how many events were released
+     * @throws ServiceException if the database fails
+     * @requires no worker of this process holds a lease
+     * @ensures no event is leased; an event that has used all its attempts becomes dead, the others
+     *     are queued with their attempt count unchanged
+     */
+    public int recover() {
+        return write(
+                c -> {
+                    try (PreparedStatement ps =
+                            c.prepareStatement(
+                                    "UPDATE events SET status=CASE WHEN attempts>=? THEN 'dead' ELSE 'queued' END,"
+                                            + " lease_owner=NULL, lease_until=NULL WHERE status='leased'")) {
+                        ps.setInt(1, MAX_ATTEMPTS);
+                        return ps.executeUpdate();
+                    }
+                });
+    }
+
+    /**
      * Extends a lease by five minutes from now.
      *
      * @param lease the lease being held

@@ -15,6 +15,12 @@ Needs JDK 21 and Git. Docker and Node.js 22 are needed for later features.
 
     java -ea -jar target/supplyguard.jar doctor
     java -ea -jar target/supplyguard.jar run --config config.yaml
+    java -ea -jar target/supplyguard.jar policy validate policies/default.policy
+    java -ea -jar target/supplyguard.jar simulate --seed 42 --events 200 --workers 4
+
+`simulate` runs the whole pipeline offline (no network, no keys): seeded events go through
+the queue and worker threads, the policy decides, and each action is printed instead of performed.
+Repeated deliveries are dropped and repeated actions are audited as duplicates.
 
 Copy `config.example.yaml` to `config.yaml`. Set the variables listed in
 `.env.example` in your shell; the service does not read `.env` files itself.

@@ -31,7 +31,7 @@ Tick an item only when its evidence exists in the repository. P means build phas
 **Week 5: avoiding debugging, assertions and localizing bugs**
 - [ ] P1 onward: assertions check invariants and postconditions; bad external input raises exceptions.
 - [x] P0: tests and the service run with assertions enabled; assertions have no side effects. (Surefire enableAssertions; start with java -ea.)
-- [ ] P5 onward: logs carry event and finding IDs.
+- [x] P5 onward: logs carry event and finding IDs.
 - [ ] P8: docs/course/debugging.md explains how types, immutability, fail-fast checks and tests prevent or localize bugs.
 
 **Week 6: mutability and contracts**
@@ -80,14 +80,14 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [x] P4: errors report line and column, the application keeps running and the old policy stays active.
 
 **Week 15: concurrency**
-- [ ] P5: docs/course/concurrency.md points to message passing and shared memory in the code.
-- [ ] P5: a test shows a race in a naive version and its fix.
-- [ ] P5: stress tests repeat many times, with a note on why races are hard to reproduce.
-- [ ] P5: every shared class has a written thread safety argument and the lock order.
+- [x] P5: docs/course/concurrency.md points to message passing and shared memory in the code.
+- [x] P5: a test shows a race in a naive version and its fix.
+- [x] P5: stress tests repeat many times, with a note on why races are hard to reproduce.
+- [x] P5: every shared class has a written thread safety argument and the lock order.
 
 **Week 16: little languages and team version control**
 - [x] P4: docs/course/little-language.md explains why the policy language exists, its syntax and meaning.
-- [ ] P5: the engine executes syntax tree actions against the live stream (code as data).
+- [x] P5: the engine executes syntax tree actions against the live stream (code as data).
 - [ ] Every phase: each member commits under their own account and reviews others.
 - [ ] P9: docs/course/git-history.md shows git log --graph, git blame and the merged pull requests.
 
