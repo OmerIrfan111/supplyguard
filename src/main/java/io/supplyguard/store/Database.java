@@ -36,6 +36,11 @@ public final class Database implements AutoCloseable {
                             + " status TEXT NOT NULL CHECK(status IN('queued','leased','done','dead')),"
                             + " attempts INTEGER NOT NULL DEFAULT 0, lease_owner TEXT, lease_until INTEGER,"
                             + " next_try_at INTEGER NOT NULL DEFAULT 0, last_error TEXT)",
+                    // BUG-4: without these, EventQueue.claim re-scanned the finished events for
+                    // every waiting one while holding the lock, so the service slowed as the
+                    // table grew. They also serve the status counts.
+                    "CREATE INDEX IF NOT EXISTS events_by_status ON events(status, id)",
+                    "CREATE INDEX IF NOT EXISTS events_by_repo_status ON events(repo, status, id)",
                     "CREATE TABLE IF NOT EXISTS actions("
                             + "action_key TEXT PRIMARY KEY, type TEXT NOT NULL,"
                             + " state TEXT NOT NULL CHECK(state IN('started','done')), external_url TEXT)",
@@ -80,7 +85,8 @@ public final class Database implements AutoCloseable {
      * @throws NullPointerException if an argument is null
      * @throws ServiceException if the file cannot be opened or the tables cannot be created
      * @requires the folder of file exists
-     * @ensures the tables exist and the audit table refuses updates and deletes
+     * @ensures the tables and the event indexes exist and the audit table refuses updates and
+     *     deletes
      */
     public static Database open(Path file, Clock clock) {
         Objects.requireNonNull(file, "file");
