@@ -2,7 +2,7 @@
 
 Agentic supply-chain security system (Software Construction, NUST SEECS).
 
-Team: Omer Irfan, Musa Nadeem, Ali Abdullah.
+Team: Omer Irfan (@OmerIrfan111), Musa Nadeem (@MusaNadeem), Ali Abdullah (@nowayitsme-eng).
 
 ## Build
 
