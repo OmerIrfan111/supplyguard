@@ -1,0 +1,3 @@
+# Demo of syntax error recovery: a value is missing after >=.
+IF severity >= THEN pr
+IF severity >= LOW THEN log

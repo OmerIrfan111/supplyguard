@@ -1,0 +1,3 @@
+# Demo of error checking: two mistakes, both reported with line and column.
+IF severty == HIGH THEN ticket
+IF severity >= LOW THEN alert(telegram)
