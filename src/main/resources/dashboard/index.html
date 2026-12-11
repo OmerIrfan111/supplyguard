@@ -1,0 +1,138 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SupplyGuard</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/app.css">
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#audit-title">Skip to audit trail</a>
+
+  <header class="topbar">
+    <div class="brand">
+      <svg class="mark" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.5 4 5.6v6.1c0 4.9 3.4 8.6 8 9.8 4.6-1.2 8-4.9 8-9.8V5.6L12 2.5Z" />
+        <path class="mark-tick" d="m8.4 12.2 2.5 2.5 4.8-5" />
+      </svg>
+      <span class="brand-name">SupplyGuard</span>
+      <span class="brand-sub">operator view, read only</span>
+    </div>
+    <p class="policy" id="policy">No policy loaded yet</p>
+    <div class="status" id="status" role="status" aria-live="polite">
+      <span class="status-dot" aria-hidden="true"></span>
+      <span id="status-text">Connecting</span>
+    </div>
+    <button class="btn" id="pause" type="button" aria-pressed="false">Pause updates</button>
+  </header>
+
+  <main id="main">
+    <section class="flow" aria-label="Pipeline counts">
+      <div class="flow-group">
+        <h2 class="flow-caption">Event queue</h2>
+        <ol class="flow-stages">
+          <li><span class="n" data-k="queued">0</span><span class="l">Queued</span></li>
+          <li class="live-stage"><span class="n" data-k="leased">0</span><span class="l">In progress</span></li>
+          <li><span class="n" data-k="done">0</span><span class="l">Done</span></li>
+          <li><span class="n" data-k="dead">0</span><span class="l">Dead</span></li>
+        </ol>
+      </div>
+      <div class="flow-link" aria-hidden="true"></div>
+      <div class="flow-group">
+        <h2 class="flow-caption">Policy</h2>
+        <ol class="flow-stages">
+          <li><span class="n" data-k="decisions">0</span><span class="l">Decisions</span></li>
+        </ol>
+      </div>
+      <div class="flow-link" aria-hidden="true"></div>
+      <div class="flow-group">
+        <h2 class="flow-caption">Actions</h2>
+        <ol class="flow-stages">
+          <li><span class="n" data-k="ran">0</span><span class="l">Carried out</span></li>
+          <li><span class="n" data-k="repeat">0</span><span class="l">Skipped as repeat</span></li>
+          <li><span class="n is-bad" data-k="failed">0</span><span class="l">Failed</span></li>
+        </ol>
+      </div>
+    </section>
+
+    <div class="split">
+      <section class="repos" aria-labelledby="repos-title">
+        <div class="section-head">
+          <h2 id="repos-title">Findings by repository</h2>
+          <p class="hint">Latest state of each vulnerable dependency, most severe first.</p>
+        </div>
+        <div id="repos" class="repo-list">
+          <div class="skeleton" aria-hidden="true"></div>
+          <div class="skeleton" aria-hidden="true"></div>
+          <div class="skeleton" aria-hidden="true"></div>
+        </div>
+      </section>
+
+      <aside class="side">
+        <section aria-labelledby="matrix-title">
+          <div class="section-head">
+            <h2 id="matrix-title">Actions by outcome</h2>
+          </div>
+          <table class="matrix" id="matrix">
+            <thead>
+              <tr>
+                <th scope="col">Action</th>
+                <th scope="col" class="num">Done</th>
+                <th scope="col" class="num">Repeat</th>
+                <th scope="col" class="num">Failed</th>
+                <th scope="col" class="num">Blocked</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </section>
+
+        <section class="legend" aria-labelledby="legend-title">
+          <h2 id="legend-title">Reading the marks</h2>
+          <ul>
+            <li><span class="reach reach-REACHABLE" aria-hidden="true"></span> Reachable: the project calls the flawed code</li>
+            <li><span class="reach reach-UNKNOWN" aria-hidden="true"></span> Unknown: not yet shown either way</li>
+            <li><span class="reach reach-NOT_REACHABLE" aria-hidden="true"></span> Not reachable: flawed code never called</li>
+          </ul>
+          <p>A repeat is an action the ledger had already carried out. It is recorded, never done twice.</p>
+        </section>
+      </aside>
+    </div>
+
+    <section class="audit" aria-labelledby="audit-title">
+      <div class="section-head audit-head">
+        <h2 id="audit-title" tabindex="-1">Audit trail</h2>
+        <div class="filters">
+          <div class="segmented" id="repo-filter" role="group" aria-label="Repository">
+            <button type="button" class="seg" data-repo="" aria-pressed="true">All</button>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="show-repeats">
+            <span>Show repeats</span>
+          </label>
+        </div>
+      </div>
+      <p class="hint" id="audit-note">Newest first. Each row is one action and the rule that chose it.</p>
+      <div class="table-wrap">
+        <table class="log" id="audit">
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Repository</th>
+              <th scope="col">Finding</th>
+              <th scope="col">Action</th>
+              <th scope="col">Outcome</th>
+              <th scope="col">Rule</th>
+              <th scope="col">Policy</th>
+              <th scope="col">Event</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</body>
+</html>

@@ -17,8 +17,11 @@ import io.supplyguard.sim.TelemetrySimulator;
 import io.supplyguard.store.AuditStore;
 import io.supplyguard.store.Database;
 import io.supplyguard.store.PolicyVersions;
+import io.supplyguard.web.DashboardServer;
 import java.io.IOException;
 import java.io.PrintWriter;
+import java.net.InetAddress;
+import java.net.InetSocketAddress;
 import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -30,6 +33,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
 import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
@@ -79,6 +83,7 @@ public final class Main {
         line.addSubcommand(new RunCommand(env, out));
         line.addSubcommand(new DoctorCommand(env, out, runner));
         line.addSubcommand(new SimulateCommand(out, err));
+        line.addSubcommand(new DashboardCommand(out, err));
         line.addSubcommand(
                 new CommandLine(new PolicyCommand()).addSubcommand(new ValidateCommand(out, err)));
         line.setOut(out);
@@ -195,6 +200,16 @@ public final class Main {
         @Option(names = "--policy", description = "Policy file (default policies/default.policy).")
         private Path policy = Path.of("policies", "default.policy");
 
+        @Option(
+                names = "--rate",
+                description = "Events per second, so a run can be watched (default 0: no limit).")
+        private int rate;
+
+        @Option(
+                names = "--dashboard",
+                description = "Serve the dashboard on this local port during and after the run.")
+        private Integer dashboardPort;
+
         SimulateCommand(PrintWriter out, PrintWriter err) {
             this.out = out;
             this.err = err;
@@ -202,8 +217,10 @@ public final class Main {
 
         @Override
         public Integer call() throws IOException, InterruptedException {
-            if (events < 0 || workers < 1 || workers > 64) {
-                err.println("--events must not be negative and --workers must be from 1 to 64");
+            if (events < 0 || workers < 1 || workers > 64 || rate < 0 || rate > 10_000) {
+                err.println(
+                        "--events must not be negative, --workers must be from 1 to 64"
+                                + " and --rate from 0 to 10000");
                 return USAGE_ERROR;
             }
             String text;
@@ -225,12 +242,18 @@ public final class Main {
                     return 1;
                 }
                 SimulatedWorld world = SimulatedWorld.demo();
+                DashboardServer dashboard =
+                        dashboardPort == null ? null : startDashboard(database, dashboardPort, out);
                 Simulation sim =
                         new Simulation(database, world, holder, new ConsoleAdapter(out), workers);
                 sim.start();
+                long pauseMillis = rate == 0 ? 0 : 1000L / rate;
                 for (TelemetryRecord r :
                         new TelemetrySimulator(seed, world, Instant.now()).take(events)) {
                     sim.submit(r);
+                    if (pauseMillis > 0) {
+                        Thread.sleep(pauseMillis);
+                    }
                 }
                 boolean idle = sim.awaitIdle(Duration.ofMinutes(5));
                 sim.shutdown(Duration.ofSeconds(30));
@@ -248,9 +271,70 @@ public final class Main {
                             repo, sim.snapshot(repo).openFindings().size());
                 }
                 out.println("Audit and queue are in " + db);
+                if (dashboard != null) {
+                    out.println("The run is over; the dashboard stays open. Press Ctrl+C to stop.");
+                    out.flush();
+                    waitForever(dashboard);
+                }
                 return idle ? 0 : 1;
             }
         }
+    }
+
+    @Command(name = "dashboard", description = "Serve the read-only dashboard for a database.")
+    private static final class DashboardCommand implements Callable<Integer> {
+        private final PrintWriter out;
+        private final PrintWriter err;
+
+        @Option(names = "--db", description = "Database file (default data/simulator.db).")
+        private Path db = Path.of("data", "simulator.db");
+
+        @Option(names = "--port", description = "Local port (default 8080).")
+        private int port = 8080;
+
+        DashboardCommand(PrintWriter out, PrintWriter err) {
+            this.out = out;
+            this.err = err;
+        }
+
+        @Override
+        public Integer call() throws InterruptedException {
+            if (!Files.isRegularFile(db)) {
+                err.println("No database at " + db + "; run 'simulate' first or pass --db");
+                return USAGE_ERROR;
+            }
+            try (Database database = Database.open(db, Clock.systemUTC())) {
+                DashboardServer server = startDashboard(database, port, out);
+                out.println("Press Ctrl+C to stop.");
+                out.flush();
+                waitForever(server);
+                return 0;
+            }
+        }
+    }
+
+    private static DashboardServer startDashboard(Database db, int port, PrintWriter out) {
+        if (port < 0 || port > 65_535) {
+            throw new ConfigException("--port must be from 0 to 65535");
+        }
+        DashboardServer server =
+                DashboardServer.start(
+                        db, new InetSocketAddress(InetAddress.getLoopbackAddress(), port));
+        out.println("Dashboard: http://127.0.0.1:" + server.port() + "/");
+        out.flush();
+        return server;
+    }
+
+    private static void waitForever(DashboardServer server) throws InterruptedException {
+        CountDownLatch stop = new CountDownLatch(1);
+        Runtime.getRuntime()
+                .addShutdownHook(
+                        new Thread(
+                                () -> {
+                                    server.close();
+                                    stop.countDown();
+                                }));
+        stop.await();
     }
 
     @Command(name = "doctor", description = "Check that this machine is ready.")
