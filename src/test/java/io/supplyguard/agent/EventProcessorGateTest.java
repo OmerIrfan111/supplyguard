@@ -35,6 +35,9 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * T6.2 end to end, FR-12. A model proposal reaches the processor; the policy allows only a ticket,
  * so the proposed pull request is audited as BLOCKED and never performed.
+ *
+ * <p>Partitions. model proposal: an action outside the policy's decision (blocked); policy
+ * decision: ticket only (performed).
  */
 @Tag("blackbox")
 class EventProcessorGateTest {

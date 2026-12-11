@@ -1,34 +1,46 @@
 # Component diagram
 
-Planned design. Only `core` and `cli` contain code after phase 0.
+The packages as built at the end of phase 8. `app/Service` wires them together; `cli` starts it.
 
 ```mermaid
 flowchart LR
   subgraph sources [Event sources]
-    intake[intake: webhook and pollers]
-    sim[sim: simulator]
+    intake[intake: WebhookServer, FeedPollerAgent]
+    sim[sim: TelemetrySimulator]
   end
-  queue[(store: event queue)]
-  agent[agent: dispatcher and workers]
-  analyzer[analyzer]
-  llm[llm adapters]
-  decider[decider: severity and gate]
-  policy[policy: parser and evaluator]
-  actions[actions: fix PR and ticket]
-  notifier[notifier: alerts and report]
-  github[github client]
-  audit[(store: ledger and audit)]
+  cli[cli: run, simulate, audit, report, policy, doctor]
+  app[app: Service]
+  queue[(store: EventQueue)]
+  agent[agent: Engine, Dispatcher, RepoAgentWorker, EventProcessor, CommandExecutor]
+  adt[adt: RepoGrid, DependencyGraph, Version, VersionRange]
+  analyzer[analyzer: parsers, matcher, reachability, advisory source]
+  llm[llm: guarded model clients]
+  decider[decider: severity, policy gate]
+  policy[policy: ANTLR parser, AST, evaluator, holder]
+  actions[actions: FixPrFlow, Docker sandbox, GitHubActionAdapter]
+  notifier[notifier: outbox, Slack, GitHub issues]
+  report[report: DailyReport, ReportScheduler]
+  github[github: GitHubClient]
+  audit[(store: ledger, audit, outbox, reports)]
+  web[web: read-only dashboard]
 
+  cli --> app
+  app --> agent
   intake --> queue
   sim --> queue
   queue --> agent
+  agent --> adt
   agent --> analyzer
   analyzer --> llm
+  analyzer --> github
   agent --> decider
   decider --> policy
   agent --> actions
-  agent --> notifier
   actions --> github
+  actions --> notifier
   notifier --> github
+  report --> audit
+  report --> notifier
   agent --> audit
+  web --> audit
 ```

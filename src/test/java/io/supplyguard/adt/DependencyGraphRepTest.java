@@ -11,7 +11,10 @@ import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 
-/** White-box: the representation invariant is checked by assertions. */
+/**
+ * White-box: the representation invariant is checked by assertions. Partitions. corruption: an edge
+ * to a vertex that is not in the graph (by reflection).
+ */
 @Tag("whitebox")
 class DependencyGraphRepTest {
     @Test
