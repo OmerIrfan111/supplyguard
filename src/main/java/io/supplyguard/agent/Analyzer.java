@@ -3,7 +3,9 @@ package io.supplyguard.agent;
 import io.supplyguard.core.Dependency;
 import io.supplyguard.core.Finding;
 import io.supplyguard.core.TelemetryRecord;
+import io.supplyguard.llm.Assessment;
 import java.util.List;
+import java.util.Map;
 
 /**
  * Works out what an event means for its repository: the dependencies in use and the findings. Phase
@@ -16,20 +18,39 @@ public interface Analyzer {
      *
      * @param inventory the repository's dependencies after the event
      * @param findings the findings the event revealed, each for a dependency in inventory
+     * @param assessments the model's opinions by finding id, for findings it was asked about
      */
-    record Analysis(List<Dependency> inventory, List<Finding> findings) {
+    record Analysis(
+            List<Dependency> inventory,
+            List<Finding> findings,
+            Map<String, Assessment> assessments) {
         /**
-         * Copies the lists.
+         * Copies the collections.
+         *
+         * @param inventory the dependencies
+         * @param findings the findings
+         * @param assessments model opinions by finding id
+         * @throws NullPointerException if a collection or element is null
+         * @requires true
+         * @ensures all collections are unmodifiable copies
+         */
+        public Analysis {
+            inventory = List.copyOf(inventory);
+            findings = List.copyOf(findings);
+            assessments = Map.copyOf(assessments);
+        }
+
+        /**
+         * Creates an analysis in which no model was asked.
          *
          * @param inventory the dependencies
          * @param findings the findings
          * @throws NullPointerException if a list or element is null
          * @requires true
-         * @ensures both lists are unmodifiable copies
+         * @ensures assessments() is empty
          */
-        public Analysis {
-            inventory = List.copyOf(inventory);
-            findings = List.copyOf(findings);
+        public Analysis(List<Dependency> inventory, List<Finding> findings) {
+            this(inventory, findings, Map.of());
         }
     }
 

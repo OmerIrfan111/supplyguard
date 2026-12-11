@@ -35,6 +35,44 @@ public interface GitHubClient {
     Optional<String> branchHead(String repo, String branch);
 
     /**
+     * Names the repository's default branch.
+     *
+     * @param repo repository
+     * @return the default branch, such as main
+     * @throws ServiceException if GitHub cannot be read
+     * @requires repo is not null
+     * @ensures nothing is changed
+     */
+    String defaultBranch(String repo);
+
+    /**
+     * Lists the file paths at a commit or branch.
+     *
+     * @param repo repository
+     * @param ref commit or branch
+     * @return paths of regular files, using forward slashes
+     * @throws ServiceException if GitHub cannot be read
+     * @requires no argument is null
+     * @ensures nothing is changed
+     */
+    java.util.List<String> listFiles(String repo, String ref);
+
+    /**
+     * Creates or replaces one file on an agent branch, as one commit.
+     *
+     * @param repo repository
+     * @param branch an agent branch
+     * @param path path inside the repository
+     * @param content new content
+     * @param message commit message
+     * @throws IllegalArgumentException if branch is not under {@value NewPullRequest#BRANCH_PREFIX}
+     * @throws ServiceException if the file cannot be written
+     * @requires the branch exists
+     * @ensures only the agent branch changes
+     */
+    void writeFile(String repo, String branch, String path, String content, String message);
+
+    /**
      * Creates an agent branch.
      *
      * @param repo repository

@@ -4,10 +4,12 @@ import io.supplyguard.adt.RepoGrid;
 import io.supplyguard.core.Decision;
 import io.supplyguard.core.Finding;
 import io.supplyguard.core.TelemetryRecord;
+import io.supplyguard.decider.PolicyGate;
 import io.supplyguard.policy.Policy;
 import io.supplyguard.policy.PolicyEvaluator;
 import io.supplyguard.policy.PolicyHolder;
 import java.util.Objects;
+import java.util.Optional;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.slf4j.MDC;
@@ -79,7 +81,15 @@ public final class EventProcessor implements EventHandler {
                 grid.openFinding(repo, finding);
                 Decision decision = PolicyEvaluator.evaluate(policy, finding);
                 LOG.debug("Rules {} chose {}", decision.ruleLines(), decision.commands());
-                executor.execute(decision, finding, record.id());
+                PolicyGate.Gated gated =
+                        PolicyGate.gate(
+                                decision,
+                                Optional.ofNullable(analysis.assessments().get(finding.id())));
+                if (!gated.blocked().isEmpty()) {
+                    executor.auditBlocked(
+                            decision, finding, record.id(), gated.blocked(), gated.proposal());
+                }
+                executor.execute(gated.decision(), finding, record.id());
             } finally {
                 MDC.remove("finding");
             }
