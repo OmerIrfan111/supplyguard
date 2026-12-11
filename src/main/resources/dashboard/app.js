@@ -143,6 +143,7 @@
     } else {
       line.textContent = "No policy loaded yet";
     }
+    $("#jump-rules").textContent = s.policy ? fmt(s.policy.rules) : "0";
 
     const tbody = $("#matrix tbody");
     tbody.replaceChildren();
@@ -274,7 +275,7 @@
     state.policyLines = p.lines || [];
     state.policyHash = p.hash;
     $("#policy-meta").textContent =
-      "Rules run top to bottom; the first match wins. Marked lines fired in the audit rows shown below.";
+      "Rules run top to bottom; the first match wins. Marked lines made decisions in the latest audit rows (×N times).";
     paintPolicy();
   }
 
@@ -415,7 +416,65 @@
     schedule();
   }
 
+  // ---- pages -------------------------------------------------------------
+  // One document, several pages: "#/findings" shows the findings page and so on. Hashes that
+  // do not start with "#/" (the skip link) are ordinary in-page jumps and leave the page alone.
+
+  const PAGES = {
+    overview: { title: "", lede: "" },
+    findings: {
+      title: "Findings",
+      lede: "Every vulnerable dependency per repository, with severity, CVSS score, reachability and what was done about it.",
+    },
+    policy: {
+      title: "Policy",
+      lede: "The policy in force, line by line, and how many of the latest decisions each rule made.",
+    },
+    actions: {
+      title: "Actions & alerts",
+      lede: "What the agent did for each kind of action, and where its alerts and daily reports stand.",
+    },
+    audit: {
+      title: "Audit trail",
+      lede: "One row per action, newest first, with the event, the rule lines and the policy version behind it.",
+    },
+  };
+
+  function currentPage() {
+    const m = /^#\/([a-z]*)$/.exec(location.hash);
+    if (!m) return null;
+    return PAGES[m[1]] ? m[1] : "overview";
+  }
+
+  function showPage(moveFocus) {
+    const hashPage = currentPage();
+    const routed = document.documentElement.classList.contains("routed");
+    if (hashPage === null && location.hash && routed) return; // an in-page jump
+    const page = hashPage || "overview";
+    document.documentElement.classList.add("routed");
+    document.body.dataset.route = page;
+    for (const node of document.querySelectorAll("[data-page]")) {
+      node.classList.toggle("on", node.dataset.page.split(" ").includes(page));
+    }
+    for (const link of document.querySelectorAll(".nav-links a[data-route]")) {
+      if (link.dataset.route === page) link.setAttribute("aria-current", "page");
+      else link.removeAttribute("aria-current");
+    }
+    const info = PAGES[page];
+    if (page !== "overview") {
+      $("#page-title").textContent = info.title;
+      $("#page-lede").textContent = info.lede;
+    }
+    document.title = page === "overview" ? "SupplyGuard" : info.title + " · SupplyGuard";
+    if (moveFocus) {
+      window.scrollTo(0, 0);
+      (page === "overview" ? $(".wordmark") : $("#page-title")).focus({ preventScroll: true });
+    }
+  }
+
   function init() {
+    showPage(false);
+    window.addEventListener("hashchange", () => showPage(true));
     const pause = $("#pause");
     pause.addEventListener("click", () => {
       state.paused = !state.paused;

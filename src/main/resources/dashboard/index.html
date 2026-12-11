@@ -10,24 +10,27 @@
   <script src="/app.js" defer></script>
 </head>
 <body>
-  <a class="skip" href="#audit-title">Skip to audit trail</a>
+  <a class="skip" href="#main">Skip to content</a>
 
   <div class="frame" id="top">
     <header class="nav">
-      <a class="logo" href="#top" aria-label="SupplyGuard, top of page">
-        <svg class="logo-mark" viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2.5 4 5.6v6.1c0 4.9 3.4 8.6 8 9.8 4.6-1.2 8-4.9 8-9.8V5.6L12 2.5Z" />
-          <path class="logo-tick" d="m8.4 12.2 2.5 2.5 4.8-5" />
+      <a class="logo" href="#/" aria-label="SupplyGuard overview">
+        <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
+          <rect class="g-face" x="9" y="20" width="46" height="40" rx="19"/>
+          <path class="g-cap" d="M12 25c1-13 10-20 20-20s19 7 20 20Z"/>
+          <rect class="g-brim" x="7" y="23" width="50" height="6" rx="3"/>
+          <circle class="g-dot" cx="24" cy="39" r="4"/><circle class="g-dot" cx="40" cy="39" r="4"/>
+          <path class="g-smile" d="M24 48c5 5 11 5 16 0"/>
         </svg>
         <span>SupplyGuard</span>
       </a>
-      <nav aria-label="Sections">
+      <nav aria-label="Pages">
         <ul class="nav-links">
-          <li><a href="#findings-title">Findings</a></li>
-          <li><a href="#actions-title">Actions</a></li>
-          <li><a href="#policy-title">Policy</a></li>
-          <li><a href="#alerts-title">Alerts <span class="tag-new" id="nav-pending" hidden>0</span></a></li>
-          <li><a href="#audit-title">Audit</a></li>
+          <li><a href="#/" data-route="overview">Overview</a></li>
+          <li><a href="#/findings" data-route="findings">Findings</a></li>
+          <li><a href="#/policy" data-route="policy">Policy</a></li>
+          <li><a href="#/actions" data-route="actions">Actions &amp; alerts <span class="tag-new" id="nav-pending" hidden>0</span></a></li>
+          <li><a href="#/audit" data-route="audit">Audit</a></li>
         </ul>
       </nav>
       <div class="nav-right">
@@ -39,12 +42,16 @@
       </div>
     </header>
 
-    <h1 class="wordmark" aria-label="SupplyGuard">Supply<wbr>Guard</h1>
+    <h1 class="wordmark" aria-label="SupplyGuard" data-page="overview" tabindex="-1">Supply<wbr>Guard</h1>
+    <div class="page-intro" data-page="findings policy actions audit">
+      <h1 class="page-title" id="page-title" tabindex="-1">Findings</h1>
+      <p class="page-lede" id="page-lede"></p>
+    </div>
 
-    <div class="hero">
+    <div class="hero" data-page="overview">
       <div class="hero-left">
         <p class="lede">Finds vulnerable dependencies, decides with your policy, opens tested fix pull requests. Never merges. Read only view.</p>
-        <a class="btn btn-yellow btn-big" href="#audit-title">
+        <a class="btn btn-yellow btn-big" href="#/audit">
           <span>Open audit trail</span>
           <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m10 7 5 5-5 5"/></svg>
         </a>
@@ -70,13 +77,17 @@
       </section>
 
       <div class="hero-right">
-        <svg class="mascot" viewBox="0 0 200 220" aria-hidden="true">
-          <path class="m-body" d="M100 12 28 40v56c0 52 30 90 72 104 42-14 72-52 72-104V40L100 12Z"/>
-          <ellipse class="m-eye" cx="76" cy="92" rx="15" ry="19"/><ellipse class="m-eye" cx="124" cy="92" rx="15" ry="19"/>
-          <circle class="m-pupil" cx="80" cy="96" r="7"/><circle class="m-pupil" cx="128" cy="96" r="7"/>
-          <path class="m-mouth" d="M70 134c16 22 44 22 60 0"/>
-          <path class="m-arm" d="M30 108c-16 4-24 20-18 34"/><circle class="m-hand" cx="12" cy="146" r="10"/>
-          <path class="m-arm" d="M170 108c16-6 22-24 18-38"/><circle class="m-hand" cx="188" cy="66" r="10"/>
+        <svg class="mascot" viewBox="0 0 210 220" aria-hidden="true">
+          <path class="m-arm" d="M168 150c18-4 28-22 24-44"/><circle class="m-hand" cx="191" cy="98" r="11"/>
+          <rect class="m-body" x="32" y="70" width="140" height="138" rx="62"/>
+          <path class="m-cap" d="M40 86c4-44 32-70 62-70s58 26 62 70Z"/>
+          <rect class="m-brim" x="26" y="80" width="152" height="16" rx="8"/>
+          <path class="m-badge" d="M102 30 88 35v10c0 9 6 14 14 17 8-3 14-8 14-17V35Z"/>
+          <path class="m-tick" d="m95 45 5 5 8-9"/>
+          <circle class="m-eye" cx="80" cy="130" r="15"/><circle class="m-eye" cx="124" cy="130" r="15"/>
+          <circle class="m-pupil" cx="83" cy="133" r="7"/><circle class="m-pupil" cx="127" cy="133" r="7"/>
+          <ellipse class="m-cheek" cx="58" cy="160" rx="11" ry="7"/><ellipse class="m-cheek" cx="146" cy="160" rx="11" ry="7"/>
+          <path class="m-mouth" d="M84 166c10 14 26 14 36 0"/>
         </svg>
         <section class="stack stack-right" aria-labelledby="done-title">
           <h2 class="stack-title" id="done-title">Carried out</h2>
@@ -100,8 +111,31 @@
     </footer>
   </div>
 
-  <main id="main" class="panels">
-    <section class="panel panel-findings" aria-labelledby="findings-title">
+  <main id="main" class="panels" tabindex="-1">
+    <nav class="jump" data-page="overview" aria-label="Open a page">
+      <a class="jump-card jump-teal" href="#/findings">
+        <span class="jump-name">Findings</span>
+        <span class="jump-n"><span data-k="findings">0</span></span>
+        <span class="jump-sub">in <span data-k="repos">0</span> repositories, by severity and reachability</span>
+      </a>
+      <a class="jump-card jump-yellow" href="#/policy">
+        <span class="jump-name">Policy</span>
+        <span class="jump-n"><span id="jump-rules">0</span></span>
+        <span class="jump-sub">rules, each line with the decisions it made</span>
+      </a>
+      <a class="jump-card jump-purple" href="#/actions">
+        <span class="jump-name">Actions &amp; alerts</span>
+        <span class="jump-n"><span class="n" data-k="pending">0</span></span>
+        <span class="jump-sub">alerts waiting; outcomes per action type</span>
+      </a>
+      <a class="jump-card jump-paper" href="#/audit">
+        <span class="jump-name">Audit trail</span>
+        <span class="jump-n"><span class="n" data-k="decisions">0</span></span>
+        <span class="jump-sub">decisions with rule lines and policy hash</span>
+      </a>
+    </nav>
+
+    <section class="panel panel-findings solo" data-page="findings" aria-labelledby="findings-title">
       <header class="panel-head">
         <h2 id="findings-title">Findings</h2>
         <p class="hint">Latest state of each vulnerable dependency, most severe first.</p>
@@ -117,7 +151,7 @@
       </ul>
     </section>
 
-    <section class="panel panel-actions" aria-labelledby="actions-title">
+    <section class="panel panel-actions" data-page="actions" aria-labelledby="actions-title">
       <header class="panel-head">
         <h2 id="actions-title">Actions by outcome</h2>
       </header>
@@ -136,7 +170,7 @@
       <p class="hint">A repeat is an action already carried out. It is recorded, never done twice.</p>
     </section>
 
-    <section class="panel panel-alerts" aria-labelledby="alerts-title">
+    <section class="panel panel-alerts" data-page="actions" aria-labelledby="alerts-title">
       <header class="panel-head">
         <h2 id="alerts-title">Alerts and reports</h2>
       </header>
@@ -149,7 +183,7 @@
       <p class="hint" id="report-note">Alerts go to GitHub issues and Slack through an outbox, so an outage only delays them.</p>
     </section>
 
-    <section class="panel panel-policy" aria-labelledby="policy-title">
+    <section class="panel panel-policy solo" data-page="policy" aria-labelledby="policy-title">
       <header class="panel-head">
         <h2 id="policy-title">Active policy</h2>
         <p class="hint" id="policy-meta">Rules run top to bottom; the first match wins.</p>
@@ -157,7 +191,7 @@
       <ol class="policy" id="policy"></ol>
     </section>
 
-    <section class="panel panel-audit" aria-labelledby="audit-title">
+    <section class="panel panel-audit solo" data-page="audit" aria-labelledby="audit-title">
       <header class="panel-head audit-head">
         <h2 id="audit-title" tabindex="-1">Audit trail</h2>
         <div class="filters">
