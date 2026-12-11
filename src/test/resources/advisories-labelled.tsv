@@ -1,0 +1,32 @@
+# text<TAB>ids (comma separated, - for none)<TAB>ranges in order of appearance (- for none)
+CVE-2021-1234: Flask before 2.0.1 allows request smuggling.	CVE-2021-1234	<2.0.1
+Affected versions: >= 1.0.0, < 1.4.2 of the package.	-	>=1.0.0,<1.4.2
+GHSA-cfgh-jmpq-rvwx: lodash prior to 4.17.21 is vulnerable to command injection.	GHSA-cfgh-jmpq-rvwx	<4.17.21
+Versions through 3.2.1 are affected (CVE-2020-0001 and CVE-2020-0002).	CVE-2020-0001,CVE-2020-0002	<=3.2.1
+requests 2.25.0 and earlier allow header injection	-	<=2.25.0
+Fixed in 1.2.3. Affects versions from 1.0.0 before 1.2.3.	-	>=1.0.0,<1.2.3
+An issue in Django older than 3.2.5 (CVE-2021-35042).	CVE-2021-35042	<3.2.5
+All releases > 5.1 and <= 5.9 are impacted.	-	>5.1,<=5.9
+cve-2019-10744 affects lodash versions below 4.17.12	CVE-2019-10744	<4.17.12
+No version information is available for this issue.	-	-
+See CVE-2022-12345 and GHSA-cfgh-jmpq-rvwx for details.	CVE-2022-12345,GHSA-cfgh-jmpq-rvwx	-
+Pillow before version 8.1.1 has a buffer overflow.	-	<8.1.1
+Versions 2.0.0 and later contain a regression.	-	>=2.0.0
+Prior to v3.0.0, the parser accepts malformed input.	-	<3.0.0
+PyYAML < 5.4 is vulnerable. Use yaml.safe_load.	-	<5.4
+This affects axios >=0.8.1 <0.21.1.	-	>=0.8.1,<0.21.1
+CVE-2018-1000001: Buffer underflow in glibc realpath()	CVE-2018-1000001	-
+Impacts: before 1.0.0-rc.1 releases.	-	<1.0.0-rc.1
+versions up to and including 4.5.6	-	<=4.5.6
+Upstream issue tracker id 12345 mentions nothing.	-	-
+CVE-2023-0001, CVE-2023-0001 duplicated	CVE-2023-0001	-
+Since 2.3.0 the cache key is predictable.	-	>=2.3.0
+tornado <6.3.3 and >=6.0 may be abused	-	<6.3.3,>=6.0
+numpy 1.21.0 before 1.22.0 - denial of service	-	<1.22.0
+GHSA-CFGH-JMPQ-RVWX uppercase id	GHSA-cfgh-jmpq-rvwx	-
+Versions earlier than 0.9.4 are affected.	-	<0.9.4
+The 1.x line is affected.	-	-
+jinja2 below 2.11.3 (CVE-2020-28493)	CVE-2020-28493	<2.11.3
+Range: >=1.0.0,<2.0.0	-	>=1.0.0,<2.0.0
+Date 2021-03-04 should not be a version. Fixed before release on 2021.	-	-
+urllib3 before 1.26.5.	-	<1.26.5
