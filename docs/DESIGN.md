@@ -52,8 +52,10 @@ shown by color alone: every tag carries its word.
 - **Stack cards**: the event queue (queued, in progress, done, dead) and "Carried out" (fix
   PRs, tickets, alerts, logged), each a 2 by 2 grid of numbers.
 - **Decisions box**: purple, giving the total decisions, findings and repositories.
-- **Mascot and logo**: an original character drawn for SupplyGuard in inline SVG: a round pink
-  guard in a teal cap with a yellow shield badge, waving. The nav logo and `favicon.svg` use its
+- **Mascot and logo**: an original character drawn for SupplyGuard in inline SVG: a round, soft
+  pink guard in a teal cap with a yellow shield badge. It has sleepy, half-closed eyes, a calm
+  smile and a deep pink outline (`--mascot-skin`, `--mascot-lid`, `--mascot-line`), and it waves:
+  a guard who has everything under control. The nav logo and `favicon.svg` use its
   face. It is decorative and `aria-hidden`.
 - **Jump cards**: on the overview, four colored links to the other pages, each with a live number.
 - **Current page**: the nav link of the open page is a yellow, bordered tab (`aria-current="page"`).
