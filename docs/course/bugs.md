@@ -52,8 +52,47 @@ cause and fix.
   due yet, so the loop makes nothing. Landed in commit 1e6b012.
 - **Honest note:** this bug never reached `main`; the test caught it before the first commit.
 
+## BUG-4: the service slowed to a crawl as the event table grew (phase 5 code, found in phase 9)
+
+- **Symptom:** in the 85-minute soak run (`scripts/soak.ps1`, T8.10, seed 7, rate 20, 4 workers)
+  the first 10 minutes wrote 31 855 audit rows. After that it wrote only 80 to 190 rows per
+  10 minutes. After 88 minutes, 7 262 events were done and 942 were waiting. The dashboard took
+  49 s to answer `/api/summary`. Memory stayed flat at about 266 MB, so it was not a leak.
+- **Reproduction:** `EventQueueTest.bug4_claimWithNothingClaimableIsFastOnALargeTable`
+  (commit 393b4f0, on `bugfix/claim-scan-holds-db-lock`, before the fix). It loads 9 000
+  finished events, leases every repository's oldest open event and queues 1 800 more. It
+  failed with "claim took 3360 ms".
+- **Location:**
+  - The audit rows of a single event were about 20 s apart, so every step was waiting, not
+    one slow action.
+  - The database queries were timed alone on a copy of the soak database. Only the claim
+    query was slow: 7.8 s when nothing could be claimed.
+  - Two thread dumps (`jcmd <pid> Thread.print`) of a fast reproduction run showed one worker
+    inside `EventQueue.claim` (line 208) running that query. The other workers, the
+    dispatcher and the dashboard were all parked on the `Database` lock.
+  - It was localized with runtime observation, not by an `assert`.
+- **Cause:**
+  - The claim query keeps "one event per repository at a time" with a `NOT EXISTS` subquery.
+    The `events` table had no index on `repo` or `status`.
+  - SQLite therefore walked the table from the first row for every waiting event, past every
+    finished event, so the cost grew with the size of the table.
+  - When every repository already had an event in progress (3 repositories, 4 workers), the
+    spare worker repeated this scan on every new event, holding the one lock everything
+    needs.
+  - Slower processing made the backlog longer, and a longer backlog made each scan slower.
+- **Fix:** two indexes, `events(status, id)` and `events(repo, status, id)`, created by
+  `Database.open` (so existing database files get them too).
+  - The same query on the soak database now takes 3 ms instead of 7.8 s, with the same
+    result.
+  - In the same 2-minute reproduction run, 1 632 events finished instead of 398, and 8 037
+    audit rows were written instead of 1 863.
+- **Honest note:** the first soak run did its job. It found this bug, so it is not evidence of
+  stable long-running operation. The run is repeated after the fix (see
+  `docs/course/validation.md`).
+
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
 assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions
-(JUnit), not by a `checkRep()` or `assert` firing at run time. We do not invent more: if a
+(JUnit), BUG-4 by timing and thread dumps, not by a `checkRep()` or `assert` firing at run
+time. We do not invent more: if a
 `checkRep()` assertion catches a real bug before submission, record it here.
