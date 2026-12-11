@@ -41,6 +41,10 @@ public final class Database implements AutoCloseable {
                     // table grew. They also serve the status counts.
                     "CREATE INDEX IF NOT EXISTS events_by_status ON events(status, id)",
                     "CREATE INDEX IF NOT EXISTS events_by_repo_status ON events(repo, status, id)",
+                    // BUG-5: EventQueue.checkRep runs before and after every queue call; with
+                    // this index its attempts check looks up two ranges instead of reading every
+                    // stored event.
+                    "CREATE INDEX IF NOT EXISTS events_by_attempts ON events(attempts)",
                     "CREATE TABLE IF NOT EXISTS actions("
                             + "action_key TEXT PRIMARY KEY, type TEXT NOT NULL,"
                             + " state TEXT NOT NULL CHECK(state IN('started','done')), external_url TEXT)",
