@@ -95,7 +95,7 @@ public final class CommandExecutor {
             }
             ActionResult result;
             try {
-                result = adapter.perform(command, finding);
+                result = adapter.perform(command, finding, decision);
             } catch (RuntimeException e) {
                 record(
                         new ActionResult(

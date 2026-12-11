@@ -16,27 +16,31 @@ public interface HttpTransport {
     /**
      * An HTTP request.
      *
-     * @param method GET or POST
+     * @param method GET, POST, PUT, PATCH or DELETE
      * @param uri the full address, HTTPS except for a local Ollama server
      * @param headers request headers; may contain secrets, so never log them
      * @param body the body, for POST
      */
     record Request(String method, URI uri, Map<String, String> headers, Optional<String> body) {
+        private static final java.util.Set<String> METHODS =
+                java.util.Set.of("GET", "POST", "PUT", "PATCH", "DELETE");
+
         /**
          * Validates and copies.
          *
-         * @param method GET or POST
+         * @param method GET, POST, PUT, PATCH or DELETE
          * @param uri the address
          * @param headers request headers
          * @param body the body
          * @throws NullPointerException if an argument is null
-         * @throws IllegalArgumentException if method is not GET or POST
+         * @throws IllegalArgumentException if method is not one of those
          * @requires true
          * @ensures headers() is an unmodifiable copy
          */
         public Request {
-            if (!"GET".equals(method) && !"POST".equals(method)) {
-                throw new IllegalArgumentException("method must be GET or POST");
+            if (!METHODS.contains(method)) {
+                throw new IllegalArgumentException(
+                        "method must be GET, POST, PUT, PATCH or DELETE");
             }
             Objects.requireNonNull(uri, "uri");
             headers = Map.copyOf(headers);
