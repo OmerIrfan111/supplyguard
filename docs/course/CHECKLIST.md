@@ -6,7 +6,7 @@ Tick an item only when its evidence exists in the repository. P means build phas
 **Week 1: design, modelling and UML**
 - [x] P0: docs/course/design.md explains why the design was modelled first, the chosen architecture and one rejected alternative. (Draft; team to review.)
 - [x] P0: use case and component diagrams in docs/uml/ (Mermaid or PlantUML, both free).
-- [ ] P1: class diagrams for core entities, the agent structure and the command hierarchy.
+- [x] P1: class diagrams for core entities, the agent structure and the command hierarchy.
 - [ ] P9: sequence diagram of UC-1, activity diagram of the fix flow and state diagram of an event, matching the code.
 
 **Week 2: static checking, validation and test design**
@@ -25,8 +25,8 @@ Tick an item only when its evidence exists in the repository. P means build phas
 
 **Week 4: specifications**
 - [ ] P1 onward: every public method has @param, @return, @throws, @requires and @ensures.
-- [ ] P1: docs/course/specifications.md compares declarative and operational specs.
-- [ ] P1: the note also compares stronger and weaker, and deterministic and underdetermined specs.
+- [x] P1: docs/course/specifications.md compares declarative and operational specs.
+- [x] P1: the note also compares stronger and weaker, and deterministic and underdetermined specs.
 
 **Week 5: avoiding debugging, assertions and localizing bugs**
 - [ ] P1 onward: assertions check invariants and postconditions; bad external input raises exceptions.
@@ -35,8 +35,8 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [ ] P8: docs/course/debugging.md explains how types, immutability, fail-fast checks and tests prevent or localize bugs.
 
 **Week 6: mutability and contracts**
-- [ ] P1: records copy mutable inputs and return unmodifiable collections.
-- [ ] P1: tests try to mutate inputs and outputs and fail to change the object.
+- [x] P1: records copy mutable inputs and return unmodifiable collections.
+- [x] P1: tests try to mutate inputs and outputs and fail to change the object.
 - [ ] P3: a test shows the aliasing risk of returning an internal list, then the fix.
 - [ ] P3: docs/course/mutability.md lists what is mutable on purpose and its contract.
 

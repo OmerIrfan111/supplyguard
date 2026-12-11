@@ -10,11 +10,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 
 /** Turns YAML text into validated settings. Stateless and therefore thread-safe. */
 final class ConfigReader {
-    private static final Pattern REPO_NAME = Pattern.compile("[A-Za-z0-9-]+/[A-Za-z0-9._-]+");
     private static final Set<String> TOP_KEYS =
             Set.of(
                     "repos",
@@ -74,8 +72,10 @@ final class ConfigReader {
         List<AppConfig.Repo> repos = new ArrayList<>();
         for (JsonNode entry : node) {
             String name = text(entry, "name", "");
-            if (!REPO_NAME.matcher(name).matches()) {
-                throw new ConfigException("Repository name must look like owner/name: " + name);
+            try {
+                Checks.repository(name);
+            } catch (IllegalArgumentException e) {
+                throw new ConfigException(e.getMessage() + ": " + name);
             }
             JsonNode test = entry.path("test");
             Optional<AppConfig.TestSettings> settings =
