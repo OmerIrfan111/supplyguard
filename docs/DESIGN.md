@@ -5,55 +5,80 @@ audience are in [PRODUCT.md](PRODUCT.md).
 
 ## Visual theme
 
-A well-kept ledger on cool paper. Scene: a grader watching a live demonstration projected in a
-lit lab, so the theme is light with strong text contrast. Color strategy: **restrained**. One
-deep teal ink accent marks live state, selection and focus. Warm severity colors appear only on
-severity tags and failures.
+Neo-brutalist, chosen by the team in December 2026 to replace the earlier quiet ledger theme.
+Scene: a grader watching a live demonstration projected in a lit lab, so the theme is light,
+with very strong contrast and large type that still reads from the back of the room.
+
+The look rests on four things:
+- thick ink borders;
+- hard offset shadows with no blur;
+- flat saturated blocks;
+- one wide, heavy display face.
+
+Color strategy: **full palette**. Each color has one job, listed below.
 
 ## Color (OKLCH)
 
 | Token | Value | Use |
 | --- | --- | --- |
-| `--paper` | `oklch(0.972 0.006 200)` | page |
-| `--surface` | `oklch(0.992 0.003 200)` | tables, repository blocks, top bar |
-| `--band` | `oklch(0.948 0.009 200)` | pipeline strip, hover |
-| `--line` / `--line-soft` | `oklch(0.875 0.01 200)` / `oklch(0.92 0.008 200)` | borders, row rules |
-| `--ink` / `--ink-2` / `--ink-3` | `oklch(0.25 …)` / `0.42` / `0.5` | text, secondary text, captions |
-| `--accent` / `--accent-soft` | `oklch(0.45 0.075 200)` / `oklch(0.93 0.03 200)` | selection, chips, new rows |
-| `--crit`, `--high`, `--med`, `--low` | hues 27, 50, 85, 240 | severity text and border, each with a pale `-bg` |
-| `--ok` | `oklch(0.46 0.1 158)` | live dot, "Done" outcome |
+| `--pink` | `oklch(0.76 0.19 340)` | page background |
+| `--pink-soft` | `oklch(0.9 0.08 340)` | right half of the hero frame, alerts panel |
+| `--paper` | `oklch(0.99 0.004 330)` | frame, panels, tables |
+| `--ink` / `--ink-2` | `oklch(0.19 0.02 330)` / `oklch(0.36 0.02 330)` | text, borders, shadows / secondary text |
+| `--purple` / `--purple-soft` | hue 295 | decisions box, pause button / policy lines that fired |
+| `--yellow` | `oklch(0.95 0.13 105)` | main button, policy panel, new audit rows |
+| `--teal` | `oklch(0.82 0.07 195)` | repository headers, table headers, mascot |
+| `--red`, `--orange`, `--yellow`, `--teal` | | severity: critical, high, medium, low |
+| `--green` | `oklch(0.8 0.15 150)` | "Done" outcome, live dot |
 
-Neutrals are tinted toward the accent hue. Pure black and pure white are never used.
+Neutrals are tinted toward hue 330. Pure black and pure white are never used. Severity is never
+shown by color alone: every tag carries its word.
 
 ## Typography
 
-Native system fonts only, because the dashboard must work offline and download nothing.
-- UI: `"Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif`. Body 15px.
-- Data (hashes, ids, versions, counts): `"Cascadia Mono", "SF Mono", ui-monospace, Consolas`.
-  Counts use tabular figures.
-- Scale: 11 (captions, uppercase, spaced), 12, 13, 14, 15, 16 (section titles), 28 (pipeline counts).
+- **Archivo**, a variable font with width (62 to 125%) and weight (100 to 900) axes. It is
+  bundled at `dashboard/fonts/archivo.ttf` under the SIL Open Font License (`fonts/OFL.txt`),
+  so the dashboard works offline and downloads nothing.
+- Wordmark: weight 900, width 125%, `clamp(44px, 9.2vw, 138px)`.
+- Panel titles: 22px, weight 900, width 122%, uppercase.
+- Body text is 15px. Big counts are 30 to 56px, weight 900.
+- Data (hashes, ids, versions, rule lines) uses `"Cascadia Mono", "SF Mono", ui-monospace`.
+- Every count uses tabular figures.
 
 ## Components
 
-- **Pipeline strip**: one connected row (queue, then policy, then actions) on the band
-  background, joined by thin arrows. A pulsing dot appears beside "In progress" only while
-  something is leased.
-- **Severity tag**: fixed width, uppercase, 1px border in the severity color on its pale tint.
-- **Reachability mark**: a 10px circle. Filled means reachable, half-filled unknown, hollow not
-  reachable. Always paired with a text label.
-- **Chips**: rounded pills. Teal for actions carried out, neutral for "Logged only" or "Pending".
-- **Segmented control**: the repository filter, with `aria-pressed` buttons.
-- **Audit table**: sticky header. New rows flash teal briefly. Repeats are hidden by default and
-  their count is shown.
+- **Frame**: the hero card with a hard split, paper on the left and pink-soft on the right. The
+  nav, the status pill and the pause button sit at its top.
+- **Stack cards**: the event queue (queued, in progress, done, dead) and "Carried out" (fix
+  PRs, tickets, alerts, logged), each a 2 by 2 grid of numbers.
+- **Decisions box**: purple, giving the total decisions, findings and repositories.
+- **Mascot**: an original shield character drawn in inline SVG, decorative and `aria-hidden`.
+- **Buttons**: thick border with a 4px shadow; when pressed they move into the shadow.
+- **Severity tag**: fixed width, uppercase, filled with its severity color.
+- **Reachability mark**: a circle that is filled (reachable), half filled (unknown) or hollow
+  (not reachable). It is always paired with a text label.
+- **Chips**: pill shapes, purple for actions carried out and paper for "Logged only".
+- **Policy list**: each numbered line of the active policy. Keywords are bold. Lines that fired
+  are purple-soft and show ×N hits.
+- **Tiles**: alerts delivered, waiting and retrying, plus the number of daily reports.
+- **Audit table**: sticky teal header and a repository filter (`aria-pressed` buttons). Repeats
+  are hidden by default and counted. New rows flash yellow.
 
 ## Motion
 
-150 ms for hover color. 600 ms ease-out-quart for a count changing back from accent to ink.
-1.6 s fade on new audit rows. Motion only marks a change of state. All of it is turned off
-under `prefers-reduced-motion`.
+- Buttons press into their shadow in 120 ms.
+- A count that changes nudges up by 3px and settles.
+- New audit rows fade from yellow over 1.6 s.
+- The live dot pulses while the stream is connected.
+- All motion is turned off under `prefers-reduced-motion`.
 
 ## Layout
 
-Top bar, then the full-width pipeline strip, then two columns: findings (flexible) and a 340px
-side column (outcome matrix and legend). The audit trail is full width below. Under 1100px the
-columns stack. Under 760px finding rows fold to two columns, and the strip scrolls sideways.
+- The hero frame comes first. It holds every key number, so the whole state of the agent is
+  visible in the first view at 1440 by 900.
+- The panels follow on a 3-column grid:
+  - findings (two columns wide) and the active policy;
+  - actions by outcome and alerts and reports (two columns wide);
+  - the audit trail, full width.
+- Under 1180px the grid has two columns and the frame is plain paper.
+- Under 860px everything stacks into one column.

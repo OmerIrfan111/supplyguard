@@ -43,7 +43,9 @@ java -ea -jar target/supplyguard.jar doctor
 java -ea -jar target/supplyguard.jar simulate --seed 42 --events 400 --rate 15 --dashboard 8080
 ```
 
-Open http://127.0.0.1:8080/ to watch the queue, actions, findings and audit trail live. Seeded
+Open http://127.0.0.1:8080/ to watch the live state of the run: the queue, findings, the active policy with the
+lines that fired, actions, alerts and reports, and the audit trail. It works offline (the font
+is bundled). Seeded
 events go through the real queue, worker threads and policy; actions are printed instead of
 performed. Then:
 
@@ -136,6 +138,7 @@ audited.
 | --- | --- |
 | [docs/course/concept-mapping.md](docs/course/concept-mapping.md) | Every course concept: where it is and why |
 | [docs/traceability.md](docs/traceability.md) | Every requirement and its evidence, with gaps |
+| [docs/FINAL-CHECKLIST.md](docs/FINAL-CHECKLIST.md) | Everything due for submission, with status and owner |
 | [docs/uml/](docs/uml/) | Use case, component, class, sequence, activity and state diagrams |
 | [docs/security-review.md](docs/security-review.md) | Threats, controls and scan results |
 | [docs/srs-1.1-changes.md](docs/srs-1.1-changes.md) | Changes from SRS 1.0 |

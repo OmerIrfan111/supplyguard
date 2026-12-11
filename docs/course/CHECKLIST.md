@@ -12,7 +12,7 @@ Tick an item only when its evidence exists in the repository. P means build phas
 **Week 2: static checking, validation and test design**
 - [x] P0: compiler warnings and SpotBugs fail the build; note one real error they caught. (Phase 8: SpotBugs EI_EXPOSE_REP failed the build because DailyReport getters returned their fields; fixed by returning copies.)
 - [x] P1 to P8: failing tests are committed before the code that passes them. (Tests commit then code commit in each phase; see git-history.md.)
-- [x] P1 to P8: each test class lists equivalence partitions and boundary values. (64 of 64 test classes.)
+- [x] P1 to P8: each test class lists equivalence partitions and boundary values. (65 of 65 test classes.)
 - [x] P2 onward: black-box and white-box tests are tagged separately; white-box tests use the JaCoCo branch report.
 - [x] P9: docs/course/validation.md separates verification from validation against the use cases.
 
