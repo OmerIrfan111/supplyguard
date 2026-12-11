@@ -3,6 +3,7 @@ package io.supplyguard.agent;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import io.supplyguard.core.ActionResult;
+import io.supplyguard.core.ActionType;
 import io.supplyguard.core.AuditRecord;
 import io.supplyguard.core.Command;
 import io.supplyguard.core.Decision;
@@ -17,6 +18,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import java.util.TreeSet;
 
 /**
  * Executes the commands of a decision exactly once each and audits every attempt (FR-19, FR-20).
@@ -113,6 +116,47 @@ public final class CommandExecutor {
             results.add(result);
         }
         return List.copyOf(results);
+    }
+
+    /**
+     * Audits actions the model proposed but the policy did not choose, as BLOCKED (T6.2). Nothing
+     * is performed.
+     *
+     * @param decision the policy's decision
+     * @param finding what it is about
+     * @param eventId the event that led to it
+     * @param blocked the refused actions
+     * @param proposal the cleaned model proposal
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if decision is not about finding
+     * @requires proposal is already cleaned of active content
+     * @ensures one BLOCKED audit row per blocked action; the ledger is unchanged
+     */
+    public void auditBlocked(
+            Decision decision,
+            Finding finding,
+            String eventId,
+            Set<ActionType> blocked,
+            Optional<String> proposal) {
+        if (!decision.findingId().equals(finding.id())) {
+            throw new IllegalArgumentException("The decision is about another finding");
+        }
+        String input = inputJson(finding);
+        for (ActionType type : new TreeSet<>(blocked)) {
+            audit.append(
+                    new AuditRecord(
+                            clock.instant(),
+                            eventId,
+                            finding.repo(),
+                            finding.id(),
+                            input,
+                            decision.policyHash(),
+                            decision.ruleLines(),
+                            proposal,
+                            type,
+                            Outcome.BLOCKED,
+                            "proposed by the model, not allowed by the policy"));
+        }
     }
 
     private void record(

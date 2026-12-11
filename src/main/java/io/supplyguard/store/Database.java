@@ -48,6 +48,8 @@ public final class Database implements AutoCloseable {
                     "CREATE TABLE IF NOT EXISTS policy_versions("
                             + "seq INTEGER PRIMARY KEY AUTOINCREMENT, hash TEXT NOT NULL,"
                             + " text TEXT NOT NULL, activated_at INTEGER NOT NULL)",
+                    "CREATE TABLE IF NOT EXISTS feed_watermarks("
+                            + "feed TEXT PRIMARY KEY, updated_at INTEGER NOT NULL)",
                     "CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit"
                             + " BEGIN SELECT RAISE(ABORT, 'audit rows are append-only'); END",
                     "CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit"
