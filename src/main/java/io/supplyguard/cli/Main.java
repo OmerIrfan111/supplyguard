@@ -4,8 +4,14 @@ import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.ConfigException;
 import io.supplyguard.core.Redactor;
 import io.supplyguard.core.Secrets;
+import io.supplyguard.policy.ParseResult;
+import io.supplyguard.policy.Policy;
+import io.supplyguard.policy.PolicyCompiler;
+import java.io.IOException;
 import java.io.PrintWriter;
 import java.nio.charset.Charset;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.Map;
@@ -14,6 +20,7 @@ import picocli.CommandLine;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
+import picocli.CommandLine.Parameters;
 import picocli.CommandLine.Spec;
 
 /** Command line entry point. */
@@ -43,7 +50,8 @@ public final class Main {
      * @param out receives normal output
      * @param err receives error messages
      * @param runner used to probe external tools
-     * @return 0 on success, 1 if doctor found a failure, 2 on a usage or configuration error
+     * @return 0 on success, 1 if doctor found a failure or a policy is invalid, 2 on a usage or
+     *     configuration error
      * @requires no argument is null
      * @ensures no secret value of env is written to out or err
      */
@@ -56,6 +64,8 @@ public final class Main {
         CommandLine line = new CommandLine(new Root());
         line.addSubcommand(new RunCommand(env, out));
         line.addSubcommand(new DoctorCommand(env, out, runner));
+        line.addSubcommand(
+                new CommandLine(new PolicyCommand()).addSubcommand(new ValidateCommand(out, err)));
         line.setOut(out);
         line.setErr(err);
         line.setExecutionExceptionHandler(
@@ -99,6 +109,51 @@ public final class Main {
             Secrets.load(env, settings.requiredVariables());
             out.println("Settings are valid. The processing pipeline arrives in phase 5.");
             return 0;
+        }
+    }
+
+    @Command(name = "policy", description = "Work with policy files.")
+    private static final class PolicyCommand implements Runnable {
+        @Spec private CommandSpec spec;
+
+        @Override
+        public void run() {
+            spec.commandLine().usage(spec.commandLine().getOut());
+        }
+    }
+
+    @Command(name = "validate", description = "Check a policy file and list every error.")
+    private static final class ValidateCommand implements Callable<Integer> {
+        private final PrintWriter out;
+        private final PrintWriter err;
+
+        @Parameters(index = "0", description = "The policy file.")
+        private Path file;
+
+        ValidateCommand(PrintWriter out, PrintWriter err) {
+            this.out = out;
+            this.err = err;
+        }
+
+        @Override
+        public Integer call() {
+            String text;
+            try {
+                text = Files.readString(file, StandardCharsets.UTF_8);
+            } catch (IOException e) {
+                err.println("Cannot read " + file + ": " + e.getClass().getSimpleName());
+                return USAGE_ERROR;
+            }
+            ParseResult result = PolicyCompiler.compile(text);
+            if (result.policy().isPresent()) {
+                Policy policy = result.policy().get();
+                out.printf(
+                        "OK %s: %d rules, hash %s%n",
+                        file, policy.rules().size(), policy.hash().substring(0, 12));
+                return 0;
+            }
+            result.errors().forEach(e -> out.println(file + ":" + e));
+            return 1;
         }
     }
 

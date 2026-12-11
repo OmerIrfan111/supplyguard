@@ -45,7 +45,7 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [x] P2: nested requirement files are read recursively with cycle detection.
 - [x] P2: docs/course/recursion.md proves termination and explains the choice of subproblem, helper parameters and common mistakes.
 - [x] P2: tests cover empty input, cycles and a very deep chain.
-- [ ] P4: the policy tree is evaluated recursively.
+- [x] P4: the policy tree is evaluated recursively.
 
 **Week 8: debugging (bug fix sprint)**
 - [ ] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix. (Started: BUG-1 only.)
@@ -64,20 +64,20 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [x] P3: white-box tests show that internal state cannot be changed from outside.
 
 **Week 12: recursive data types, regular expressions and grammars**
-- [ ] P4: the policy tree is written as a datatype definition: Expr = Not, And, Or or Compare.
-- [ ] P4: evaluate, toText and fieldsUsed recurse over it; parsing toText(tree) returns the same tree.
+- [x] P4: the policy tree is written as a datatype definition: Expr = Not, And, Or or Compare.
+- [x] P4: evaluate, toText and fieldsUsed recurse over it; parsing toText(tree) returns the same tree.
 - [x] P2: advisory regular expressions use named groups and are tested, including very long input.
-- [ ] P4: docs/course/grammar.md explains terminals, nonterminals and operators.
+- [x] P4: docs/course/grammar.md explains terminals, nonterminals and operators.
 
 **Week 13: parser generators and ANTLR**
-- [ ] P4: Policy.g4 generates the parser with no errors or warnings.
-- [ ] P4: the Maven build regenerates it; tool and runtime versions match.
-- [ ] P4: the parse tree of the example rule is saved in docs/course/grammar.md.
+- [x] P4: Policy.g4 generates the parser with no errors or warnings.
+- [x] P4: the Maven build regenerates it; tool and runtime versions match.
+- [x] P4: the parse tree of the example rule is saved in docs/course/grammar.md.
 
 **Week 14: parse trees, syntax trees and errors**
-- [ ] P4: a visitor builds the syntax tree and a listener collects alert channels.
-- [ ] P4: no ANTLR type leaves the policy package.
-- [ ] P4: errors report line and column, the application keeps running and the old policy stays active.
+- [x] P4: a visitor builds the syntax tree and a listener collects alert channels.
+- [x] P4: no ANTLR type leaves the policy package.
+- [x] P4: errors report line and column, the application keeps running and the old policy stays active.
 
 **Week 15: concurrency**
 - [ ] P5: docs/course/concurrency.md points to message passing and shared memory in the code.
@@ -86,7 +86,7 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [ ] P5: every shared class has a written thread safety argument and the lock order.
 
 **Week 16: little languages and team version control**
-- [ ] P4: docs/course/little-language.md explains why the policy language exists, its syntax and meaning.
+- [x] P4: docs/course/little-language.md explains why the policy language exists, its syntax and meaning.
 - [ ] P5: the engine executes syntax tree actions against the live stream (code as data).
 - [ ] Every phase: each member commits under their own account and reviews others.
 - [ ] P9: docs/course/git-history.md shows git log --graph, git blame and the merged pull requests.
