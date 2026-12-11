@@ -1,6 +1,7 @@
 # Slide outline
 
-Twelve slides, about 10 minutes plus the demo. One idea per slide; the code and the demo carry the
+Twenty-one slides, about 15 minutes plus the demo; slides 14 to 20 answer the topic checklist and
+can be shown quickly or kept for questions. One idea per slide; the code and the demo carry the
 detail.
 
 1. **SupplyGuard.** An agent that finds vulnerable dependencies, decides with a policy you write,
@@ -25,9 +26,19 @@ detail.
    holder; the race we demonstrate and its fix; stress results.
 10. **Safety of an agent.** The model only proposes; the policy decides; no merge operation exists;
     tests run in a locked-down container; secrets never printed.
-11. **Quality evidence.** 401 tests, coverage 89.6% lines and 75.5% branches, CI on Linux and
+11. **Quality evidence.** 406 tests, coverage 89.7% lines and 75.6% branches, CI on Linux and
     Windows, SpotBugs, CodeQL, secret scans, 200 dependencies decided in about a second.
-12. **Limits and what is next.** Honest list: no NVD feed yet, Python and npm only, live tests to
-    finish, branch coverage below target. Then the demo.
+12. **What the long runs found.** Soak run 1 found BUG-4 (claim scan), run 2 found BUG-5 (checkRep
+    scan), run 3 on the fixed build. Memory flat in every run.
+13. **The operator view.** Dashboard screenshot; the six pages and the plain-language help.
+14. **Course topics at a glance.** 25 topics from weeks 1 to 17, counted by status: from the start
+    (in the code when that part was first written), added later (added afterwards to existing
+    code), partly, not yet (team), not implemented (with the reason).
+15. to 19. **Course topics, week by week.** For each topic: the classes and tests that implement
+    it, and its status.
+20. **Changed from the requirements.** Planned, what we did, why (`docs/srs-1.1-changes.md`).
+21. **Limits, then the demo.** Root-level Python and npm manifests only, deep npm flaws become
+    tickets, one process per database. Then the demo.
 
+The deck itself is `docs/demo/SupplyGuard-slides.pptx`, with speaker notes on every slide.
 Backup: the dashboard screenshot `docs/images/dashboard.png` and the backup video.

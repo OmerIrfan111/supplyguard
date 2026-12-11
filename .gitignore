@@ -10,3 +10,6 @@ config.yaml
 .vscode/
 data/
 reports/
+
+# Office lock files
+~$*
