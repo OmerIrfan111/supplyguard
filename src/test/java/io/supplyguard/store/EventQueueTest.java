@@ -22,8 +22,9 @@ import org.junit.jupiter.api.io.TempDir;
  * Partitions. enqueue: new key, repeated key; claim: empty queue, one event, two events of one
  * repository, events of two repositories, expired lease, event in back-off; ending: complete, fail
  * below the limit, fail at the limit, wrong owner; restart: clean, with an unfinished event; key:
- * push, pull request, advisory, missing attributes. Boundary values: lease 5 minutes (4:59 and
- * 5:01), 5th failed attempt, back-off 2 seconds.
+ * push, pull request, advisory, missing attributes; size: a few rows, a large table with nothing
+ * claimable (BUG-4). Boundary values: lease 5 minutes (4:59 and 5:01), 5th failed attempt, back-off
+ * 2 seconds.
  */
 @Tag("blackbox")
 class EventQueueTest {
@@ -185,6 +186,71 @@ class EventQueueTest {
         assertThrows(IllegalStateException.class, () -> queue.renew(lease));
         assertThrows(IllegalStateException.class, () -> queue.fail(lease, "late"));
         assertEquals(1, queue.count(EventQueue.Status.DONE));
+    }
+
+    /**
+     * BUG-4 (found by the soak test, T8.10). Every repository's oldest open event is leased, many
+     * finished events lie before them and a backlog waits behind them. Nothing can be claimed, and
+     * the claim must say so quickly, because it runs while holding the one database lock that every
+     * worker, the dispatcher and the dashboard need. Before the fix each waiting event re-scanned
+     * the finished rows, so this claim took seconds and the whole service slowed as the table grew.
+     */
+    @Test
+    void bug4_claimWithNothingClaimableIsFastOnALargeTable() {
+        String[] repos = {"me/a", "me/b", "me/c"};
+        long future = T0.plus(Duration.ofDays(1)).toEpochMilli();
+        db.inTransaction(
+                c -> {
+                    try (java.sql.PreparedStatement ps =
+                            c.prepareStatement(
+                                    "INSERT INTO events(dedup_key,type,repo,payload,status,attempts,"
+                                            + "lease_owner,lease_until,next_try_at)"
+                                            + " VALUES(?,'PUSH',?,'{}',?,?,?,?,0)")) {
+                        int key = 0;
+                        for (int i = 0; i < 9000; i++) {
+                            row(ps, "k" + key++, repos[i % 3], "done", 1, null, null);
+                        }
+                        for (String repo : repos) {
+                            row(ps, "k" + key++, repo, "leased", 1, "worker-x", future);
+                        }
+                        for (int i = 0; i < 1800; i++) {
+                            row(ps, "k" + key++, repos[i % 3], "queued", 0, null, null);
+                        }
+                        ps.executeBatch();
+                    }
+                    return null;
+                });
+
+        long start = System.nanoTime();
+        Optional<EventQueue.Lease> lease = queue.claim("worker-y");
+        long millis = (System.nanoTime() - start) / 1_000_000;
+
+        assertTrue(lease.isEmpty());
+        assertEquals(1800, queue.count(EventQueue.Status.QUEUED));
+        assertEquals(3, queue.count(EventQueue.Status.LEASED));
+        assertTrue(millis < 1000, "claim took " + millis + " ms");
+    }
+
+    private static void row(
+            java.sql.PreparedStatement ps,
+            String key,
+            String repo,
+            String status,
+            int attempts,
+            String owner,
+            Long until)
+            throws java.sql.SQLException {
+        ps.setString(1, key);
+        ps.setString(2, repo);
+        ps.setString(3, status);
+        ps.setInt(4, attempts);
+        ps.setString(5, owner);
+        if (until == null) {
+            ps.setNull(6, java.sql.Types.INTEGER);
+        } else {
+            ps.setLong(6, until);
+        }
+        ps.addBatch();
     }
 
     @Test
