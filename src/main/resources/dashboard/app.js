@@ -1,5 +1,5 @@
 // SupplyGuard operator view. Read only. Every value from the server is inserted with
-// textContent, never as HTML: repository names and advisory facts are untrusted.
+// textContent, never as HTML: repository names, advisory facts and policy text are untrusted.
 "use strict";
 
 (() => {
@@ -23,6 +23,7 @@
     UNKNOWN: "Unknown",
     NOT_REACHABLE: "Not reachable",
   };
+  const KEYWORDS = new Set(["IF", "THEN", "AND", "OR", "NOT", "CONTINUE"]);
 
   const state = {
     paused: false,
@@ -30,10 +31,13 @@
     showRepeats: false,
     lastOk: null,
     seen: new Set(),
-    firstAudit: true,
+    first: true,
     timer: null,
     inFlight: null,
     repos: [],
+    policyHash: null,
+    policyLines: [],
+    hits: new Map(),
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -68,20 +72,26 @@
     return res.json();
   }
 
-  // ---- rendering -------------------------------------------------------
+  // ---- counts ------------------------------------------------------------
 
   function setCount(key, value) {
-    const node = document.querySelector('.flow .n[data-k="' + key + '"]');
-    if (!node) return;
     const text = fmt(value);
-    if (node.textContent !== text) {
-      node.textContent = text;
-      if (!state.firstAudit) {
-        node.classList.add("tick");
-        requestAnimationFrame(() => requestAnimationFrame(() => node.classList.remove("tick")));
+    for (const node of document.querySelectorAll('.n[data-k="' + key + '"]')) {
+      if (node.textContent !== text) {
+        node.textContent = text;
+        if (!state.first) {
+          node.classList.remove("tick");
+          void node.offsetWidth; // restart the animation
+          node.classList.add("tick");
+        }
       }
     }
-    node.classList.toggle("nonzero", Number(value) > 0);
+  }
+
+  function setText(key, value) {
+    for (const node of document.querySelectorAll('[data-k="' + key + '"]:not(.n)')) {
+      node.textContent = fmt(value);
+    }
   }
 
   function renderSummary(s) {
@@ -91,27 +101,47 @@
     setCount("done", q.done);
     setCount("dead", q.dead);
     setCount("decisions", s.decisions);
-    let ran = 0, repeat = 0, failed = 0;
-    const actions = s.actions || {};
-    for (const a of Object.keys(actions)) {
-      ran += actions[a].SUCCEEDED || 0;
-      repeat += actions[a].DUPLICATE || 0;
-      failed += (actions[a].FAILED || 0);
-    }
-    setCount("ran", ran);
-    setCount("repeat", repeat);
-    setCount("failed", failed);
     $(".live-stage").classList.toggle("active", Number(q.leased) > 0);
 
-    const policy = $("#policy");
-    policy.replaceChildren();
+    let repeat = 0, failed = 0, blocked = 0;
+    const actions = s.actions || {};
+    for (const a of Object.keys(ACTION_NAME)) {
+      const row = actions[a] || {};
+      setCount(a, row.SUCCEEDED || 0);
+      repeat += row.DUPLICATE || 0;
+      failed += row.FAILED || 0;
+      blocked += row.BLOCKED || 0;
+    }
+    setCount("repeat", repeat);
+    setCount("failed", failed);
+    setCount("blocked", blocked);
+    document.querySelector('.foot-facts .n[data-k="failed"]').parentElement.classList.toggle("warn", failed > 0);
+    document.querySelector('.foot-facts .n[data-k="blocked"]').parentElement.classList.toggle("warn", blocked > 0);
+
+    const o = s.outbox || {};
+    setCount("sent", o.sent);
+    setCount("pending", o.pending);
+    setCount("retrying", o.retrying);
+    const badge = $("#nav-pending");
+    badge.hidden = !(Number(o.pending) > 0);
+    badge.textContent = fmt(o.pending);
+    badge.title = fmt(o.pending) + " alerts waiting for delivery";
+
+    const r = s.reports || {};
+    setCount("reports", r.count);
+    $("#report-note").textContent =
+      "Alerts go to GitHub issues and Slack through an outbox, so an outage only delays them. " +
+      (r.latest ? "Latest daily report: " + r.latest + "." : "No daily report made yet.");
+
+    const line = $("#policy-line");
+    line.replaceChildren();
     if (s.policy) {
-      policy.append("Policy ");
+      line.append("Policy ");
       const hash = el("span", "mono", s.policy.hash.slice(0, 12));
       hash.title = s.policy.hash;
-      policy.append(hash, ", " + s.policy.rules + " rules, active since " + clock(s.policy.activatedAt));
+      line.append(hash, " · " + s.policy.rules + " rules · active since " + clock(s.policy.activatedAt));
     } else {
-      policy.textContent = "No policy loaded yet";
+      line.textContent = "No policy loaded yet";
     }
 
     const tbody = $("#matrix tbody");
@@ -122,27 +152,30 @@
       const th = el("th", null, ACTION_NAME[a]);
       th.scope = "row";
       tr.append(th);
-      for (const o of ["SUCCEEDED", "DUPLICATE", "FAILED", "BLOCKED"]) {
-        const v = row[o] || 0;
+      for (const outcome of ["SUCCEEDED", "DUPLICATE", "FAILED", "BLOCKED"]) {
+        const v = row[outcome] || 0;
         let cls = "num";
         if (v === 0) cls += " zero";
-        else if (o === "FAILED" || o === "BLOCKED") cls += " bad";
+        else if (outcome === "FAILED" || outcome === "BLOCKED") cls += " bad";
         tr.append(el("td", cls, fmt(v)));
       }
       tbody.append(tr);
     }
   }
 
+  // ---- findings ----------------------------------------------------------
+
   function renderFindings(findings) {
     const box = $("#repos");
     box.replaceChildren();
     const repos = [...new Set(findings.map((f) => f.repo))].sort();
+    setText("findings", findings.length);
+    setText("repos", repos.length);
     updateRepoFilter(repos);
     if (findings.length === 0) {
       const empty = el("div", "empty");
       empty.append(el("strong", null, "No findings yet"));
-      empty.append("Findings appear here as soon as events are processed. To start a demonstration run:");
-      empty.append(el("br"));
+      empty.append("Findings appear as soon as events are processed. To start a demonstration run: ");
       empty.append(el("code", null, "java -jar target/supplyguard.jar simulate --rate 10 --dashboard 8080"));
       box.append(empty);
       return;
@@ -154,18 +187,17 @@
           (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0) ||
           (b.cvss || 0) - (a.cvss || 0) ||
           a.package.localeCompare(b.package));
-      const section = el("article", "repo");
-      section.setAttribute("aria-label", repo);
+      const card = el("article", "repo");
+      card.setAttribute("aria-label", repo);
       const head = el("div", "repo-head");
       head.append(el("h3", "repo-name", repo));
       const counts = {};
       for (const f of items) counts[f.severity] = (counts[f.severity] || 0) + 1;
-      const summary = Object.keys(SEVERITY_RANK)
+      head.append(el("span", "repo-counts", Object.keys(SEVERITY_RANK)
         .filter((k) => counts[k])
         .map((k) => counts[k] + " " + k.toLowerCase())
-        .join(" · ");
-      head.append(el("span", "repo-counts", summary));
-      section.append(head);
+        .join(" · ")));
+      card.append(head);
 
       for (const f of items) {
         const row = el("div", "finding");
@@ -174,23 +206,24 @@
         pkg.append(el("span", "ver", "@" + f.version));
         if (!f.direct) pkg.title = "Transitive dependency";
         row.append(pkg);
-        const adv = el("span", "adv", f.advisory);
-        if (f.cvss !== null && f.cvss !== undefined) adv.title = "CVSS " + f.cvss;
-        row.append(adv);
+        const meta = el("div", "meta");
+        const adv = el("span", "adv", f.advisory + (f.cvss !== null && f.cvss !== undefined ? " · CVSS " + f.cvss : ""));
+        meta.append(adv);
         const reach = el("span", "reach-cell");
         reach.append(el("span", "reach reach-" + f.reachability), REACH_NAME[f.reachability] || f.reachability);
-        row.append(reach);
-        const done = el("span", "done");
+        meta.append(reach);
+        const chips = el("span", "chips");
         const kinds = (f.done || []).filter((d) => d !== "WRITE_LOG");
         if (kinds.length === 0) {
-          done.append(el("span", "chip", (f.done || []).includes("WRITE_LOG") ? "Logged only" : "Pending"));
+          chips.append(el("span", "chip", (f.done || []).includes("WRITE_LOG") ? "Logged only" : "Pending"));
         } else {
-          for (const d of kinds) done.append(el("span", "chip chip-strong", ACTION_NAME[d] || d));
+          for (const d of kinds) chips.append(el("span", "chip chip-strong", ACTION_NAME[d] || d));
         }
-        row.append(done);
-        section.append(row);
+        meta.append(chips);
+        row.append(meta);
+        card.append(row);
       }
-      box.append(section);
+      box.append(card);
     }
   }
 
@@ -210,17 +243,69 @@
         for (const other of group.querySelectorAll(".seg")) {
           other.setAttribute("aria-pressed", String(other.dataset.repo === r));
         }
-        state.firstAudit = true;
+        state.seen.clear();
         refreshNow();
       });
       group.append(b);
     }
   }
 
+  // ---- policy ------------------------------------------------------------
+
+  function codeSpans(text) {
+    const frag = document.createDocumentFragment();
+    for (const part of text.split(/(\s+)/)) {
+      if (KEYWORDS.has(part)) frag.append(el("strong", "kw", part));
+      else frag.append(part);
+    }
+    return frag;
+  }
+
+  function renderPolicy(data) {
+    const p = data.policy;
+    const list = $("#policy");
+    if (!p) {
+      if (state.policyHash !== "none") {
+        list.replaceChildren(el("li", "empty-policy", "No policy is active yet."));
+        state.policyHash = "none";
+      }
+      return;
+    }
+    state.policyLines = p.lines || [];
+    state.policyHash = p.hash;
+    $("#policy-meta").textContent =
+      "Rules run top to bottom; the first match wins. Marked lines fired in the audit rows shown below.";
+    paintPolicy();
+  }
+
+  function paintPolicy() {
+    const list = $("#policy");
+    if (!state.policyLines.length) return;
+    list.replaceChildren();
+    for (const line of state.policyLines) {
+      const li = el("li", line.comment ? "comment" : null);
+      li.append(el("span", "ln", line.n));
+      const code = el("span", "code");
+      code.append(line.comment ? line.text : codeSpans(line.text));
+      li.append(code);
+      const n = state.hits.get(line.n) || 0;
+      if (n > 0 && !line.comment) {
+        li.classList.add("fired");
+        li.append(el("span", "hits", "×" + fmt(n)));
+      } else {
+        li.append(el("span"));
+      }
+      list.append(li);
+    }
+  }
+
+  // ---- audit -------------------------------------------------------------
+
   function renderAudit(data) {
     const tbody = $("#audit tbody");
     tbody.replaceChildren();
     const rows = data.rows || [];
+    state.hits = new Map();
     if (rows.length === 0) {
       const tr = el("tr", "empty-row");
       const td = el("td", null, state.repo ? "No actions for this repository yet." : "No actions recorded yet.");
@@ -230,7 +315,7 @@
     }
     for (const r of rows) {
       const tr = el("tr");
-      if (!state.firstAudit && !state.seen.has(r.id)) {
+      if (!state.first && state.seen.size > 0 && !state.seen.has(r.id)) {
         tr.classList.add("fresh");
         requestAnimationFrame(() => requestAnimationFrame(() => tr.classList.remove("fresh")));
       }
@@ -238,8 +323,10 @@
       tr.append(el("td", "when", clock(r.time)));
       tr.append(el("td", "mono", r.repo));
       const f = splitFinding(r.findingId);
-      const fc = el("td", "finding-cell");
-      fc.append(el("span", "pkg", f.pkg), el("span", "adv", f.advisory));
+      const fc = el("td");
+      const fcin = el("div", "finding-cell");
+      fcin.append(el("span", "pkg", f.pkg), el("span", "adv", f.advisory));
+      fc.append(fcin);
       tr.append(fc);
       const action = el("td", null, ACTION_NAME[r.action] || r.action);
       const link = /https:\/\/\S+/.exec(r.detail || "");
@@ -253,6 +340,7 @@
       out.append(el("span", "out out-" + r.outcome, OUTCOME_NAME[r.outcome] || r.outcome));
       tr.append(out);
       const lines = r.ruleLines || [];
+      for (const n of lines) state.hits.set(n, (state.hits.get(n) || 0) + 1);
       tr.append(el("td", "mono", lines.length ? "line " + lines.join(", ") : "none"));
       const hash = el("td", "mono", String(r.policyHash).slice(0, 8));
       hash.title = r.policyHash;
@@ -264,14 +352,13 @@
     $("#audit-note").textContent =
       "Newest first. Each row is one action and the rule that chose it." +
       (hidden > 0 ? " " + fmt(hidden) + " repeats hidden." : "");
-    state.firstAudit = false;
+    paintPolicy();
   }
 
-  // ---- status and polling ---------------------------------------------
+  // ---- status and polling -----------------------------------------------
 
   function setStatus(kind, text) {
-    const s = $("#status");
-    s.dataset.state = kind;
+    $("#status").dataset.state = kind;
     $("#status-text").textContent = text;
     document.body.classList.toggle("stale", kind === "stale");
   }
@@ -289,22 +376,24 @@
     state.inFlight = ctrl;
     const timeout = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      const [summary, findings, audit] = await Promise.all([
+      const [summary, findings, audit, policy] = await Promise.all([
         getJson("/api/summary", ctrl.signal),
         getJson("/api/findings", ctrl.signal),
         getJson(auditPath(), ctrl.signal),
+        getJson("/api/policy", ctrl.signal),
       ]);
       renderSummary(summary);
       renderFindings(findings);
+      renderPolicy(policy);
       renderAudit(audit);
+      state.first = false;
       state.lastOk = new Date();
-      setStatus("live", "Live, updated " + clock(state.lastOk.toISOString()));
+      setStatus("live", "Live · " + clock(state.lastOk.toISOString()));
     } catch (err) {
       if (ctrl.signal.aborted && state.inFlight !== ctrl) return; // replaced by a newer request
-      const since = state.lastOk
-        ? "Disconnected. Showing data from " + clock(state.lastOk.toISOString()) + ", retrying"
-        : "Cannot reach SupplyGuard, retrying";
-      setStatus("stale", since);
+      setStatus("stale", state.lastOk
+        ? "Disconnected, data from " + clock(state.lastOk.toISOString())
+        : "Cannot reach SupplyGuard, retrying");
     } finally {
       clearTimeout(timeout);
       if (state.inFlight === ctrl) state.inFlight = null;
@@ -341,7 +430,7 @@
     });
     $("#show-repeats").addEventListener("change", (e) => {
       state.showRepeats = e.target.checked;
-      state.firstAudit = true;
+      state.seen.clear();
       refreshNow();
     });
     document.addEventListener("visibilitychange", () => {
