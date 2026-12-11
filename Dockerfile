@@ -1,9 +1,9 @@
-FROM eclipse-temurin:21-jdk AS build
+FROM eclipse-temurin:24-jdk AS build
 WORKDIR /app
 COPY . .
 RUN ./mvnw -B -q -DskipTests -Dspotless.check.skip -Dspotbugs.skip -Dmaven.javadoc.skip=true package
 
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:24-jre
 RUN apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*
 RUN useradd --system --create-home supplyguard
 WORKDIR /app
