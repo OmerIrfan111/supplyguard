@@ -12,6 +12,7 @@ import io.supplyguard.agent.EventProcessor;
 import io.supplyguard.agent.RepositoryAnalyzer;
 import io.supplyguard.analyzer.AdvisoryCache;
 import io.supplyguard.analyzer.AdvisorySource;
+import io.supplyguard.codescan.CodeScanner;
 import io.supplyguard.core.Advisory;
 import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.Channel;
@@ -32,6 +33,7 @@ import io.supplyguard.policy.PolicyHolder;
 import io.supplyguard.report.ReportScheduler;
 import io.supplyguard.store.ActionLedger;
 import io.supplyguard.store.AuditStore;
+import io.supplyguard.store.CodeScans;
 import io.supplyguard.store.Database;
 import io.supplyguard.store.EventQueue;
 import io.supplyguard.store.Outbox;
@@ -79,6 +81,7 @@ public final class Service implements AutoCloseable {
      * @param tests runs a repository's tests
      * @param deliverers send messages to each channel
      * @param reportsDir where daily reports are saved
+     * @param code checks each repository's own code, if set up (FR-22)
      */
     public record Parts(
             GitHubClient github,
@@ -87,7 +90,8 @@ public final class Service implements AutoCloseable {
             Checkout checkout,
             TestRunner tests,
             Map<Channel, Notifier> deliverers,
-            Path reportsDir) {
+            Path reportsDir,
+            Optional<CodeScanner> code) {
         /**
          * Validates and copies.
          *
@@ -98,6 +102,7 @@ public final class Service implements AutoCloseable {
          * @param tests runs a repository's tests
          * @param deliverers send messages to each channel
          * @param reportsDir where daily reports are saved
+         * @param code checks each repository's own code, if set up
          * @throws NullPointerException if an argument is null
          * @requires true
          * @ensures deliverers cannot be modified
@@ -110,6 +115,40 @@ public final class Service implements AutoCloseable {
             Objects.requireNonNull(tests, "tests");
             deliverers = Map.copyOf(deliverers);
             Objects.requireNonNull(reportsDir, "reportsDir");
+            Objects.requireNonNull(code, "code");
+        }
+
+        /**
+         * The outside services without a code scanner.
+         *
+         * @param github GitHub access
+         * @param advisories the advisory source
+         * @param model the language model, if any
+         * @param checkout clones repositories for tests
+         * @param tests runs a repository's tests
+         * @param deliverers send messages to each channel
+         * @param reportsDir where daily reports are saved
+         * @throws NullPointerException if an argument is null
+         * @requires true
+         * @ensures code() is empty
+         */
+        public Parts(
+                GitHubClient github,
+                AdvisorySource advisories,
+                Optional<LlmClient> model,
+                Checkout checkout,
+                TestRunner tests,
+                Map<Channel, Notifier> deliverers,
+                Path reportsDir) {
+            this(
+                    github,
+                    advisories,
+                    model,
+                    checkout,
+                    tests,
+                    deliverers,
+                    reportsDir,
+                    Optional.empty());
         }
     }
 
@@ -124,6 +163,8 @@ public final class Service implements AutoCloseable {
     private final ReportScheduler reports;
     private final FeedPollerAgent poller;
     private final WatchedRepos watched;
+    private final CodeScans codeScans;
+    private final Optional<CodeScanFlow> code;
 
     private Service(
             AppConfig config, Database db, Parts parts, Clock clock, PolicyHolder policies) {
@@ -134,6 +175,8 @@ public final class Service implements AutoCloseable {
         this.queue = new EventQueue(db);
         this.watched = new WatchedRepos(db);
         watched.syncConfig(config.repos());
+        this.codeScans = new CodeScans(db);
+        this.code = parts.code().map(s -> new CodeScanFlow(parts.checkout(), s, codeScans));
         Outbox outbox = new Outbox(db);
         Notifier notifier = new OutboxNotifier(outbox);
         FixPrFlow flow =
@@ -287,9 +330,11 @@ public final class Service implements AutoCloseable {
     }
 
     private boolean check(WatchedRepos.Watched r) {
+        String branch;
         Optional<String> head;
         try {
-            head = github.branchHead(r.name(), github.defaultBranch(r.name()));
+            branch = github.defaultBranch(r.name());
+            head = github.branchHead(r.name(), branch);
         } catch (RuntimeException e) {
             LOG.warn("Cannot read {}: {}", r.name(), e.getMessage());
             watched.recordCheck(r.name(), Optional.empty(), Optional.of(readError(r.name(), e)));
@@ -301,6 +346,11 @@ public final class Service implements AutoCloseable {
             return false;
         }
         watched.recordCheck(r.name(), head, Optional.empty());
+        boolean codeChecked =
+                codeScans.get(r.name()).map(s -> s.head().equals(head.get())).orElse(false);
+        if (!codeChecked) {
+            code.ifPresent(f -> f.request(r.name(), branch, head.get()));
+        }
         if (head.equals(r.lastHead())) {
             return false;
         }
@@ -431,16 +481,18 @@ public final class Service implements AutoCloseable {
      *     repository is not watched or cannot be read
      * @throws ServiceException if GitHub's rate limit was reached
      * @requires repo is not null
-     * @ensures on success one new event for repo is queued
+     * @ensures on success one new event for repo is queued, and a code check unless one is running
      */
     public boolean scanNow(String repo) {
         Checks.repository(repo);
         if (!watched.contains(repo)) {
             throw new IllegalArgumentException(repo + " is not watched");
         }
+        String branch;
         Optional<String> head;
         try {
-            head = github.branchHead(repo, github.defaultBranch(repo));
+            branch = github.defaultBranch(repo);
+            head = github.branchHead(repo, branch);
         } catch (RateLimitedException e) {
             throw new ServiceException(readError(repo, e), e);
         } catch (ServiceException e) {
@@ -450,6 +502,7 @@ public final class Service implements AutoCloseable {
             throw new IllegalArgumentException("The default branch of " + repo + " has no commits");
         }
         watched.recordCheck(repo, head, Optional.empty());
+        code.ifPresent(f -> f.request(repo, branch, head.get()));
         // A push of the same commit would be dropped as a repeat, so a manual scan is queued the
         // way advisory news is: analyse the default branch again.
         Instant now = clock.instant();
@@ -538,6 +591,11 @@ public final class Service implements AutoCloseable {
         return engine.awaitIdle(timeout);
     }
 
+    /** Waits until queued code checks are done; for tests. */
+    boolean awaitCodeChecks(Duration timeout) throws InterruptedException {
+        return code.isEmpty() || code.get().awaitIdle(timeout);
+    }
+
     /**
      * Stops the workers; unfinished events stay queued for the next run.
      *
@@ -546,6 +604,7 @@ public final class Service implements AutoCloseable {
      */
     @Override
     public void close() {
+        code.ifPresent(CodeScanFlow::close);
         try {
             if (!engine.shutdown(Duration.ofSeconds(10))) {
                 LOG.warn("Workers did not stop in time");

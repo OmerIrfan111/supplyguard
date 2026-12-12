@@ -5,6 +5,7 @@ import io.supplyguard.actions.GitCheckout;
 import io.supplyguard.actions.SystemProcesses;
 import io.supplyguard.analyzer.GitHubAdvisorySource;
 import io.supplyguard.app.Service;
+import io.supplyguard.codescan.SemgrepScanner;
 import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.AuditRecord;
 import io.supplyguard.core.Channel;
@@ -339,7 +340,12 @@ final class OpsCommands {
                             new DockerTestRunner(
                                     processes, Duration.ofMinutes(10), Duration.ofMinutes(10)),
                             deliverers,
-                            Path.of("reports"));
+                            Path.of("reports"),
+                            Optional.of(
+                                    new SemgrepScanner(
+                                            processes,
+                                            Files.createTempDirectory("supplyguard-code"),
+                                            Duration.ofMinutes(10))));
             Optional<String> hookSecret = secrets.get(Secrets.WEBHOOK_SECRET);
             try (Database database = Database.open(db, clock);
                     Service service = Service.start(settings, database, policyText, parts, clock)) {
