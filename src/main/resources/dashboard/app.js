@@ -617,7 +617,7 @@
         row.append(meta);
         card.append(row);
       }
-      if (items.length > 0 && codeItems.length > 0) card.append(el("h4", "repo-sub", "In the code"));
+      if (codeItems.length > 0) card.append(el("h4", "repo-sub", "In the code"));
       for (const f of codeItems) card.append(codeRow(f));
       box.append(card);
     }
@@ -821,7 +821,7 @@
     overview: { title: "", lede: "" },
     findings: {
       title: "Problems",
-      lede: "Libraries in your projects with known security holes, how serious each is, and what was done about it.",
+      lede: "Security problems in your projects: libraries with known holes and risky places in your own code, how serious each is, and what was done.",
     },
     policy: {
       title: "Rules",

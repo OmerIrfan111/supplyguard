@@ -506,6 +506,7 @@ a.code-where { color: var(--ink); text-underline-offset: 2px; }
   font: 800 11.5px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2);
 }
 .repo-sub + .finding { border-top: 0; }
+.repo-head + .repo-sub { border-top: 0; }
 .finding-code .pkg { font-family: var(--mono); font-size: 13px; }
 .finding .sev { grid-area: sev; align-self: start; }
 .finding .pkg { grid-area: pkg; font-weight: 700; overflow-wrap: anywhere; }
