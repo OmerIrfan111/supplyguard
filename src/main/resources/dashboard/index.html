@@ -14,7 +14,7 @@
 
   <div class="frame" id="top">
     <header class="nav">
-      <a class="logo" href="#/" aria-label="SupplyGuard overview">
+      <a class="logo" href="#/" aria-label="SupplyGuard projects">
         <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
           <rect class="g-face" x="9" y="20" width="46" height="40" rx="19"/>
           <path class="g-cap" d="M12 25c1-13 10-20 20-20s19 7 20 20Z"/>
@@ -28,7 +28,7 @@
       </a>
       <nav aria-label="Pages">
         <ul class="nav-links">
-          <li><a href="#/" data-route="overview">Overview</a></li>
+          <li><a href="#/" data-route="overview">Projects</a></li>
           <li><a href="#/findings" data-route="findings">Problems</a></li>
           <li><a href="#/policy" data-route="policy">Rules</a></li>
           <li><a href="#/actions" data-route="actions">Actions &amp; alerts <span class="tag-new" id="nav-pending" hidden>0</span></a></li>
@@ -53,25 +53,25 @@
 
     <div class="hero" data-page="overview">
       <div class="hero-left">
-        <p class="lede">SupplyGuard watches the code libraries your projects use. When one has a known security hole, it follows your rules: it proposes a tested fix, opens an issue, sends an alert, or just notes it. It never changes your main code on its own.</p>
-        <a class="btn btn-yellow btn-big" href="#/help">
-          <span>New here? Start with Help</span>
-          <svg viewBox="0 0 24 24" class="btn-arrow" aria-hidden="true"><circle cx="12" cy="12" r="11"/><path d="m10 7 5 5-5 5"/></svg>
-        </a>
-        <section class="stack" aria-labelledby="queue-title">
-          <h2 class="stack-title" id="queue-title">Incoming work</h2>
-          <dl class="stack-list">
-            <div><dt>Waiting</dt><dd class="n" data-k="queued">0</dd></div>
-            <div class="live-stage"><dt>Being checked</dt><dd class="n" data-k="leased">0</dd></div>
-            <div><dt>Checked</dt><dd class="n" data-k="done">0</dd></div>
-            <div><dt>Gave up</dt><dd class="n is-bad" data-k="dead">0</dd></div>
-          </dl>
-          <p class="stack-note">Each change pushed to a project is checked once. "Gave up" means it failed 5 times.</p>
-        </section>
-      </div>
-
-      <div class="hero-mid" aria-hidden="true">
-        <svg class="squiggle" viewBox="0 0 120 90"><path d="M8 40c10-30 46-34 40-6-4 18-30 14-22-4 9-20 52-22 72 22m0 0-3-12m3 12-12-3"/></svg>
+        <p class="lede">Connect a GitHub project. SupplyGuard checks the libraries it uses for known security holes and proposes tested fixes for you to review. It never changes your main code on its own.</p>
+        <form class="connect" id="connect" novalidate>
+          <label class="connect-label" for="connect-repo">Connect a project</label>
+          <div class="connect-row">
+            <input id="connect-repo" name="repo" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="owner/name or a github.com link" aria-describedby="connect-help connect-msg">
+            <button class="btn btn-yellow" type="submit" id="connect-btn">Connect</button>
+          </div>
+          <p class="connect-help" id="connect-help">Python (requirements.txt) and npm (package.json) projects. Your GitHub token must be allowed to read it.</p>
+          <details class="connect-more">
+            <summary>Test settings (optional)</summary>
+            <p>Before a fix becomes a pull request, your tests run in Docker. Leave these empty for the usual ones: <code>pytest -q</code> for Python, <code>npm test</code> for npm.</p>
+            <div class="connect-grid">
+              <label>Docker image<input name="image" autocomplete="off" spellcheck="false" placeholder="python:3.12-slim"></label>
+              <label>Install<input name="install" autocomplete="off" spellcheck="false" placeholder="pip install -r requirements.txt pytest"></label>
+              <label>Run tests<input name="run" autocomplete="off" spellcheck="false" placeholder="pytest -q"></label>
+            </div>
+          </details>
+          <p class="connect-msg" id="connect-msg" role="status" aria-live="polite"></p>
+        </form>
       </div>
 
       <section class="decisions" aria-labelledby="decisions-title">
@@ -94,16 +94,6 @@
           <ellipse class="m-cheek" cx="56" cy="162" rx="11" ry="6.5"/><ellipse class="m-cheek" cx="148" cy="162" rx="11" ry="6.5"/>
           <path class="m-mouth" d="M90 172c9 6 20 5 27-4"/>
         </svg>
-        <section class="stack stack-right" aria-labelledby="done-title">
-          <h2 class="stack-title" id="done-title">What it did</h2>
-          <dl class="stack-list">
-            <div><dt>Fixes proposed</dt><dd class="n" data-k="OPEN_FIX_PR">0</dd></div>
-            <div><dt>Issues opened</dt><dd class="n" data-k="OPEN_TICKET">0</dd></div>
-            <div><dt>Alerts sent</dt><dd class="n" data-k="SEND_ALERT">0</dd></div>
-            <div><dt>Noted only</dt><dd class="n" data-k="WRITE_LOG">0</dd></div>
-          </dl>
-          <p class="stack-note">A proposed fix is a pull request for a person to review and merge.</p>
-        </section>
       </div>
     </div>
 
@@ -118,6 +108,16 @@
   </div>
 
   <main id="main" class="panels" tabindex="-1">
+    <section class="panel panel-projects" data-page="overview" aria-labelledby="projects-title">
+      <header class="panel-head projects-head">
+        <h2 id="projects-title">Your projects</h2>
+        <p class="hint" id="projects-hint">Each project is checked for new commits every 2 minutes. Its problems are the ones its latest scan found.</p>
+      </header>
+      <div id="projects" class="project-list" aria-live="polite">
+        <div class="skeleton" aria-hidden="true"></div>
+      </div>
+    </section>
+
     <nav class="jump" data-page="overview" aria-label="Open a page">
       <a class="jump-card jump-teal" href="#/findings">
         <span class="jump-name">Problems</span>
@@ -192,6 +192,35 @@
           <li><strong>Blocked:</strong> something suggested an action your rules do not allow, so it was stopped.</li>
         </ul>
       </details>
+    </section>
+
+    <section class="panel panel-queue" data-page="actions" aria-labelledby="work-title">
+      <header class="panel-head">
+        <h2 id="work-title">Work in progress</h2>
+        <p class="hint">Every new commit or advisory becomes one piece of work. These numbers say where the work is.</p>
+      </header>
+      <div class="queue-stacks">
+      <section class="stack" aria-labelledby="queue-title">
+        <h3 class="stack-title" id="queue-title">Incoming work</h3>
+        <dl class="stack-list">
+          <div><dt>Waiting</dt><dd class="n" data-k="queued">0</dd></div>
+          <div class="live-stage"><dt>Being checked</dt><dd class="n" data-k="leased">0</dd></div>
+          <div><dt>Checked</dt><dd class="n" data-k="done">0</dd></div>
+          <div><dt>Gave up</dt><dd class="n is-bad" data-k="dead">0</dd></div>
+        </dl>
+        <p class="stack-note">Each change pushed to a project is checked once. "Gave up" means it failed 5 times.</p>
+      </section>
+      <section class="stack stack-right" aria-labelledby="done-title">
+        <h3 class="stack-title" id="done-title">What it did</h3>
+        <dl class="stack-list">
+          <div><dt>Fixes proposed</dt><dd class="n" data-k="OPEN_FIX_PR">0</dd></div>
+          <div><dt>Issues opened</dt><dd class="n" data-k="OPEN_TICKET">0</dd></div>
+          <div><dt>Alerts sent</dt><dd class="n" data-k="SEND_ALERT">0</dd></div>
+          <div><dt>Noted only</dt><dd class="n" data-k="WRITE_LOG">0</dd></div>
+        </dl>
+        <p class="stack-note">A proposed fix is a pull request for a person to review and merge.</p>
+      </section>
+      </div>
     </section>
 
     <section class="panel panel-alerts" data-page="actions" aria-labelledby="alerts-title">
@@ -273,7 +302,8 @@
         <div class="help-card help-teal">
           <h3>What SupplyGuard does</h3>
           <ol class="steps">
-            <li>Someone pushes a change to a project.</li>
+            <li>You connect a project on the overview page.</li>
+            <li>Someone pushes a change to it, or a new security hole is published.</li>
             <li>SupplyGuard lists the code libraries the project uses.</li>
             <li>It looks each one up in a public list of known security holes.</li>
             <li>It checks whether your code really uses the faulty part.</li>
@@ -303,7 +333,8 @@
         <div class="help-card help-paper">
           <h3>Words you will see</h3>
           <dl class="terms">
-            <div><dt>Project</dt><dd>A code repository on GitHub that SupplyGuard watches.</dd></div>
+            <div><dt>Project</dt><dd>A code repository on GitHub that SupplyGuard watches. Connect one on the overview page; projects listed in config.yaml are watched too.</dd></div>
+            <div><dt>Safe</dt><dd>The latest scan found no known security problem. It does not mean no problem can exist.</dd></div>
             <div><dt>Library</dt><dd>Code written by others that your project uses, such as lodash.</dd></div>
             <div><dt>Security problem</dt><dd>A known hole in a library version, published with an ID like <span class="nowrap">CVE-2021-23337</span>.</dd></div>
             <div><dt>Rules</dt><dd>Short lines you write that say what to do for each kind of problem.</dd></div>

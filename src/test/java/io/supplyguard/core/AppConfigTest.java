@@ -57,7 +57,6 @@ class AppConfigTest {
                 "- a\n- b\n",
                 "repos: [unclosed",
                 MINIMAL + "colour: blue\n",
-                "repos: []\n",
                 "repos:\n  - name: no-slash\n",
                 "repos:\n  - name: me/demo; rm -rf\n",
                 MINIMAL + "poll_interval_minutes: 0\n",
@@ -73,6 +72,23 @@ class AppConfigTest {
             })
     void srs24_invalidDocumentsAreRejected(String yaml) {
         assertThrows(ConfigException.class, () -> AppConfig.parse(yaml));
+    }
+
+    @Test
+    void fr21_theDefaultsNeedOnlyTheGitHubToken() {
+        AppConfig d = AppConfig.defaults();
+        assertEquals(List.of(), d.repos());
+        assertEquals("none", d.llm().provider());
+        assertEquals(List.of("github"), d.report().channels());
+        assertEquals("policies/default.policy", d.policyFile());
+        assertEquals(Set.of("SUPPLYGUARD_GITHUB_TOKEN"), d.requiredVariables());
+    }
+
+    @Test
+    void fr21_aFileWithNoRepositoriesIsAccepted() {
+        // FR-21: repositories can be connected from the dashboard instead.
+        assertEquals(List.of(), AppConfig.parse("repos: []\n").repos());
+        assertEquals(List.of(), AppConfig.parse("workers: 2\n").repos());
     }
 
     @Test
@@ -100,12 +116,11 @@ class AppConfigTest {
         assertEquals(
                 Set.of(
                         "SUPPLYGUARD_GITHUB_TOKEN",
-                        "SUPPLYGUARD_WEBHOOK_SECRET",
                         "SUPPLYGUARD_GEMINI_API_KEY",
                         "SUPPLYGUARD_SLACK_WEBHOOK_URL"),
                 AppConfig.parse(MINIMAL).requiredVariables());
         assertEquals(
-                Set.of("SUPPLYGUARD_GITHUB_TOKEN", "SUPPLYGUARD_WEBHOOK_SECRET"),
+                Set.of("SUPPLYGUARD_GITHUB_TOKEN"),
                 AppConfig.parse(MINIMAL + "llm: {provider: ollama}\nreport: {channels: [github]}\n")
                         .requiredVariables());
         assertEquals(Set.of(), AppConfig.parse("simulator: {enabled: true}\n").requiredVariables());

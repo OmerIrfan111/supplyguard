@@ -26,6 +26,7 @@ import io.supplyguard.store.AuditQueries;
 import io.supplyguard.store.AuditStore;
 import io.supplyguard.store.Database;
 import io.supplyguard.web.DashboardServer;
+import io.supplyguard.web.RepoControl;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.InetAddress;
@@ -42,13 +43,11 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
@@ -62,6 +61,18 @@ import picocli.CommandLine.Spec;
  */
 final class OpsCommands {
     private static final int USAGE_ERROR = 2;
+
+    /** How often each watched repository's default branch is checked for new commits. */
+    static final int REPO_CHECK_MINUTES = 2;
+
+    private static final String DEFAULT_POLICY = "policies/default.policy";
+    static final String TOKEN_HELP =
+            "SupplyGuard needs a GitHub token to read your projects. Create a fine-grained token at"
+                    + " https://github.com/settings/personal-access-tokens/new (repository access:"
+                    + " your projects; permissions: Contents, Pull requests and Issues read and"
+                    + " write), then set it in this terminal before starting. PowerShell:"
+                    + " $env:SUPPLYGUARD_GITHUB_TOKEN = \"<token>\"   bash:"
+                    + " export SUPPLYGUARD_GITHUB_TOKEN=<token>";
 
     private OpsCommands() {}
 
@@ -240,8 +251,12 @@ final class OpsCommands {
         private final Map<String, String> env;
         private final PrintWriter out;
 
-        @Option(names = "--config", description = "Configuration file.")
-        private Path config = Path.of("config.yaml");
+        @Option(
+                names = "--config",
+                description =
+                        "Configuration file (default config.yaml; without it, built-in defaults"
+                                + " are used).")
+        private Path config;
 
         @Option(names = "--check", description = "Only check the settings, then exit.")
         private boolean check;
@@ -264,14 +279,26 @@ final class OpsCommands {
 
         @Override
         public Integer call() throws IOException, InterruptedException {
-            AppConfig settings = AppConfig.load(config);
+            AppConfig settings;
+            if (config == null && Files.notExists(Path.of("config.yaml"))) {
+                settings = AppConfig.defaults();
+                out.println(
+                        "No config.yaml in this folder, so the built-in defaults are used: no AI"
+                                + " model, and projects are connected from the dashboard. Copy"
+                                + " config.example.yaml to config.yaml to change them.");
+            } else {
+                settings = AppConfig.load(config == null ? Path.of("config.yaml") : config);
+            }
+            if (settings.requiredVariables().contains(Secrets.GITHUB_TOKEN)
+                    && env.getOrDefault(Secrets.GITHUB_TOKEN, "").isBlank()) {
+                throw new ConfigException(TOKEN_HELP);
+            }
             Secrets secrets = Secrets.load(env, settings.requiredVariables());
             if (check) {
                 out.println("Settings are valid.");
                 return 0;
             }
-            String policyText =
-                    Files.readString(Path.of(settings.policyFile()), StandardCharsets.UTF_8);
+            String policyText = policyText(settings.policyFile());
             Path parent = db.toAbsolutePath().getParent();
             if (parent != null) {
                 Files.createDirectories(parent);
@@ -283,17 +310,22 @@ final class OpsCommands {
                             .orElseThrow(() -> new ConfigException("Set " + Secrets.GITHUB_TOKEN));
             GitHubClient github = new HttpGitHubClient(http, token, clock);
             Map<Channel, Notifier> deliverers = new EnumMap<>(Channel.class);
-            deliverers.put(
-                    Channel.GITHUB,
-                    new GitHubIssueNotifier(
-                            github, settings.alerts().repo(), settings.alerts().mention()));
+            if (!settings.alerts().repo().isBlank()) {
+                // Without an alert repository, GitHub alerts wait in the outbox until one is set.
+                deliverers.put(
+                        Channel.GITHUB,
+                        new GitHubIssueNotifier(
+                                github, settings.alerts().repo(), settings.alerts().mention()));
+            }
             secrets.get(Secrets.SLACK_WEBHOOK_URL)
                     .ifPresent(
                             u ->
                                     deliverers.put(
                                             Channel.SLACK, new SlackNotifier(http, URI.create(u))));
             Optional<LlmClient> model =
-                    Optional.of(LlmFactory.create(settings.llm(), secrets, http, clock));
+                    settings.llm().provider().equals("none")
+                            ? Optional.empty()
+                            : Optional.of(LlmFactory.create(settings.llm(), secrets, http, clock));
             SystemProcesses processes = new SystemProcesses();
             Service.Parts parts =
                     new Service.Parts(
@@ -308,31 +340,33 @@ final class OpsCommands {
                                     processes, Duration.ofMinutes(10), Duration.ofMinutes(10)),
                             deliverers,
                             Path.of("reports"));
-            Set<String> repos =
-                    settings.repos().stream().map(AppConfig.Repo::name).collect(Collectors.toSet());
-            String hookSecret =
-                    secrets.get(Secrets.WEBHOOK_SECRET)
-                            .orElseThrow(
-                                    () -> new ConfigException("Set " + Secrets.WEBHOOK_SECRET));
+            Optional<String> hookSecret = secrets.get(Secrets.WEBHOOK_SECRET);
             try (Database database = Database.open(db, clock);
                     Service service = Service.start(settings, database, policyText, parts, clock)) {
                 WebhookServer hooks =
-                        WebhookServer.start(
-                                new InetSocketAddress(
-                                        InetAddress.getLoopbackAddress(), webhookPort),
-                                hookSecret,
-                                repos,
-                                service::enqueue,
-                                clock);
+                        hookSecret.isEmpty()
+                                ? null
+                                : WebhookServer.start(
+                                        new InetSocketAddress(
+                                                InetAddress.getLoopbackAddress(), webhookPort),
+                                        hookSecret.get(),
+                                        service::watches,
+                                        service::enqueue,
+                                        clock);
                 DashboardServer dashboard =
                         dashboardPort == null
                                 ? null
                                 : DashboardServer.start(
                                         database,
                                         new InetSocketAddress(
-                                                InetAddress.getLoopbackAddress(), dashboardPort));
+                                                InetAddress.getLoopbackAddress(), dashboardPort),
+                                        Optional.of(control(service)));
                 ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
-                timer.execute(() -> guarded(service::catchUp));
+                timer.scheduleWithFixedDelay(
+                        () -> guarded(service::checkRepos),
+                        0,
+                        REPO_CHECK_MINUTES,
+                        TimeUnit.MINUTES);
                 timer.scheduleWithFixedDelay(
                         () -> guarded(service::pollFeed),
                         0,
@@ -340,26 +374,69 @@ final class OpsCommands {
                         TimeUnit.MINUTES);
                 timer.scheduleWithFixedDelay(() -> guarded(service::tick), 1, 1, TimeUnit.MINUTES);
                 out.println(
-                        "SupplyGuard is running. Webhooks: http://127.0.0.1:"
-                                + hooks.port()
-                                + "/webhook"
+                        "SupplyGuard is running."
                                 + (dashboard == null
                                         ? ""
-                                        : "  Dashboard: http://127.0.0.1:"
-                                                + dashboard.port()
-                                                + "/"));
+                                        : " Dashboard: http://127.0.0.1:" + dashboard.port() + "/")
+                                + (hooks == null
+                                        ? " No webhook secret is set, so new commits are found"
+                                                + " by checking each repository every "
+                                                + REPO_CHECK_MINUTES
+                                                + " minutes."
+                                        : " Webhooks: http://127.0.0.1:"
+                                                + hooks.port()
+                                                + "/webhook"));
                 out.println("Press Ctrl+C to stop.");
                 out.flush();
                 CountDownLatch stop = new CountDownLatch(1);
                 Runtime.getRuntime().addShutdownHook(new Thread(stop::countDown));
                 stop.await();
                 timer.shutdownNow();
-                hooks.close();
+                if (hooks != null) {
+                    hooks.close();
+                }
                 if (dashboard != null) {
                     dashboard.close();
                 }
                 return 0;
             }
+        }
+
+        private static String policyText(String file) throws IOException {
+            Path path = Path.of(file);
+            if (Files.exists(path)) {
+                return Files.readString(path, StandardCharsets.UTF_8);
+            }
+            if (!file.equals(DEFAULT_POLICY)) {
+                throw new ConfigException("No policy file at " + file);
+            }
+            try (java.io.InputStream in =
+                    RunCommand.class.getResourceAsStream("/" + DEFAULT_POLICY)) {
+                if (in == null) {
+                    throw new ConfigException("No policy file at " + file);
+                }
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
+            }
+        }
+
+        private static RepoControl control(Service service) {
+            return new RepoControl() {
+                @Override
+                public Connected connect(String repo, Optional<AppConfig.TestSettings> test) {
+                    Service.Connected c = service.connect(repo, test);
+                    return new Connected(c.repo(), c.defaultBranch(), c.manifests(), c.queued());
+                }
+
+                @Override
+                public boolean scan(String repo) {
+                    return service.scanNow(repo);
+                }
+
+                @Override
+                public boolean disconnect(String repo) {
+                    return service.disconnect(repo);
+                }
+            };
         }
 
         private static void guarded(Runnable task) {

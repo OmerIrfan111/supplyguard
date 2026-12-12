@@ -72,11 +72,23 @@ shown by color alone: every tag carries its word.
 
 ## Motion
 
-- Buttons press into their shadow in 120 ms.
-- A count that changes nudges up by 3px and settles.
+- One easing for everything that answers the pointer or arrives: `--ease-out`,
+  `cubic-bezier(0.23, 1, 0.32, 1)`. Nothing is longer than 260 ms except the audit-row fade.
+- Buttons and the page cards lift 2px on hover and press into their shadow on click (80 ms in,
+  160 ms back). The card arrow slides 4px toward its page.
+- Hover effects only apply where a real pointer hovers (`hover: hover` and `pointer: fine`),
+  so a tap on a phone never leaves a card stuck lifted.
+- Nav links draw their underline from the left in 200 ms.
+- A page arrives in one short move: each block fades in and rises 8px in 260 ms, the later ones
+  40 to 140 ms behind. It runs on load and on every page change, never on scroll.
+- "What does this mean?" fades its text in when opened.
+- A count that changes nudges up by 3px and settles in 240 ms; counts update every 2 s, so the
+  nudge stays small.
 - New audit rows fade from yellow over 1.6 s.
-- The live dot pulses while the stream is connected.
-- All motion is turned off under `prefers-reduced-motion`.
+- The "being checked" dot pulses while work is leased, and stops while updates are paused.
+- Under `prefers-reduced-motion` nothing moves: entrances become plain fades, and hover keeps
+  its colour and shadow changes without the lift.
+- Phones: links and buttons are at least 44px tall, no grey tap flash.
 
 ## Pages
 
@@ -85,10 +97,10 @@ unchanged:
 
 | Route | Page | Shows |
 | --- | --- | --- |
-| `#/` | Overview | the hero with every key number, and jump cards to the other pages |
+| `#/` | Projects | the "Connect a project" form, then one card per project: Safe, Checking, Cannot read or its problems with a Review fix or Open issue link, and Scan now / Stop watching buttons; then the jump cards |
 | `#/findings` | Problems | project cards with severity, risk score, "used by your code" and what was done |
 | `#/policy` | Rules | the rules in use, line by line, with how often each was used |
-| `#/actions` | Actions & alerts | what was done and how it went, next to the alert and report tiles |
+| `#/actions` | Actions & alerts | what was done and how it went, the alert and report tiles, and the work queue numbers |
 | `#/audit` | History | every decision, with its filters, at full height |
 | `#/help` | Help | what SupplyGuard does, severity levels, actions and a glossary |
 

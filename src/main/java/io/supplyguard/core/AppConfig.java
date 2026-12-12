@@ -162,6 +162,19 @@ public record AppConfig(
     }
 
     /**
+     * The settings used when there is no configuration file: no repositories (they are connected
+     * from the dashboard), no language model, alerts as GitHub issues once an alert repository is
+     * set, and the default policy.
+     *
+     * @return the default settings
+     * @requires true
+     * @ensures the result needs only the GitHub token
+     */
+    public static AppConfig defaults() {
+        return parse("llm: {provider: none}\nreport: {channels: [github]}\n");
+    }
+
+    /**
      * Lists the secrets these settings need at start.
      *
      * @return variable names; empty when the simulator is on, because it uses only mocks
@@ -174,7 +187,6 @@ public record AppConfig(
         }
         Set<String> names = new LinkedHashSet<>();
         names.add(Secrets.GITHUB_TOKEN);
-        names.add(Secrets.WEBHOOK_SECRET);
         if (llm.provider().equals("gemini")) {
             names.add(Secrets.GEMINI_API_KEY);
         }

@@ -71,6 +71,19 @@
 
   <build>
     <finalName>supplyguard</finalName>
+    <resources>
+      <resource>
+        <directory>src/main/resources</directory>
+      </resource>
+      <!-- The default rules ship in the jar, so 'run' works from any folder. -->
+      <resource>
+        <directory>policies</directory>
+        <targetPath>policies</targetPath>
+        <includes>
+          <include>default.policy</include>
+        </includes>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.antlr</groupId>
