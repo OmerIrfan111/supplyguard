@@ -81,7 +81,8 @@ the same by hand.
    `owner/name` (or paste its GitHub link) under "Connect a project". SupplyGuard checks that the
    token can read it and that it has a `requirements.txt` or `package.json`, then scans it at
    once. Each project card shows "Safe" or its problems, with a "Review fix" link for every pull
-   request it opens.
+   request it opens. Click a problem to read what it is, how serious it is and how to fix it,
+   in plain words. The History page lists every check, even one that found nothing.
 5. New commits are found by checking every watched project every 2 minutes. For instant
    reaction instead, set `SUPPLYGUARD_WEBHOOK_SECRET` and add a `push` webhook with that secret
    in each project's settings, pointing to a relay (for example smee.io) that forwards to
