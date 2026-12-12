@@ -29,6 +29,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | FR-19 | Daily report | `DailyReportTest` (T8.5, T8.6), `EndToEndTest.t82_uc4` | Pass |
 | FR-20 | Audit record per decision | `AuditAndLedgerTest` (T3.6), `AuditCommandTest` (T8.7) | Pass |
 | FR-21 | Connect, scan and disconnect repositories from the dashboard; find new commits without a webhook (UC-6, added in 1.1) | `WatchedReposTest`, `ConnectReposTest`, `DashboardReposTest`, `AppConfigTest.fr21_*` | Pass with GitHub mocked; not yet run against real GitHub |
+| FR-22 | Check each watched repository's own code for risky patterns and show the findings with links to the lines (added in 1.1) | `SemgrepScannerTest`, `CodeScansTest`, `CodeChecksTest`, `DashboardReposTest.fr22_*` | Pass with Docker and GitHub faked; not yet run with real Docker |
 | FR-21 | Repositories in parallel | `EngineConcurrencyTest` (T5.4) | Pass |
 | FR-22 | No lost or duplicated actions | `EngineConcurrencyTest`, `ClaimRaceTest`, `FixPrFlowTest` (T7.6) | Pass |
 | DSL-1, DSL-2 | Operators and actions | `PolicyLanguageTest` | Pass |
