@@ -23,7 +23,7 @@ final class ConfigReader {
                     "alerts",
                     "policy_file",
                     "simulator");
-    private static final Set<String> PROVIDERS = Set.of("gemini", "ollama", "mock");
+    private static final Set<String> PROVIDERS = Set.of("gemini", "ollama", "mock", "none");
     private static final Set<String> CHANNELS = Set.of("github", "slack");
 
     private ConfigReader() {}
@@ -39,9 +39,6 @@ final class ConfigReader {
                         });
         AppConfig.Simulator simulator = simulator(root.path("simulator"));
         List<AppConfig.Repo> repos = repos(root.path("repos"));
-        if (repos.isEmpty() && !simulator.enabled()) {
-            throw new ConfigException("List at least one repository under repos");
-        }
         return new AppConfig(
                 repos,
                 number(root, "poll_interval_minutes", 15, 1),
@@ -94,7 +91,7 @@ final class ConfigReader {
     private static AppConfig.Llm llm(JsonNode node) {
         String provider = text(node, "provider", "gemini");
         if (!PROVIDERS.contains(provider)) {
-            throw new ConfigException("llm.provider must be gemini, ollama or mock");
+            throw new ConfigException("llm.provider must be gemini, ollama, mock or none");
         }
         return new AppConfig.Llm(
                 provider,

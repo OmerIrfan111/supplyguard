@@ -28,6 +28,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | FR-18 | Alerts by GitHub and Slack | `NotifierTest`, `OutboxTest`, `EndToEndTest.t81`, `t83`, `t84` | Partial: real delivery (T8.9) not run |
 | FR-19 | Daily report | `DailyReportTest` (T8.5, T8.6), `EndToEndTest.t82_uc4` | Pass |
 | FR-20 | Audit record per decision | `AuditAndLedgerTest` (T3.6), `AuditCommandTest` (T8.7) | Pass |
+| FR-21 | Connect, scan and disconnect repositories from the dashboard; find new commits without a webhook (UC-6, added in 1.1) | `WatchedReposTest`, `ConnectReposTest`, `DashboardReposTest`, `AppConfigTest.fr21_*` | Pass with GitHub mocked; not yet run against real GitHub |
 | FR-21 | Repositories in parallel | `EngineConcurrencyTest` (T5.4) | Pass |
 | FR-22 | No lost or duplicated actions | `EngineConcurrencyTest`, `ClaimRaceTest`, `FixPrFlowTest` (T7.6) | Pass |
 | DSL-1, DSL-2 | Operators and actions | `PolicyLanguageTest` | Pass |
@@ -37,7 +38,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | NFR-2 | No lost events after a crash | `EngineConcurrencyTest` (T5.7), `EventQueueTest` | Pass |
 | NFR-3 | Never merge or push to the default branch | `GitHubSafetyTest`, `MockGitHub.requireAgentBranch` | Pass |
 | NFR-4 | Secrets only in the environment | `SecretsTest`, `RedactorTest`, `DockerSandboxIT`, gitleaks (T9.3) | Pass |
-| NFR-5 | Continuous operation, retry with backoff | `FeedPollerAgentTest`, `OutboxTest`, `EndToEndTest.t84` | Partial: overnight run (T8.10) not done |
+| NFR-5 | Continuous operation, retry with backoff | `FeedPollerAgentTest`, `OutboxTest`, `EndToEndTest.t84` | Partial: 105-minute soak run passed (T8.10); no overnight run |
 | NFR-6 | Separate modules with specifications | `ContractTagsTest`, package structure, `docs/uml/components.md` | Pass |
 | NFR-7 | Mock LLM and GitHub | `MockLlmClient`, `MockGitHub`, all end-to-end tests | Pass |
 | NFR-8 | Replaceable LLM provider | `LlmFactoryTest`, `ProviderClientTest` | Partial: no live Gemini or Ollama call made |

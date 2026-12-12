@@ -44,7 +44,11 @@ yet**:
 
 - T7.10: a real push to a demo repository produces a real pull request.
 - T8.9: a real alert arrives in GitHub and Slack and is readable by the team.
-- T8.10: an overnight run shows no crash and no steady memory growth.
+- T8.10: an overnight run shows no crash and no steady memory growth. **Partly done:** three
+  soak runs of 85 to 112 minutes (`scripts/soak.ps1`, seed 7, rate 20, 4 workers). The first
+  two found BUG-4 and BUG-5 (`docs/course/bugs.md`). The third, with both fixes, ran
+  105 minutes with no errors: all 66 532 events were done at a level pace of about 634 a
+  minute, and memory stayed flat (median 255 MB). It was not an overnight run.
 - T6.8: a real model's answers are checked against hand-labelled findings.
 - T9.1: a teammate installs from the README on a clean machine without help.
 

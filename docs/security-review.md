@@ -32,8 +32,10 @@ tests; gitleaks does not flag them and they grant nothing.
 | Markdown or mention injection into alerts | Bodies sanitised (`TextSanitizer`); Slack text escapes `<`, `>`, `&` | `TextSanitizerTest`, `NotifierTest` |
 | SSRF through a configured Slack URL | Only `https://hooks.slack.com` accepted | `NotifierTest` |
 | Plain-text transport | All remote calls use HTTPS (GitHub API, github.com clone, Gemini, Slack). The only `http://` address is Ollama on `localhost`, which never leaves the machine | URL review of `src/main` |
-| Dashboard exposes data | Read-only, binds to `127.0.0.1` only, no write endpoints | `DashboardServerTest` |
-| Webhook receiver exposed | Binds to `127.0.0.1`; a relay forwards GitHub deliveries | `OpsCommands.RunCommand` |
+| Dashboard exposes data | Binds to `127.0.0.1` only; answers only requests whose `Host` is that address and port (no DNS rebinding) | `DashboardServerTest`, `DashboardReposTest` |
+| Another web page changes the watched repositories (CSRF) | The only changes are three POST endpoints (connect, scan, disconnect). Each needs an `Origin` equal to the dashboard itself and a JSON body of at most 4 KB; a form on another site cannot send JSON and a script there cannot without a CORS preflight, which is never approved. A read-only dashboard (`dashboard` command) refuses all changes. Disconnecting asks for a second click | `DashboardReposTest` |
+| A typed repository name or test command is abused | Names must match `owner/name`; test images must be a Docker image name; commands are one line of at most 300 characters and run only inside the Docker sandbox above. Whoever can reach the page already runs SupplyGuard on that machine | `DashboardReposTest`, `WatchedReposTest` |
+| Webhook receiver exposed | Optional since FR-21: started only when `SUPPLYGUARD_WEBHOOK_SECRET` is set. Binds to `127.0.0.1`; a relay forwards GitHub deliveries | `OpsCommands.RunCommand` |
 | Runaway cost | No paid services; model calls have a daily budget and timeout | `GuardedLlmClientTest` |
 | Container runs as root | The image runs as user `supplyguard` | `Dockerfile` |
 

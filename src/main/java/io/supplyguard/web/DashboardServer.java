@@ -1,9 +1,13 @@
 package io.supplyguard.web;
 
+import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.sun.net.httpserver.Headers;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
+import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.ServiceException;
 import io.supplyguard.store.Database;
 import java.io.IOException;
@@ -14,21 +18,31 @@ import java.net.InetSocketAddress;
 import java.net.URLDecoder;
 import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * A small read-only web dashboard over the database (FR-20): queue state, actions, findings and the
- * audit trail.
+ * A small web dashboard over the database (FR-20): the watched repositories and their problems,
+ * queue state, actions, findings and the audit trail. When the running service passes a {@link
+ * RepoControl}, it can also connect, scan and disconnect repositories (FR-21); otherwise it is
+ * read-only.
  *
- * <p>Security: it listens on the loopback interface only, answers GET only, serves a fixed list of
- * files from the jar (no file system paths, so no path traversal), and sends a strict Content
- * Security Policy. The page inserts all data as text, never as HTML, because repository names and
- * advisory facts are untrusted.
+ * <p>Security: it listens on the loopback interface only and answers only requests whose Host is
+ * that loopback address and port, so a web page that rebinds its own name to 127.0.0.1 cannot read
+ * it. It serves a fixed list of files from the jar (no file system paths, so no path traversal) and
+ * sends a strict Content Security Policy. The only changes are three POST endpoints, accepted only
+ * with a JSON body of at most {@value #MAX_BODY_BYTES} bytes and an Origin equal to the dashboard
+ * itself: a plain HTML form from another site cannot send JSON, and a script on another site cannot
+ * send it without a CORS preflight, which this server never approves. The page inserts all data as
+ * text, never as HTML, because repository names and advisory facts are untrusted.
  *
  * <p>Thread safety: requests run on virtual threads; the only shared state is the database, which
  * serializes access with its own lock, and immutable fields.
@@ -36,6 +50,15 @@ import org.slf4j.LoggerFactory;
 public final class DashboardServer implements AutoCloseable {
     private static final Logger LOG = LoggerFactory.getLogger(DashboardServer.class);
     private static final ObjectMapper JSON = new ObjectMapper();
+
+    /** Largest accepted POST body. */
+    public static final int MAX_BODY_BYTES = 4096;
+
+    private static final String READ_ONLY =
+            "This dashboard only reads a database file. Start SupplyGuard with"
+                    + " 'run --dashboard 8080' to connect repositories.";
+    private static final Pattern IMAGE = Pattern.compile("[a-z0-9][a-z0-9._/:@-]{0,127}");
+    private static final int MAX_COMMAND = 300;
     private static final String CSP =
             "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:;"
                     + " connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
@@ -52,11 +75,18 @@ public final class DashboardServer implements AutoCloseable {
     private final HttpServer server;
     private final ExecutorService executor;
     private final DashboardData data;
+    private final Optional<RepoControl> control;
+    private volatile Set<String> hosts = Set.of();
 
-    private DashboardServer(HttpServer server, ExecutorService executor, DashboardData data) {
+    private DashboardServer(
+            HttpServer server,
+            ExecutorService executor,
+            DashboardData data,
+            Optional<RepoControl> control) {
         this.server = server;
         this.executor = executor;
         this.data = data;
+        this.control = control;
     }
 
     /**
@@ -72,7 +102,26 @@ public final class DashboardServer implements AutoCloseable {
      * @ensures the server answers on {@link #port} until {@link #close}
      */
     public static DashboardServer start(Database db, InetSocketAddress address) {
+        return start(db, address, Optional.empty());
+    }
+
+    /**
+     * Starts serving, able to connect, scan and disconnect repositories through control (FR-21).
+     *
+     * @param db the database to read
+     * @param address where to listen; port 0 picks a free port
+     * @param control what the page may change, or empty for a read-only dashboard
+     * @return the running server
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if address is not a loopback address
+     * @throws ServiceException if the port cannot be opened
+     * @requires db stays open while the server runs; control is thread-safe
+     * @ensures the server answers on {@link #port} until {@link #close}
+     */
+    public static DashboardServer start(
+            Database db, InetSocketAddress address, Optional<RepoControl> control) {
         Objects.requireNonNull(db, "db");
+        Objects.requireNonNull(control, "control");
         Objects.requireNonNull(address, "address");
         if (address.getAddress() == null || !address.getAddress().isLoopbackAddress()) {
             throw new IllegalArgumentException(
@@ -85,7 +134,16 @@ public final class DashboardServer implements AutoCloseable {
             throw new ServiceException("Cannot open the dashboard port: " + e.getMessage(), e);
         }
         ExecutorService executor = Executors.newVirtualThreadPerTaskExecutor();
-        DashboardServer server = new DashboardServer(http, executor, new DashboardData(db));
+        DashboardServer server =
+                new DashboardServer(http, executor, new DashboardData(db), control);
+        int port = http.getAddress().getPort();
+        server.hosts =
+                Set.copyOf(
+                        java.util.List.of(
+                                "127.0.0.1:" + port,
+                                "localhost:" + port,
+                                "[::1]:" + port,
+                                address.getAddress().getHostAddress() + ":" + port));
         http.createContext("/", server::handle);
         http.setExecutor(executor);
         http.start();
@@ -126,14 +184,25 @@ public final class DashboardServer implements AutoCloseable {
                     exchange.getRequestURI().getPath().startsWith("/fonts/")
                             ? "public, max-age=86400"
                             : "no-store");
-            if (!"GET".equals(exchange.getRequestMethod())) {
+            String host = exchange.getRequestHeaders().getFirst("Host");
+            if (host == null || !hosts.contains(host.toLowerCase(Locale.ROOT))) {
+                send(exchange, 421, "text/plain; charset=utf-8", bytes("Wrong host"));
+                return;
+            }
+            String path = exchange.getRequestURI().getPath();
+            String method = exchange.getRequestMethod();
+            if ("POST".equals(method) && path.startsWith("/api/repos/")) {
+                post(exchange, path, host);
+                return;
+            }
+            if (!"GET".equals(method)) {
                 h.set("Allow", "GET");
                 send(exchange, 405, "text/plain; charset=utf-8", bytes("Only GET is allowed"));
                 return;
             }
-            String path = exchange.getRequestURI().getPath();
             try {
                 switch (path) {
+                    case "/api/repos" -> json(exchange, data.repos(control.isPresent()));
                     case "/api/summary" -> json(exchange, data.summary());
                     case "/api/findings" -> json(exchange, data.findings());
                     case "/api/policy" -> json(exchange, data.policy());
@@ -149,6 +218,134 @@ public final class DashboardServer implements AutoCloseable {
         } catch (IOException | UncheckedIOException e) {
             LOG.debug("Dashboard client went away: {}", e.toString());
         }
+    }
+
+    private void post(HttpExchange exchange, String path, String host) throws IOException {
+        String origin = exchange.getRequestHeaders().getFirst("Origin");
+        if (origin == null || !origin.equalsIgnoreCase("http://" + host)) {
+            error(exchange, 403, "Changes are accepted from this dashboard's own page only");
+            return;
+        }
+        String type = exchange.getRequestHeaders().getFirst("Content-Type");
+        if (type == null || !type.toLowerCase(Locale.ROOT).startsWith("application/json")) {
+            error(exchange, 415, "Send JSON");
+            return;
+        }
+        byte[] body = exchange.getRequestBody().readNBytes(MAX_BODY_BYTES + 1);
+        if (body.length > MAX_BODY_BYTES) {
+            error(exchange, 413, "Too large");
+            return;
+        }
+        if (control.isEmpty()) {
+            error(exchange, 503, READ_ONLY);
+            return;
+        }
+        RepoControl c = control.get();
+        try {
+            JsonNode in = JSON.readTree(body);
+            if (in == null || !in.isObject()) {
+                throw new IllegalArgumentException("Send a JSON object");
+            }
+            String repo = repoName(in.path("repo").asText(""));
+            ObjectNode out = JSON.createObjectNode();
+            out.put("repo", repo);
+            switch (path) {
+                case "/api/repos/connect" -> {
+                    RepoControl.Connected done = c.connect(repo, testSettings(in.path("test")));
+                    out.put("defaultBranch", done.defaultBranch());
+                    out.set("manifests", JSON.valueToTree(done.manifests()));
+                    out.put("queued", done.queued());
+                }
+                case "/api/repos/scan" -> out.put("queued", c.scan(repo));
+                case "/api/repos/disconnect" -> {
+                    if (!c.disconnect(repo)) {
+                        throw new IllegalArgumentException(
+                                repo
+                                        + " is not connected from this dashboard. A repository"
+                                        + " listed in config.yaml is removed by editing the file.");
+                    }
+                }
+                default -> {
+                    error(exchange, 404, "Not found");
+                    return;
+                }
+            }
+            json(exchange, out);
+        } catch (JsonProcessingException e) {
+            error(exchange, 400, "Send valid JSON");
+        } catch (IllegalArgumentException e) {
+            error(exchange, 400, e.getMessage());
+        } catch (ServiceException e) {
+            error(exchange, 502, e.getMessage());
+        } catch (RuntimeException e) {
+            LOG.warn("Dashboard change {} failed: {}", path, e.toString());
+            error(exchange, 500, "Internal error");
+        }
+    }
+
+    /**
+     * Turns what a person typed or pasted into owner/name: accepts owner/name, a github.com
+     * address, with or without .git or a trailing slash.
+     */
+    static String repoName(String typed) {
+        String t = typed.strip();
+        for (String prefix :
+                new String[] {"https://github.com/", "http://github.com/", "github.com/"}) {
+            if (t.regionMatches(true, 0, prefix, 0, prefix.length())) {
+                t = t.substring(prefix.length());
+                break;
+            }
+        }
+        while (t.endsWith("/")) {
+            t = t.substring(0, t.length() - 1);
+        }
+        String[] parts = t.split("/");
+        if (parts.length > 2) {
+            t = parts[0] + "/" + parts[1];
+        }
+        if (t.endsWith(".git")) {
+            t = t.substring(0, t.length() - 4);
+        }
+        if (t.isEmpty()) {
+            throw new IllegalArgumentException("Type a repository as owner/name");
+        }
+        if (t.length() > 140 || !t.matches("[A-Za-z0-9-]+/[A-Za-z0-9._-]+")) {
+            throw new IllegalArgumentException(
+                    "Type a repository as owner/name, for example octocat/hello-world");
+        }
+        return t;
+    }
+
+    private static Optional<AppConfig.TestSettings> testSettings(JsonNode test) {
+        if (test.isMissingNode() || test.isNull()) {
+            return Optional.empty();
+        }
+        String image = test.path("image").asText("").strip();
+        String install = test.path("install").asText("").strip();
+        String run = test.path("run").asText("").strip();
+        if (image.isEmpty() && install.isEmpty() && run.isEmpty()) {
+            return Optional.empty();
+        }
+        if (!IMAGE.matcher(image).matches()) {
+            throw new IllegalArgumentException(
+                    "The test image must be a Docker image name, such as python:3.12-slim");
+        }
+        for (String command : new String[] {install, run}) {
+            if (command.isEmpty() || command.length() > MAX_COMMAND || command.contains("\n")) {
+                throw new IllegalArgumentException(
+                        "Give both test commands, each on one line of at most "
+                                + MAX_COMMAND
+                                + " characters");
+            }
+        }
+        return Optional.of(new AppConfig.TestSettings(image, install, run));
+    }
+
+    private static void error(HttpExchange exchange, int status, String message)
+            throws IOException {
+        ObjectNode e = JSON.createObjectNode();
+        e.put("error", message);
+        send(exchange, status, "application/json; charset=utf-8", JSON.writeValueAsBytes(e));
     }
 
     private static Map<String, String> query(HttpExchange exchange) {

@@ -41,6 +41,10 @@ public final class Database implements AutoCloseable {
                     // table grew. They also serve the status counts.
                     "CREATE INDEX IF NOT EXISTS events_by_status ON events(status, id)",
                     "CREATE INDEX IF NOT EXISTS events_by_repo_status ON events(repo, status, id)",
+                    // BUG-5: EventQueue.checkRep runs before and after every queue call; with
+                    // this index its attempts check looks up two ranges instead of reading every
+                    // stored event.
+                    "CREATE INDEX IF NOT EXISTS events_by_attempts ON events(attempts)",
                     "CREATE TABLE IF NOT EXISTS actions("
                             + "action_key TEXT PRIMARY KEY, type TEXT NOT NULL,"
                             + " state TEXT NOT NULL CHECK(state IN('started','done')), external_url TEXT)",
@@ -65,7 +69,17 @@ public final class Database implements AutoCloseable {
                     "CREATE TRIGGER IF NOT EXISTS audit_no_update BEFORE UPDATE ON audit"
                             + " BEGIN SELECT RAISE(ABORT, 'audit rows are append-only'); END",
                     "CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit"
-                            + " BEGIN SELECT RAISE(ABORT, 'audit rows are append-only'); END");
+                            + " BEGIN SELECT RAISE(ABORT, 'audit rows are append-only'); END",
+                    // FR-21: repositories from the configuration file and from the dashboard,
+                    // with the last default-branch commit seen, so new commits are noticed
+                    // without a webhook.
+                    "CREATE TABLE IF NOT EXISTS watched_repos("
+                            + "name TEXT PRIMARY KEY,"
+                            + " source TEXT NOT NULL CHECK(source IN('config','dashboard')),"
+                            + " added_at INTEGER NOT NULL, test_image TEXT, test_install TEXT,"
+                            + " test_run TEXT, last_head TEXT, last_checked INTEGER, last_error TEXT)",
+                    // FR-21: the repositories view reads one scan's rows by event id.
+                    "CREATE INDEX IF NOT EXISTS audit_by_event ON audit(event_id)");
 
     private final Connection connection;
     private final Clock clock;
