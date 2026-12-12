@@ -79,7 +79,13 @@ public final class Database implements AutoCloseable {
                             + " added_at INTEGER NOT NULL, test_image TEXT, test_install TEXT,"
                             + " test_run TEXT, last_head TEXT, last_checked INTEGER, last_error TEXT)",
                     // FR-21: the repositories view reads one scan's rows by event id.
-                    "CREATE INDEX IF NOT EXISTS audit_by_event ON audit(event_id)");
+                    "CREATE INDEX IF NOT EXISTS audit_by_event ON audit(event_id)",
+                    // FR-22: the latest check of each repository's own code, one row each.
+                    "CREATE TABLE IF NOT EXISTS code_scans("
+                            + "repo TEXT PRIMARY KEY, head TEXT NOT NULL,"
+                            + " status TEXT NOT NULL CHECK(status IN('running','done','failed')),"
+                            + " started_at INTEGER NOT NULL, finished_at INTEGER, error TEXT,"
+                            + " findings TEXT NOT NULL DEFAULT '[]')");
 
     private final Connection connection;
     private final Clock clock;

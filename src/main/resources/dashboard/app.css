@@ -302,6 +302,20 @@ body.paused .badge-checking::before { animation: none; }
 .act-fix:active, .act-issue:active { transform: translate(3px, 3px); box-shadow: 0 0 0 var(--ink); transition-duration: 80ms; }
 .act-none { border-style: dashed; color: var(--ink-2); font-weight: 600; }
 .project-more { display: block; padding: 8px 14px; border-top: 1.5px solid var(--ink); font-size: 13px; font-weight: 700; }
+.project-sub {
+  margin: 12px 0 0; padding: 0 14px; font: 800 11.5px/1.2 var(--sans);
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2);
+}
+.project-code { padding-bottom: 6px; }
+.project-code .project-meta, .project-code .project-safe { padding-top: 6px; }
+.code-item { grid-template-columns: 74px minmax(0, 1fr); align-items: start; }
+.code-item .sev { margin-top: 2px; }
+.code-where { font: 500 12.5px/1.4 var(--mono); color: var(--ink-2); }
+a.code-where { color: var(--ink); text-underline-offset: 2px; }
+.code-msg { flex-basis: 100%; font-size: 12.5px; line-height: 1.4; color: var(--ink-2); }
+.code-more { border-top: 1.5px solid var(--ink); }
+.code-more > summary { padding: 8px 14px; font-size: 13px; font-weight: 700; cursor: pointer; }
+.code-more > .project-problems { margin-top: 0; }
 .project-actions {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-top: auto;
   padding: 10px 14px 12px; border-top: var(--line-thin);

@@ -18,6 +18,10 @@ Team: Omer Irfan (@OmerIrfan111), Musa Nadeem (@MusaNadeem), Ali Abdullah (@nowa
 4. Your policy decides: open a fix pull request, open a ticket, alert, or log.
 5. A fix is tested in a locked-down Docker container before the pull request is opened.
 6. Alerts go to GitHub issues and Slack. Every decision is audited with the rule that caused it.
+7. It also checks the project's own code with [Semgrep](https://semgrep.dev) (free, open source)
+   for risky patterns such as SQL built from strings, `eval`, shell commands from user input or
+   secrets in the code. The code is read in a locked-down Docker container and never run; each
+   finding links to its line on GitHub.
 
 ## Install
 
@@ -70,8 +74,9 @@ the same by hand.
 2. Optional: copy `config.example.yaml` to `config.yaml` to set an alert repository, Slack, the
    report time or an AI model. Without it, built-in defaults are used (no AI model, no alerts
    until an alert repository is set), and `run` works from any folder.
-3. Start Docker Desktop (fixes are tested in Docker) and turn on branch protection for each
-   project's default branch.
+3. Start Docker Desktop (fixes are tested in Docker and code is checked in Docker) and turn on
+   branch protection for each project's default branch. The first code check downloads the
+   Semgrep image (about 500 MB) and its community rules.
 4. Start the service with the dashboard, open http://127.0.0.1:8080, and type a project as
    `owner/name` (or paste its GitHub link) under "Connect a project". SupplyGuard checks that the
    token can read it and that it has a `requirements.txt` or `package.json`, then scans it at
@@ -141,6 +146,9 @@ audited.
   uses the lockfile's full tree. Transitive npm fixes become tickets.
 - Advisories come from GitHub's advisory database; the NVD feed is not built.
 - Reachability is best-effort static analysis; dynamic imports or reflection can hide a use.
+- Code checks find known risky patterns with Semgrep's community rules; they are not a full
+  security review, and some findings may be harmless in context. They need Docker running and
+  internet access to download the rules.
 - Docker isolates tests but is not a perfect security boundary; the install step needs network.
 - One process per database file.
 - Not yet validated against live services: real push to pull request (T7.10), real GitHub and

@@ -7,14 +7,17 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import io.supplyguard.codescan.CodeFinding;
 import io.supplyguard.core.ActionType;
 import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.AuditRecord;
 import io.supplyguard.core.EventType;
 import io.supplyguard.core.Outcome;
 import io.supplyguard.core.ServiceException;
+import io.supplyguard.core.Severity;
 import io.supplyguard.core.TelemetryRecord;
 import io.supplyguard.store.AuditStore;
+import io.supplyguard.store.CodeScans;
 import io.supplyguard.store.Database;
 import io.supplyguard.store.EventQueue;
 import io.supplyguard.store.WatchedRepos;
@@ -169,6 +172,56 @@ class DashboardReposTest {
             assertEquals("HIGH", open.path("severity").asText());
             assertEquals("https://github.com/me/open/pull/7", open.path("fixUrl").asText());
         }
+    }
+
+    @Test
+    void fr22_eachRepositoryShowsItsLatestCodeCheckWithLinksToTheLines() throws Exception {
+        try (Database db = Database.open(dir.resolve("code.db"), Clock.systemUTC());
+                DashboardServer s = start(db, null)) {
+            new WatchedRepos(db).add("me/app", Optional.empty());
+            new WatchedRepos(db).add("me/down", Optional.empty());
+            new WatchedRepos(db).add("me/new", Optional.empty());
+            CodeScans code = new CodeScans(db);
+            code.start("me/app", "0123abcd");
+            code.finish(
+                    "me/app",
+                    List.of(
+                            new CodeFinding(
+                                    "python.lang.security.audit.eval-detected",
+                                    "src/my app.py",
+                                    7,
+                                    Severity.HIGH,
+                                    "Detected eval.",
+                                    Optional.of("CWE-95"))));
+            code.start("me/down", "0123abcd");
+            code.fail("me/down", "Docker is not running, so the code was not checked.");
+            JsonNode list = repos(s).path("repos");
+
+            JsonNode app = list.get(0).path("code");
+            assertEquals("done", app.path("status").asText());
+            JsonNode f = app.path("findings").get(0);
+            assertEquals("eval-detected", f.path("ruleName").asText());
+            assertEquals("HIGH", f.path("severity").asText());
+            assertEquals(
+                    "https://github.com/me/app/blob/0123abcd/src/my%20app.py#L7",
+                    f.path("url").asText());
+
+            JsonNode down = list.get(1).path("code");
+            assertEquals("failed", down.path("status").asText());
+            assertTrue(down.path("error").asText().contains("Docker is not running"));
+
+            assertTrue(list.get(2).path("code").isNull(), "never checked");
+        }
+    }
+
+    @Test
+    void fr22_aLineLinkIsOnlyBuiltFromACommitIdAndASafePath() {
+        CodeFinding f = new CodeFinding("r", "a.py", 1, Severity.LOW, "m", Optional.empty());
+        assertEquals(
+                Optional.of("https://github.com/me/x/blob/abcdef1/a.py#L1"),
+                DashboardData.codeUrl("me/x", "abcdef1", f));
+        assertEquals(Optional.empty(), DashboardData.codeUrl("me/x", "main/../../evil", f));
+        assertEquals(Optional.empty(), DashboardData.codeUrl("me/x", "ABC", f));
     }
 
     @Test

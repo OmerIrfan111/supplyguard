@@ -1,0 +1,190 @@
+package io.supplyguard.app;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import io.supplyguard.actions.Checkout;
+import io.supplyguard.actions.TestResult;
+import io.supplyguard.codescan.CodeFinding;
+import io.supplyguard.codescan.CodeScanException;
+import io.supplyguard.codescan.CodeScanner;
+import io.supplyguard.core.AppConfig;
+import io.supplyguard.core.Channel;
+import io.supplyguard.core.Severity;
+import io.supplyguard.github.MockGitHub;
+import io.supplyguard.notifier.OutboxTest;
+import io.supplyguard.store.CodeScans;
+import io.supplyguard.store.Database;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Duration;
+import java.time.LocalTime;
+import java.time.ZoneOffset;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.concurrent.CopyOnWriteArrayList;
+import org.junit.jupiter.api.Tag;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+
+/**
+ * FR-22: checking each watched repository's own code. The scanner is a fake that reads the
+ * checked-out files; GitHub is the mock, so nothing leaves the machine.
+ *
+ * <p>Partitions. When: first check of a repository, same commit again, new commit, Scan now.
+ * Result: findings, none, scanner failure. Set-up: with and without a scanner.
+ */
+@Tag("blackbox")
+class CodeChecksTest {
+    private static final String POLICY = "IF severity >= LOW THEN log\n";
+    @TempDir Path dir;
+
+    private final OutboxTest.TestClock clock = new OutboxTest.TestClock();
+    private final List<Path> scanned = new CopyOnWriteArrayList<>();
+    private volatile boolean dockerDown;
+
+    /** Reports each line that calls yaml.load, the way a rule would. */
+    private final CodeScanner fake =
+            ws -> {
+                scanned.add(ws);
+                if (dockerDown) {
+                    throw new CodeScanException(
+                            "Docker is not running, so the code was not checked.");
+                }
+                List<CodeFinding> out = new ArrayList<>();
+                try {
+                    List<String> lines = Files.readAllLines(ws.resolve("app.py"));
+                    for (int i = 0; i < lines.size(); i++) {
+                        if (lines.get(i).contains("yaml.load(")) {
+                            out.add(
+                                    new CodeFinding(
+                                            "python.lang.security.deserialization.avoid-pyyaml-load",
+                                            "app.py",
+                                            i + 1,
+                                            Severity.HIGH,
+                                            "yaml.load can run code; use yaml.safe_load.",
+                                            Optional.of("CWE-502")));
+                        }
+                    }
+                } catch (java.io.IOException e) {
+                    throw new CodeScanException("no app.py");
+                }
+                return out;
+            };
+
+    private Service service(Database db, MockGitHub gh, Optional<CodeScanner> code) {
+        Checkout co =
+                (repo, branch) -> {
+                    Path ws = Files.createTempDirectory(dir, "ws");
+                    for (var e : gh.files(repo, branch).entrySet()) {
+                        Files.writeString(ws.resolve(e.getKey()), e.getValue());
+                    }
+                    return ws;
+                };
+        AppConfig config =
+                new AppConfig(
+                        List.of(),
+                        15,
+                        2,
+                        new AppConfig.Llm("mock", "", 50, 5, ""),
+                        new AppConfig.Report(LocalTime.of(9, 0), ZoneOffset.UTC, List.of("github")),
+                        new AppConfig.Alerts("me/alerts", List.of()),
+                        "policies/default.policy",
+                        new AppConfig.Simulator(false, 1, 1));
+        Service.Parts parts =
+                new Service.Parts(
+                        gh,
+                        new EndToEndTest.Feed(),
+                        Optional.empty(),
+                        co,
+                        (ws, s) -> new TestResult(0, false, "ok", Duration.ofSeconds(1)),
+                        Map.of(Channel.GITHUB, (c, m) -> {}),
+                        dir.resolve("reports"),
+                        code);
+        return Service.start(config, db, POLICY, parts, clock);
+    }
+
+    private static MockGitHub world(String code) {
+        MockGitHub gh = new MockGitHub();
+        gh.addRepo("me/py", "main", Map.of("requirements.txt", "pyyaml==6.0.3\n", "app.py", code));
+        return gh;
+    }
+
+    @Test
+    void fr22_aConnectedRepositorysCodeIsCheckedOnceAndTheCloneIsDeleted() throws Exception {
+        MockGitHub gh = world("import yaml\n\ncfg = yaml.load(s)\n");
+        try (Database db = Database.open(dir.resolve("a.db"), clock);
+                Service s = service(db, gh, Optional.of(fake))) {
+            s.connect("me/py", Optional.empty());
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            CodeScans.Scan scan = new CodeScans(db).get("me/py").orElseThrow();
+            assertEquals(CodeScans.Status.DONE, scan.status());
+            assertEquals(1, scan.findings().size());
+            assertEquals("app.py", scan.findings().get(0).path());
+            assertEquals(3, scan.findings().get(0).line());
+            assertFalse(Files.exists(scanned.get(0)), "the clone is deleted after the check");
+            s.checkRepos();
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            assertEquals(1, scanned.size(), "the same commit is not checked twice");
+        }
+    }
+
+    @Test
+    void fr22_aNewCommitOrScanNowChecksTheCodeAgain() throws Exception {
+        MockGitHub gh = world("import yaml\n\ncfg = yaml.load(s)\n");
+        try (Database db = Database.open(dir.resolve("b.db"), clock);
+                Service s = service(db, gh, Optional.of(fake))) {
+            s.connect("me/py", Optional.empty());
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            gh.addRepo(
+                    "me/py",
+                    "main",
+                    Map.of("requirements.txt", "pyyaml==6.0.3\n", "app.py", "x = 1\n"));
+            s.checkRepos();
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            assertEquals(2, scanned.size(), "a new commit is checked");
+            assertTrue(
+                    new CodeScans(db).get("me/py").orElseThrow().findings().isEmpty(),
+                    "the fixed code has no finding left");
+            s.scanNow("me/py");
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            assertEquals(3, scanned.size(), "Scan now checks the code again");
+        }
+    }
+
+    @Test
+    void fr22_aFailedCheckTellsTheUserWhyAndWaitsForScanNow() throws Exception {
+        MockGitHub gh = world("x = 1\n");
+        dockerDown = true;
+        try (Database db = Database.open(dir.resolve("c.db"), clock);
+                Service s = service(db, gh, Optional.of(fake))) {
+            s.connect("me/py", Optional.empty());
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            CodeScans.Scan scan = new CodeScans(db).get("me/py").orElseThrow();
+            assertEquals(CodeScans.Status.FAILED, scan.status());
+            assertTrue(scan.error().orElseThrow().contains("Docker is not running"));
+            s.checkRepos();
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            assertEquals(1, scanned.size(), "a failure is not retried every two minutes");
+            dockerDown = false;
+            s.scanNow("me/py");
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            assertEquals(
+                    CodeScans.Status.DONE, new CodeScans(db).get("me/py").orElseThrow().status());
+        }
+    }
+
+    @Test
+    void fr22_withoutAScannerNoCodeCheckIsMade() throws Exception {
+        MockGitHub gh = world("import yaml\n\ncfg = yaml.load(s)\n");
+        try (Database db = Database.open(dir.resolve("d.db"), clock);
+                Service s = service(db, gh, Optional.empty())) {
+            s.connect("me/py", Optional.empty());
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            assertTrue(new CodeScans(db).all().isEmpty());
+        }
+    }
+}
