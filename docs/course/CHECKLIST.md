@@ -48,9 +48,9 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [x] P4: the policy tree is evaluated recursively.
 
 **Week 8: debugging (bug fix sprint)**
-- [x] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix. (BUG-1 to BUG-3.)
-- [ ] P2 onward: a failing test is committed before each fix, on a bugfix/\* branch. **Reason:** BUG-2's failing test was committed before its fix (8622740, then 1e6b012), but on the phase 8 feature branch; BUG-1 and BUG-3 were caught before their code was first committed.
-- [ ] By P8: at least two non-trivial real bugs are localized with runtime assertions. **Reason:** three real bugs are logged, but they were localized by a timing harness and failing JUnit assertions, not by a runtime assert or checkRep firing. We did not invent any.
+- [x] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix. (BUG-1 to BUG-5; BUG-4 and BUG-5 were found by the soak runs in phase 9.)
+- [ ] P2 onward: a failing test is committed before each fix, on a bugfix/\* branch. **Reason:** done for BUG-4 (393b4f0, then 71b7ea4, on bugfix/claim-scan-holds-db-lock) and BUG-5 (9281519, then b1153d6, on bugfix/bug5-checkrep-scan). BUG-2's failing test was committed before its fix (8622740, then 1e6b012), but on the phase 8 feature branch; BUG-1 and BUG-3 were caught before their code was first committed.
+- [ ] By P8: at least two non-trivial real bugs are localized with runtime assertions. **Reason:** five real bugs are logged, but they were localized by a timing harness, failing JUnit assertions and thread dumps, not by a runtime assert or checkRep firing. BUG-5 was inside a checkRep, but as a cost problem, not a failed assertion. We did not invent any.
 
 **Week 10: abstraction and abstract data types**
 - [x] P2 and P3: each ADT lists its creators, producers, observers and mutators.

@@ -23,8 +23,8 @@ import org.junit.jupiter.api.io.TempDir;
  * repository, events of two repositories, expired lease, event in back-off; ending: complete, fail
  * below the limit, fail at the limit, wrong owner; restart: clean, with an unfinished event; key:
  * push, pull request, advisory, missing attributes; size: a few rows, a large table with nothing
- * claimable (BUG-4). Boundary values: lease 5 minutes (4:59 and 5:01), 5th failed attempt, back-off
- * 2 seconds.
+ * claimable (BUG-4), a long history behind one waiting event (BUG-5). Boundary values: lease 5
+ * minutes (4:59 and 5:01), 5th failed attempt, back-off 2 seconds.
  */
 @Tag("blackbox")
 class EventQueueTest {
@@ -229,6 +229,43 @@ class EventQueueTest {
         assertEquals(1800, queue.count(EventQueue.Status.QUEUED));
         assertEquals(3, queue.count(EventQueue.Status.LEASED));
         assertTrue(millis < 1000, "claim took " + millis + " ms");
+    }
+
+    /**
+     * BUG-5 (found by the second soak run, T8.10). The service runs with assertions on, and the
+     * queue checks its rep invariant before and after every call, while holding the database lock.
+     * One check read every stored event, so each call cost more as the history grew: after two
+     * hours the queue fell behind and never caught up. Here a long history lies behind a single
+     * waiting event, and fifty ordinary calls must stay quick.
+     */
+    @Test
+    void bug5_queueCallsStayFastWithALongHistory() {
+        String payload = "{\"attributes\":{\"note\":\"" + "x".repeat(600) + "\"}}";
+        db.inTransaction(
+                c -> {
+                    try (java.sql.PreparedStatement ps =
+                            c.prepareStatement(
+                                    "INSERT INTO events(dedup_key,type,repo,payload,status,attempts,"
+                                            + "next_try_at) VALUES(?,'PUSH','me/a',?,'done',1,0)")) {
+                        for (int i = 0; i < 60_000; i++) {
+                            ps.setString(1, "old" + i);
+                            ps.setString(2, payload);
+                            ps.addBatch();
+                        }
+                        ps.executeBatch();
+                    }
+                    return null;
+                });
+        queue.enqueue(push("new", "me/b", "1"));
+
+        long start = System.nanoTime();
+        for (int i = 0; i < 50; i++) {
+            assertEquals(1, queue.count(EventQueue.Status.QUEUED));
+        }
+        long millis = (System.nanoTime() - start) / 1_000_000;
+
+        assertEquals("new", queue.claim("worker-y").orElseThrow().record().id());
+        assertTrue(millis < 1000, "50 calls took " + millis + " ms");
     }
 
     private static void row(

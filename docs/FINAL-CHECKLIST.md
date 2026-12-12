@@ -93,4 +93,4 @@ These need people, so they cannot be done in the repository alone.
 
 ## 6. Long-running check
 
-- [ ] 6.1 NFR-5, continuous operation (T8.10). `scripts/soak.ps1` runs the simulator for about 85 minutes and records memory every minute in `data/soak/memory.csv`. **Partial:** this is not the overnight run the plan asked for. See `docs/course/validation.md` for the result.
+- [ ] 6.1 NFR-5, continuous operation (T8.10). `scripts/soak.ps1` runs the simulator for about 85 minutes and records memory every minute in `data/soak/memory.csv`. The third run (both fixes) ran 105 minutes with no errors, finished all 66 532 events at a level pace and kept memory flat (median 255 MB). **Partial:** this is not the overnight run the plan asked for. See `docs/course/validation.md`.
