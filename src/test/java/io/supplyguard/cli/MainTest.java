@@ -38,13 +38,13 @@ class MainTest {
     void nfr4_startWithoutARequiredVariableNamesIt() throws IOException {
         int code =
                 execute(
-                        Map.of("SUPPLYGUARD_GITHUB_TOKEN", "tok-1234"),
+                        Map.of("SUPPLYGUARD_WEBHOOK_SECRET", "hook-1234"),
                         command -> new CommandRunner.Result(0, ""),
                         "run",
                         "--config",
                         config().toString());
         assertEquals(2, code);
-        assertTrue(err.toString().contains("SUPPLYGUARD_WEBHOOK_SECRET"), err.toString());
+        assertTrue(err.toString().contains("SUPPLYGUARD_GITHUB_TOKEN"), err.toString());
     }
 
     @Test

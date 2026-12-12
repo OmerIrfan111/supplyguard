@@ -285,10 +285,13 @@ final class OpsCommands {
                             .orElseThrow(() -> new ConfigException("Set " + Secrets.GITHUB_TOKEN));
             GitHubClient github = new HttpGitHubClient(http, token, clock);
             Map<Channel, Notifier> deliverers = new EnumMap<>(Channel.class);
-            deliverers.put(
-                    Channel.GITHUB,
-                    new GitHubIssueNotifier(
-                            github, settings.alerts().repo(), settings.alerts().mention()));
+            if (!settings.alerts().repo().isBlank()) {
+                // Without an alert repository, GitHub alerts wait in the outbox until one is set.
+                deliverers.put(
+                        Channel.GITHUB,
+                        new GitHubIssueNotifier(
+                                github, settings.alerts().repo(), settings.alerts().mention()));
+            }
             secrets.get(Secrets.SLACK_WEBHOOK_URL)
                     .ifPresent(
                             u ->

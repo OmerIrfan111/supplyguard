@@ -16,6 +16,7 @@ itself from this list; each row says what to change and why.
 | C4 | FR-8 | Static reachability with a parser library | A token-level lexer per language (`SourceLexer`) | tree-sitter's Java bindings need native code; a lexer is enough for imports and calls and is fully testable |
 | C5 | FR-2 | Poll NVD and GitHub advisories | Poll GitHub advisories only | NVD source not built in this release (see Deferred) |
 | C6 | Overview | Real events only | Adds a seeded telemetry simulator that feeds the same pipeline | The brief requires live simulated data streams; the demo must work offline |
+| C7 | New FR-21, UC-6; FR-1 | Repositories only in the configuration file; new commits only by webhook | Users connect, scan and disconnect repositories from the dashboard; every watched repository is checked for new commits every 2 minutes, so the webhook and relay are optional; `config.yaml` may list none | Without it the dashboard only reported; setting up a token, a webhook secret and a relay for each repository was too hard for the people it is for |
 
 ## Gaps in 1.0 and the decisions taken
 
