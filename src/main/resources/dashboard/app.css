@@ -506,6 +506,28 @@ a.code-where { color: var(--ink); text-underline-offset: 2px; }
   font: 800 11.5px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2);
 }
 .repo-sub + .finding { border-top: 0; }
+.sub-title { margin: 22px 0 4px; font: 800 13px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; }
+.out-FOUND { background: var(--orange); }
+.out-CLEAN { background: var(--green); }
+.problem-item { border-top: 1.5px solid var(--ink); }
+.repo-head + .problem-item, .repo-sub + .problem-item { border-top: 0; }
+.problem-item > summary { list-style: none; cursor: pointer; border-top: 0; position: relative; padding-right: 74px; }
+.problem-item > summary::-webkit-details-marker { display: none; }
+.problem-item > summary:hover { background: var(--yellow-soft, oklch(0.97 0.05 100)); }
+.problem-item > summary:focus-visible { outline: 3px solid var(--ink); outline-offset: -3px; }
+.open-hint {
+  position: absolute; top: 9px; right: 12px; font-size: 11.5px; font-weight: 800;
+  border: 1.5px solid var(--ink); padding: 1px 7px; background: var(--paper);
+}
+.open-hint::after { content: " +"; }
+.problem-item[open] .open-hint::after { content: " \2212"; }
+.plain { padding: 4px 14px 14px; background: oklch(0.985 0.012 95); border-top: 1.5px dashed var(--ink); }
+.plain-part h5 { margin: 10px 0 2px; font: 800 11.5px/1.2 var(--sans); letter-spacing: 0.06em; text-transform: uppercase; }
+.plain-part p { margin: 0; font-size: 14px; line-height: 1.5; max-width: 70ch; }
+.plain-note { margin: 10px 0 0; font-size: 12.5px; color: var(--ink-2); }
+.plain-link { display: inline-block; margin-top: 10px; font-size: 13px; font-weight: 700; }
+.problem-link { font-weight: 700; color: var(--ink); text-underline-offset: 2px; }
+.problem-link:hover { text-decoration-thickness: 2px; }
 .repo-head + .repo-sub { border-top: 0; }
 .finding-code .pkg { font-family: var(--mono); font-size: 13px; }
 .finding .sev { grid-area: sev; align-self: start; }
@@ -614,6 +636,7 @@ a.code-where { color: var(--ink); text-underline-offset: 2px; }
 .finding-cell { display: flex; flex-direction: column; }
 .finding-cell .pkg { font-weight: 700; }
 .detail { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--ink-2); overflow-wrap: anywhere; max-width: 72ch; }
+.check-detail { font-family: inherit; font-size: 13px; margin-top: 4px; }
 .out { border: 1.5px solid var(--ink); padding: 1px 8px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .out-SUCCEEDED { background: var(--green); }
 .out-DUPLICATE { background: var(--paper); }
