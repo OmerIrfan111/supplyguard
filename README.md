@@ -58,6 +58,11 @@ java -ea -jar target/supplyguard.jar dashboard --db data/simulator.db --port 808
 
 ## Run it for real
 
+**Quickest way on Windows:** double-click `start.cmd`. It finds Java 21, builds the jar the first
+time, asks for your GitHub token (kept in memory only, never saved), starts SupplyGuard and opens
+http://127.0.0.1:8080. Keep its window open; closing it stops SupplyGuard. The steps below do
+the same by hand.
+
 1. Create a fine-grained GitHub token that may read your projects and write their contents,
    pull requests and issues, and set it in your shell as `SUPPLYGUARD_GITHUB_TOKEN` (the service
    does not read `.env` files). Set `SUPPLYGUARD_SLACK_WEBHOOK_URL` if Slack is a channel, and a
