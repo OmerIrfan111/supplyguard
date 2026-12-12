@@ -144,7 +144,7 @@
     <section class="panel panel-findings solo" data-page="findings" aria-labelledby="findings-title">
       <header class="panel-head">
         <h2 id="findings-title">Problems</h2>
-        <p class="hint">One card per project. Each row is a library with a known security hole, worst first.</p>
+        <p class="hint">One card per project, worst first: libraries with a known security hole, then risky places in the project's own code.</p>
       </header>
       <details class="explain">
         <summary>What does this mean?</summary>
@@ -154,6 +154,7 @@
           <li><strong>Risk score</strong> is the public score for the hole, from 0 (harmless) to 10 (worst).</li>
           <li><strong>Used by your code</strong> means your code calls the faulty part, so the risk is real. "Maybe used" means SupplyGuard could not tell.</li>
           <li><strong>The small labels</strong> show what was done: fix proposed, issue opened, alert sent, or noted only.</li>
+          <li><strong>In the code</strong> rows come from the code check: the rule that matched, and a link to the file and line on GitHub. A person should look at each one; some are harmless in context.</li>
         </ul>
       </details>
       <div id="repos" class="repo-list">
