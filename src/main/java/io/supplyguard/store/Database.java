@@ -85,7 +85,19 @@ public final class Database implements AutoCloseable {
                             + "repo TEXT PRIMARY KEY, head TEXT NOT NULL,"
                             + " status TEXT NOT NULL CHECK(status IN('running','done','failed')),"
                             + " started_at INTEGER NOT NULL, finished_at INTEGER, error TEXT,"
-                            + " findings TEXT NOT NULL DEFAULT '[]')");
+                            + " findings TEXT NOT NULL DEFAULT '[]')",
+                    // The History page's list of checks: one row per finished library or code
+                    // check, so the history shows checks that found nothing to decide.
+                    "CREATE TABLE IF NOT EXISTS check_log("
+                            + "id INTEGER PRIMARY KEY AUTOINCREMENT, time INTEGER NOT NULL,"
+                            + " repo TEXT NOT NULL,"
+                            + " kind TEXT NOT NULL CHECK(kind IN('library','code')),"
+                            + " commit_id TEXT, ok INTEGER NOT NULL CHECK(ok IN(0,1)),"
+                            + " problems INTEGER NOT NULL CHECK(problems >= 0),"
+                            + " detail TEXT NOT NULL)",
+                    "CREATE INDEX IF NOT EXISTS check_log_by_repo ON check_log(repo, id)",
+                    "CREATE TRIGGER IF NOT EXISTS check_log_no_update BEFORE UPDATE ON check_log"
+                            + " BEGIN SELECT RAISE(ABORT, 'check_log rows are append-only'); END");
 
     private final Connection connection;
     private final Clock clock;

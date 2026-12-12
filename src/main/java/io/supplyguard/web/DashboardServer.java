@@ -212,6 +212,7 @@ public final class DashboardServer implements AutoCloseable {
                     case "/api/findings" -> json(exchange, data.findings());
                     case "/api/policy" -> json(exchange, data.policy());
                     case "/api/audit" -> json(exchange, data.audit(query(exchange)));
+                    case "/api/checks" -> json(exchange, data.checks(query(exchange)));
                     default -> asset(exchange, path);
                 }
             } catch (IllegalArgumentException e) {

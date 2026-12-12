@@ -4,6 +4,7 @@ import io.supplyguard.actions.Checkout;
 import io.supplyguard.codescan.CodeFinding;
 import io.supplyguard.codescan.CodeScanException;
 import io.supplyguard.codescan.CodeScanner;
+import io.supplyguard.store.CheckLog;
 import io.supplyguard.store.CodeScans;
 import java.io.IOException;
 import java.nio.file.Files;
@@ -12,6 +13,7 @@ import java.time.Duration;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -31,12 +33,14 @@ final class CodeScanFlow implements AutoCloseable {
     private final Checkout checkout;
     private final CodeScanner scanner;
     private final CodeScans store;
+    private final CheckLog log;
     private final ExecutorService worker;
 
-    CodeScanFlow(Checkout checkout, CodeScanner scanner, CodeScans store) {
+    CodeScanFlow(Checkout checkout, CodeScanner scanner, CodeScans store, CheckLog log) {
         this.checkout = Objects.requireNonNull(checkout, "checkout");
         this.scanner = Objects.requireNonNull(scanner, "scanner");
         this.store = Objects.requireNonNull(store, "store");
+        this.log = Objects.requireNonNull(log, "log");
         this.worker =
                 Executors.newSingleThreadExecutor(
                         r -> {
@@ -55,29 +59,45 @@ final class CodeScanFlow implements AutoCloseable {
         if (!store.start(repo, head)) {
             return false;
         }
-        worker.execute(() -> run(repo, branch));
+        worker.execute(() -> run(repo, branch, head));
         return true;
     }
 
-    private void run(String repo, String branch) {
+    private void run(String repo, String branch, String head) {
         Path dir = null;
         try {
             dir = checkout.checkout(repo, branch);
             List<CodeFinding> found = scanner.scan(dir);
             store.finish(repo, found);
+            log.record(
+                    repo,
+                    CheckLog.Kind.CODE,
+                    Optional.of(head),
+                    true,
+                    found.size(),
+                    found.isEmpty()
+                            ? "No risky code found"
+                            : found.size()
+                                    + (found.size() == 1 ? " risky place" : " risky places")
+                                    + " found in its code");
             LOG.info("Code check of {}: {} findings", repo, found.size());
         } catch (CodeScanException e) {
-            store.fail(repo, e.getMessage());
+            failed(repo, head, e.getMessage());
         } catch (IOException e) {
-            store.fail(repo, "SupplyGuard could not download the code of " + repo + ".");
+            failed(repo, head, "SupplyGuard could not download the code of " + repo + ".");
         } catch (RuntimeException e) {
             LOG.warn("Code check of {} failed: {}", repo, e.toString());
-            store.fail(repo, "The code check failed. Press Scan now to try again.");
+            failed(repo, head, "The code check failed. Press Scan now to try again.");
         } finally {
             if (dir != null) {
                 deleteQuietly(dir);
             }
         }
+    }
+
+    private void failed(String repo, String head, String why) {
+        store.fail(repo, why);
+        log.record(repo, CheckLog.Kind.CODE, Optional.of(head), false, 0, why);
     }
 
     /** Waits for queued checks; for tests. */

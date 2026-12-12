@@ -267,15 +267,34 @@
           </label>
         </div>
       </header>
-      <p class="hint" id="audit-note">Newest first. Each row is one action and the rule that chose it.</p>
       <details class="explain">
         <summary>What does this mean?</summary>
         <ul>
-          <li>Every decision is written down here and can never be changed or deleted, so you can always see why something happened.</li>
+          <li><strong>Checks</strong> lists every time SupplyGuard looked at a project: its libraries after each new commit or security notice, and its own code. A check that found nothing is listed too.</li>
+          <li><strong>Decisions</strong> are what your rules chose to do about each library problem: propose a fix, open an issue, send an alert, or just note it. Problems in a project's own code are shown on the Problems page for a person to review.</li>
+          <li>Every check and decision is written down here and can never be changed or deleted, so you can always see why something happened.</li>
           <li><strong>Rule</strong> is the line in your rules that decided it. <strong>Rules version</strong> is a short code for the exact rules in use at that moment.</li>
           <li><strong>Trigger</strong> is the change or alert that started the check.</li>
         </ul>
       </details>
+      <h3 class="sub-title">Checks</h3>
+      <p class="hint">Each time SupplyGuard checked a project, newest first.</p>
+      <div class="table-wrap">
+        <table class="log" id="checks">
+          <thead>
+            <tr>
+              <th scope="col">Time</th>
+              <th scope="col">Project</th>
+              <th scope="col">What</th>
+              <th scope="col">Result</th>
+              <th scope="col">Commit</th>
+            </tr>
+          </thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <h3 class="sub-title">Decisions</h3>
+      <p class="hint" id="audit-note">Newest first. Each row is one action and the rule that chose it.</p>
       <div class="table-wrap">
         <table class="log" id="audit">
           <thead>
