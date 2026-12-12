@@ -31,8 +31,13 @@ import java.util.stream.Stream;
  * folder, so log lines cannot mix with them.
  */
 public final class SemgrepScanner implements CodeScanner {
-    /** The Semgrep image used. */
-    public static final String IMAGE = "semgrep/semgrep:latest";
+    /**
+     * The Semgrep image used, pinned by version and digest so every run uses the same scanner;
+     * Docker refuses an image under this name with any other content. Change both together.
+     */
+    public static final String IMAGE =
+            "semgrep/semgrep:1.188.0"
+                    + "@sha256:6b9720fe4840fd9469f9189ce61a8cfa5ff6200c786e7ef5a822c3ec58f880c8";
 
     /** The Semgrep rule set: the community's default rules for common languages and secrets. */
     public static final String RULES = "p/default";
