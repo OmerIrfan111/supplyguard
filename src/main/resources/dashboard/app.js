@@ -484,6 +484,7 @@
       state.paused = !state.paused;
       pause.setAttribute("aria-pressed", String(state.paused));
       pause.textContent = state.paused ? "Resume updates" : "Pause updates";
+      document.body.classList.toggle("paused", state.paused);
       if (state.paused) {
         clearTimeout(state.timer);
         setStatus("paused", "Paused");

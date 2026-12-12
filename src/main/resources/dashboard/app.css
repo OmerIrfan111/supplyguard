@@ -34,6 +34,8 @@
   --sans: "Archivo", "Segoe UI", system-ui, sans-serif;
   --mono: "Cascadia Mono", "SF Mono", ui-monospace, Consolas, monospace;
   --ease: cubic-bezier(0.25, 1, 0.5, 1);
+  /* a stronger ease-out for things that answer the pointer or arrive on screen */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
 * { box-sizing: border-box; }
@@ -48,11 +50,16 @@ body {
   font-stretch: 100%;
   -webkit-font-smoothing: antialiased;
   font-variant-numeric: tabular-nums;
+  -webkit-tap-highlight-color: transparent;
   padding: 28px clamp(12px, 3vw, 40px) 40px;
 }
 
 a { color: inherit; }
+a, button, summary, label { touch-action: manipulation; }
+h1, h2, h3 { text-wrap: balance; }
+p, li, dd { text-wrap: pretty; }
 :focus-visible { outline: 3px solid var(--ink); outline-offset: 3px; }
+.btn:focus-visible, .jump-card:focus-visible, .seg:focus-visible { outline-offset: 5px; }
 
 .skip {
   position: absolute; left: 12px; top: -60px;
@@ -99,8 +106,12 @@ a { color: inherit; }
   display: flex; gap: 22px; list-style: none; margin: 0; padding: 0;
   font-weight: 500; font-size: 15px;
 }
-.nav-links a { text-decoration: none; padding: 4px 0; border-bottom: 2px solid transparent; }
-.nav-links a:hover { border-bottom-color: var(--ink); }
+.nav-links a { position: relative; text-decoration: none; padding: 4px 0; }
+.nav-links a::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--ink);
+  transform: scaleX(0); transform-origin: left; transition: transform 200ms var(--ease-out);
+}
+.nav-links a[aria-current="page"]::after { display: none; }
 .nav-links a[aria-current="page"] {
   font-weight: 800; background: var(--yellow); border: var(--line-thin); border-bottom-width: 2px;
   padding: 3px 10px; box-shadow: 3px 3px 0 var(--ink);
@@ -138,10 +149,10 @@ a { color: inherit; }
   padding: 10px 16px;
   cursor: pointer;
   box-shadow: var(--shadow-sm);
-  transition: transform 120ms var(--ease), box-shadow 120ms var(--ease);
+  transition: transform 160ms var(--ease-out), box-shadow 160ms var(--ease-out), background-color 160ms ease;
+  user-select: none;
 }
-.btn:hover { transform: translate(-1px, -1px); box-shadow: 5px 5px 0 var(--ink); }
-.btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
+.btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); transition-duration: 80ms; }
 .btn-purple { background: var(--purple); }
 .btn-yellow { background: var(--yellow); }
 .btn-big { font-size: 18px; padding: 14px 18px 14px 22px; min-width: 250px; justify-content: space-between; }
@@ -235,8 +246,8 @@ a { color: inherit; }
   font-size: 13px;
 }
 .frame-foot p { margin: 0; }
-.foot-facts { display: flex; gap: 10px; list-style: none; margin: 0; padding: 0; }
-.foot-facts li { border: var(--line-thin); background: var(--paper); padding: 3px 10px; border-radius: 999px; font-weight: 500; }
+.foot-facts { display: flex; flex-wrap: wrap; gap: 8px 10px; list-style: none; margin: 0; padding: 0; }
+.foot-facts li { border: var(--line-thin); background: var(--paper); padding: 3px 10px; border-radius: 999px; font-weight: 500; white-space: nowrap; }
 .foot-facts .n { font-weight: 800; }
 .foot-facts li.warn { background: var(--red); }
 
@@ -284,14 +295,14 @@ a { color: inherit; }
   display: grid; grid-template-rows: auto 1fr auto; gap: 6px;
   padding: 16px 18px 18px; min-height: 172px;
   border: var(--line); box-shadow: var(--shadow); text-decoration: none; color: var(--ink);
-  transition: transform 120ms var(--ease), box-shadow 120ms var(--ease);
+  transition: transform 180ms var(--ease-out), box-shadow 180ms var(--ease-out);
   position: relative;
 }
 .jump-card::after {
   content: "→"; position: absolute; right: 16px; top: 12px; font-size: 26px; font-weight: 900;
+  transition: transform 200ms var(--ease-out);
 }
-.jump-card:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--ink); }
-.jump-card:active { transform: translate(6px, 6px); box-shadow: 0 0 0 var(--ink); }
+.jump-card:active { transform: translate(6px, 6px); box-shadow: 0 0 0 var(--ink); transition-duration: 80ms; }
 .jump-name { font-size: 14px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; }
 .jump-n { font-size: 56px; font-weight: 900; font-stretch: 118%; line-height: 1; align-self: end; }
 .jump-sub { font-size: 13.5px; font-weight: 500; }
@@ -322,7 +333,7 @@ a { color: inherit; }
 /* plain-language help: "What does this mean?" under a panel title */
 .explain { margin: 0 0 14px; border: var(--line-thin); background: var(--yellow); box-shadow: var(--shadow-sm); }
 .explain summary {
-  cursor: pointer; padding: 8px 12px; font-size: 14px; font-weight: 700; list-style: none;
+  cursor: pointer; user-select: none; transition: background-color 160ms ease; padding: 8px 12px; font-size: 14px; font-weight: 700; list-style: none;
   display: flex; align-items: center; gap: 8px;
 }
 .explain summary::-webkit-details-marker { display: none; }
@@ -331,6 +342,7 @@ a { color: inherit; }
   border: 2px solid var(--ink); border-radius: 50%; background: var(--paper); font-size: 12px; font-weight: 900;
 }
 .explain[open] summary { border-bottom: 2px solid var(--ink); }
+.explain[open] > :not(summary) { animation: page-in 200ms var(--ease-out); }
 .explain ul, .explain p { margin: 0; padding: 10px 14px 12px 34px; font-size: 14px; line-height: 1.5; max-width: 90ch; }
 .explain p { padding-left: 14px; }
 .explain p + ul { padding-top: 0; }
@@ -464,10 +476,11 @@ a { color: inherit; }
 .seg {
   font: 600 13px/1 var(--sans); color: var(--ink); background: transparent; border: 0;
   border-left: var(--line-thin); padding: 8px 12px; cursor: pointer;
+  transition: background-color 140ms ease, color 140ms ease;
 }
+.seg:active:not([aria-pressed="true"]) { background: var(--yellow); }
 .seg:first-child { border-left: 0; }
 .seg[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
-.seg:hover:not([aria-pressed="true"]) { background: var(--yellow); }
 
 .check { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-size: 13px; cursor: pointer; }
 .check input { width: 18px; height: 18px; accent-color: var(--ink); }
@@ -494,15 +507,46 @@ a { color: inherit; }
 
 /* ---------- motion ---------- */
 
-.n.tick { animation: bump 500ms var(--ease); }
-@keyframes bump { 0% { transform: translateY(-3px); } 100% { transform: none; } }
+/* a changed number nudges once; it updates every 2 s, so the nudge stays small and short */
+.n { display: inline-block; }
+.n.tick { animation: bump 240ms var(--ease-out); }
+@keyframes bump { from { transform: translateY(-3px); } to { transform: none; } }
 @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+body.paused .live-stage.active dt::after { animation: none; }
 
 body.stale .panels, body.stale .hero { opacity: 0.6; }
+.panels, .hero { transition: opacity 200ms ease; }
 
+/* a page arrives: each shown block rises a few pixels and fades in, the later ones a beat
+   behind. display:none restarts the animation, so it runs on load and on every page change. */
+@keyframes page-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+.routed [data-page].on { animation: page-in 260ms var(--ease-out) both; }
+.routed .hero.on { animation-delay: 40ms; }
+.routed .jump.on, .routed .panel.on { animation-delay: 90ms; }
+.routed .panel.on ~ .panel.on { animation-delay: 140ms; }
+
+/* hover only where a real pointer hovers, so a tap never leaves a card stuck lifted */
+@media (hover: hover) and (pointer: fine) {
+  .nav-links a:hover::after { transform: scaleX(1); }
+  .btn:hover { transform: translate(-2px, -2px); box-shadow: 6px 6px 0 var(--ink); }
+  .btn:active { transform: translate(4px, 4px); box-shadow: 0 0 0 var(--ink); }
+  .jump-card:hover { transform: translate(-2px, -2px); box-shadow: 8px 8px 0 var(--ink); }
+  .jump-card:hover::after { transform: translateX(4px); }
+  .jump-card:active { transform: translate(6px, 6px); box-shadow: 0 0 0 var(--ink); }
+  .explain summary:hover { background: var(--paper); }
+  .seg:hover:not([aria-pressed="true"]) { background: var(--yellow); }
+}
+
+/* reduced motion: nothing moves, but the fades that explain a change stay */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  .n.tick, .live-stage.active dt::after { animation: none; }
+  .routed [data-page].on, .explain[open] > :not(summary) { animation-name: fade-in; }
+  .btn, .jump-card, .jump-card::after, .nav-links a::after { transition-property: opacity, background-color, box-shadow; }
+  .btn:hover, .btn:active, .jump-card:hover, .jump-card:active, .jump-card:hover::after { transform: none; }
+  .nav-links a::after { transform: none; opacity: 0; }
+  .nav-links a:hover::after { opacity: 1; }
 }
 
 /* ---------- smaller screens ---------- */
@@ -523,6 +567,8 @@ body.stale .panels, body.stale .hero { opacity: 0.6; }
   .nav { flex-wrap: wrap; gap: 12px 20px; }
   .nav-right { margin-left: 0; width: 100%; justify-content: space-between; }
   .nav-links { flex-wrap: wrap; gap: 6px 16px; }
+  .nav-links a { display: inline-flex; align-items: center; min-height: 44px; }
+  .seg, .btn, .explain summary { min-height: 44px; }
   .wordmark { white-space: normal; overflow-wrap: anywhere; }
   .hero { grid-template-columns: 1fr; }
   .hero-left { grid-row: auto; }
