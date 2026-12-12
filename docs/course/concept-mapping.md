@@ -105,10 +105,13 @@ Paths below are relative to `src/main/java/io/supplyguard/` (code) and
 
 ### Bug fix sprint
 
-- **Where:** `docs/course/bugs.md` records three real bugs with symptom, reproduction, location,
-  cause and fix.
-- **Gap:** the brief asks for bugs localized *with runtime assertions*. Our three bugs were caught
-  by failing tests and a timing harness, not by an assertion firing. We did not invent one.
+- **Where:** `docs/course/bugs.md` records five real bugs with symptom, reproduction, location,
+  cause and fix. BUG-4 and BUG-5 were found by the soak runs (`scripts/soak.ps1`); each has a
+  failing test committed before its fix on a `bugfix/*` branch (`EventQueueTest.bug4_...`,
+  `bug5_...`).
+- **Gap:** the brief asks for bugs localized *with runtime assertions*. Our five bugs were caught
+  by failing tests, a timing harness and thread dumps, not by an assertion firing. We did not
+  invent one.
 
 ---
 
@@ -266,10 +269,10 @@ The brief asks for an agentic AI system. SupplyGuard's agency is bounded on purp
 
 | Item | State |
 | --- | --- |
-| Peer code reviews on merged PRs | Missing on all 13 PRs; the team must review and comment |
+| Peer code reviews on merged PRs | Missing on every PR so far; the team must review and comment |
 | Each member commits under their own account | Not yet: all commits are from one account |
-| Bugs localized with runtime assertions | 3 real bugs logged, none caught by an assertion |
+| Bugs localized with runtime assertions | 5 real bugs logged, none caught by an assertion |
 | NVD feed (SRS FR-2) | Not built; only GitHub advisories |
-| Live tests T7.10, T8.9, T8.10, T6.8 | Not run (need real accounts, keys or an overnight run) |
-| Branch coverage | 75.5% overall, below the 85% target |
+| Live tests T7.10, T8.9, T6.8 | Not run (need real accounts or keys) |
+| Branch coverage | 75.6% overall, below the 85% target |
 | Ecosystems | Python and JavaScript only |
