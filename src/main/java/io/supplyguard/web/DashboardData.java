@@ -5,11 +5,13 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.supplyguard.codescan.CodeFinding;
 import io.supplyguard.core.ActionType;
 import io.supplyguard.core.Checks;
 import io.supplyguard.core.Outcome;
 import io.supplyguard.policy.PolicyCompiler;
 import io.supplyguard.store.AuditQueries;
+import io.supplyguard.store.CodeScans;
 import io.supplyguard.store.Database;
 import io.supplyguard.store.EventQueue;
 import io.supplyguard.store.Outbox;
@@ -30,6 +32,7 @@ import java.util.regex.Pattern;
 final class DashboardData {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int DEFAULT_LIMIT = 100;
+    private static final Pattern COMMIT = Pattern.compile("[0-9a-f]{7,40}");
     private static final Pattern GITHUB_URL =
             Pattern.compile("https://github\\.com/[A-Za-z0-9._/-]+$");
 
@@ -40,6 +43,7 @@ final class DashboardData {
     private final Reports reports;
     private final WatchedRepos watched;
     private final RepoScans scans;
+    private final CodeScans code;
 
     DashboardData(Database db) {
         this.queue = new EventQueue(db);
@@ -49,6 +53,7 @@ final class DashboardData {
         this.reports = new Reports(db);
         this.watched = new WatchedRepos(db);
         this.scans = new RepoScans(db);
+        this.code = new CodeScans(db);
     }
 
     /**
@@ -62,6 +67,7 @@ final class DashboardData {
         watched.list().forEach(w -> watchedByName.put(w.name(), w));
         Map<String, RepoScans.Scan> latest = scans.latestScans();
         Map<String, Integer> waiting = scans.waiting();
+        Map<String, CodeScans.Scan> codeScans = code.all();
         TreeSet<String> names = new TreeSet<>(watchedByName.keySet());
         names.addAll(latest.keySet());
         names.addAll(waiting.keySet());
@@ -91,8 +97,52 @@ final class DashboardData {
             if (latest.containsKey(name)) {
                 addProblems(problems, scans.decisions(latest.get(name).eventId()));
             }
+            CodeScans.Scan cs = codeScans.get(name);
+            if (cs == null) {
+                r.putNull("code");
+            } else {
+                addCode(r.putObject("code"), name, cs);
+            }
         }
         return root;
+    }
+
+    /** One repository's latest code check (FR-22); every text in it is untrusted. */
+    private static void addCode(ObjectNode out, String repo, CodeScans.Scan cs) {
+        out.put("status", cs.status().name().toLowerCase(java.util.Locale.ROOT));
+        out.put("startedAt", cs.startedAt().toString());
+        putOptional(out, "finishedAt", cs.finishedAt().map(Instant::toString));
+        putOptional(out, "error", cs.error());
+        ArrayNode list = out.putArray("findings");
+        for (CodeFinding f : cs.findings()) {
+            ObjectNode n = list.addObject();
+            n.put("rule", f.rule());
+            n.put("ruleName", f.rule().substring(f.rule().lastIndexOf('.') + 1));
+            n.put("path", f.path());
+            n.put("line", f.line());
+            n.put("severity", f.severity().name());
+            n.put("message", f.message());
+            putOptional(n, "cwe", f.cwe());
+            putOptional(n, "url", codeUrl(repo, cs.head(), f));
+        }
+    }
+
+    /** The GitHub address of a finding's line, built only from checked parts. */
+    static Optional<String> codeUrl(String repo, String head, CodeFinding f) {
+        if (!COMMIT.matcher(head).matches() || !CodeFinding.safePath(f.path())) {
+            return Optional.empty();
+        }
+        StringBuilder path = new StringBuilder();
+        for (String part : f.path().split("/")) {
+            if (path.length() > 0) {
+                path.append('/');
+            }
+            path.append(
+                    java.net.URLEncoder.encode(part, java.nio.charset.StandardCharsets.UTF_8)
+                            .replace("+", "%20"));
+        }
+        return Optional.of(
+                "https://github.com/" + repo + "/blob/" + head + "/" + path + "#L" + f.line());
     }
 
     private static void addProblems(ArrayNode out, java.util.List<RepoScans.Decision> rows) {

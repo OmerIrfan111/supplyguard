@@ -194,13 +194,23 @@
     return a;
   }
 
+  // Findings in the project's own code, from its latest finished code check.
+  function codeFindings(p) {
+    return p.code && p.code.status === "done" ? p.code.findings : [];
+  }
+
   function projectStatus(p) {
     if (p.lastError) return { cls: "error", text: "Cannot read" };
     if (p.waiting > 0 || (p.watched && !p.scanned)) return { cls: "checking", text: "Checking" };
     if (!p.scanned) return { cls: "idle", text: "Not scanned" };
-    const n = p.problems.length;
-    if (n === 0) return { cls: "safe", text: "Safe" };
-    const worst = p.problems.reduce(
+    const all = p.problems.concat(codeFindings(p));
+    const n = all.length;
+    if (n === 0) {
+      if (p.code && p.code.status === "running") return { cls: "checking", text: "Checking code" };
+      const codeOk = p.code && p.code.status === "done";
+      return { cls: "safe", text: codeOk ? "Safe" : "Libraries safe" };
+    }
+    const worst = all.reduce(
       (w, f) => Math.max(w, SEVERITY_RANK[f.severity] || 0), 0);
     const cls = worst >= 3 ? "danger" : "warn";
     return { cls, text: n === 1 ? "1 problem" : n + " problems" };
@@ -236,9 +246,10 @@
 
     if (p.lastError) card.append(el("p", "project-why", p.lastError));
 
-    if (status.cls === "safe") {
+    if (p.scanned && p.problems.length === 0) {
       card.append(el("p", "project-safe", "No known security problems in its libraries."));
     } else if (p.problems.length > 0) {
+      card.append(el("h4", "project-sub", "Libraries"));
       const list = el("ul", "project-problems");
       const sorted = [...p.problems].sort(
         (a, b) => (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0)
@@ -260,6 +271,8 @@
       }
     }
 
+    if (p.watched || p.code) card.append(renderCode(p));
+
     if (state.canConnect && p.watched) {
       const actions = el("footer", "project-actions");
       const scan = el("button", "btn btn-small", "Scan now");
@@ -277,6 +290,68 @@
       card.append(actions);
     }
     return card;
+  }
+
+  const SHOWN_CODE = 3;
+
+  // Only the first sentence of a rule's message, so a card stays short; the full text is a tooltip.
+  function shortMessage(text) {
+    const s = String(text || "").split(/(?<=\.)\s/)[0];
+    return s.length > 160 ? s.slice(0, 157) + "..." : s;
+  }
+
+  function codeItem(f) {
+    const li = el("li", "problem code-item");
+    li.append(el("span", "sev sev-" + f.severity, SEV_NAME[f.severity] || f.severity));
+    const what = el("span", "problem-what");
+    what.append(el("strong", null, f.ruleName));
+    const where = f.path + ":" + f.line;
+    const link = githubLink(f.url, where, "code-where");
+    what.append(link || el("span", "code-where", where));
+    const msg = el("span", "code-msg", shortMessage(f.message));
+    msg.title = f.message;
+    what.append(msg);
+    li.append(what);
+    return li;
+  }
+
+  function renderCode(p) {
+    const box = el("section", "project-code");
+    box.append(el("h4", "project-sub", "Code"));
+    const c = p.code;
+    if (!c) {
+      box.append(el("p", "project-meta", "Not checked yet."));
+      return box;
+    }
+    if (c.status === "running") {
+      box.append(el("p", "project-meta", "Checking the code now. This takes about a minute."));
+      return box;
+    }
+    if (c.status === "failed") {
+      box.append(el("p", "project-why", c.error || "The code check failed."));
+      return box;
+    }
+    const found = [...c.findings].sort(
+      (a, b) => (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0)
+        || a.path.localeCompare(b.path) || a.line - b.line);
+    if (found.length === 0) {
+      box.append(el("p", "project-safe", "No risky code found" +
+        (c.finishedAt ? " (checked " + ago(c.finishedAt) + ")." : ".")));
+      return box;
+    }
+    const list = el("ul", "project-problems");
+    found.slice(0, SHOWN_CODE).forEach((f) => list.append(codeItem(f)));
+    box.append(list);
+    if (found.length > SHOWN_CODE) {
+      const more = el("details", "code-more");
+      const extra = found.length - SHOWN_CODE;
+      more.append(el("summary", null, "Show " + extra + " more code finding" + (extra === 1 ? "" : "s")));
+      const rest = el("ul", "project-problems");
+      found.slice(SHOWN_CODE).forEach((f) => rest.append(codeItem(f)));
+      more.append(rest);
+      box.append(more);
+    }
+    return box;
   }
 
   function emptyProjects() {
@@ -311,14 +386,21 @@
       return order[projectStatus(a).cls] - order[projectStatus(b).cls] || a.name.localeCompare(b.name);
     });
     const messages = new Map();
+    const opened = new Set();
     for (const node of box.querySelectorAll(".project")) {
       const msg = node.querySelector(".project-msg");
       if (msg && msg.textContent) messages.set(node.dataset.repo, msg.textContent);
+      const more = node.querySelector(".code-more");
+      if (more && more.open) opened.add(node.dataset.repo);
     }
     box.replaceChildren(...(projects.length ? projects.map(renderProject) : [emptyProjects()]));
     for (const [repo, text] of messages) {
       const node = box.querySelector('.project[data-repo="' + CSS.escape(repo) + '"] .project-msg');
       if (node) node.textContent = text;
+    }
+    for (const repo of opened) {
+      const node = box.querySelector('.project[data-repo="' + CSS.escape(repo) + '"] .code-more');
+      if (node) node.open = true;
     }
     const watched = projects.filter((p) => p.watched).length;
     $("#projects-hint").textContent = watched
