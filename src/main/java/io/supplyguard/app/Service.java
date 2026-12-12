@@ -313,9 +313,13 @@ public final class Service implements AutoCloseable {
                         clock.instant()));
     }
 
-    private static String readError(String repo, RuntimeException e) {
+    static String readError(String repo, RuntimeException e) {
         if (e instanceof RateLimitedException) {
             return "GitHub's rate limit was reached; SupplyGuard will try again later";
+        }
+        if (String.valueOf(e.getMessage()).contains("status 401")) {
+            return "GitHub refused the token in SUPPLYGUARD_GITHUB_TOKEN: it is wrong or has"
+                    + " expired. Make a new one and restart SupplyGuard.";
         }
         return "SupplyGuard cannot open "
                 + repo

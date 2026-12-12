@@ -65,6 +65,15 @@ final class OpsCommands {
     /** How often each watched repository's default branch is checked for new commits. */
     static final int REPO_CHECK_MINUTES = 2;
 
+    private static final String DEFAULT_POLICY = "policies/default.policy";
+    static final String TOKEN_HELP =
+            "SupplyGuard needs a GitHub token to read your projects. Create a fine-grained token at"
+                    + " https://github.com/settings/personal-access-tokens/new (repository access:"
+                    + " your projects; permissions: Contents, Pull requests and Issues read and"
+                    + " write), then set it in this terminal before starting. PowerShell:"
+                    + " $env:SUPPLYGUARD_GITHUB_TOKEN = \"<token>\"   bash:"
+                    + " export SUPPLYGUARD_GITHUB_TOKEN=<token>";
+
     private OpsCommands() {}
 
     private static Database open(Path db) {
@@ -242,8 +251,12 @@ final class OpsCommands {
         private final Map<String, String> env;
         private final PrintWriter out;
 
-        @Option(names = "--config", description = "Configuration file.")
-        private Path config = Path.of("config.yaml");
+        @Option(
+                names = "--config",
+                description =
+                        "Configuration file (default config.yaml; without it, built-in defaults"
+                                + " are used).")
+        private Path config;
 
         @Option(names = "--check", description = "Only check the settings, then exit.")
         private boolean check;
@@ -266,14 +279,26 @@ final class OpsCommands {
 
         @Override
         public Integer call() throws IOException, InterruptedException {
-            AppConfig settings = AppConfig.load(config);
+            AppConfig settings;
+            if (config == null && Files.notExists(Path.of("config.yaml"))) {
+                settings = AppConfig.defaults();
+                out.println(
+                        "No config.yaml in this folder, so the built-in defaults are used: no AI"
+                                + " model, and projects are connected from the dashboard. Copy"
+                                + " config.example.yaml to config.yaml to change them.");
+            } else {
+                settings = AppConfig.load(config == null ? Path.of("config.yaml") : config);
+            }
+            if (settings.requiredVariables().contains(Secrets.GITHUB_TOKEN)
+                    && env.getOrDefault(Secrets.GITHUB_TOKEN, "").isBlank()) {
+                throw new ConfigException(TOKEN_HELP);
+            }
             Secrets secrets = Secrets.load(env, settings.requiredVariables());
             if (check) {
                 out.println("Settings are valid.");
                 return 0;
             }
-            String policyText =
-                    Files.readString(Path.of(settings.policyFile()), StandardCharsets.UTF_8);
+            String policyText = policyText(settings.policyFile());
             Path parent = db.toAbsolutePath().getParent();
             if (parent != null) {
                 Files.createDirectories(parent);
@@ -298,7 +323,9 @@ final class OpsCommands {
                                     deliverers.put(
                                             Channel.SLACK, new SlackNotifier(http, URI.create(u))));
             Optional<LlmClient> model =
-                    Optional.of(LlmFactory.create(settings.llm(), secrets, http, clock));
+                    settings.llm().provider().equals("none")
+                            ? Optional.empty()
+                            : Optional.of(LlmFactory.create(settings.llm(), secrets, http, clock));
             SystemProcesses processes = new SystemProcesses();
             Service.Parts parts =
                     new Service.Parts(
@@ -372,6 +399,23 @@ final class OpsCommands {
                     dashboard.close();
                 }
                 return 0;
+            }
+        }
+
+        private static String policyText(String file) throws IOException {
+            Path path = Path.of(file);
+            if (Files.exists(path)) {
+                return Files.readString(path, StandardCharsets.UTF_8);
+            }
+            if (!file.equals(DEFAULT_POLICY)) {
+                throw new ConfigException("No policy file at " + file);
+            }
+            try (java.io.InputStream in =
+                    RunCommand.class.getResourceAsStream("/" + DEFAULT_POLICY)) {
+                if (in == null) {
+                    throw new ConfigException("No policy file at " + file);
+                }
+                return new String(in.readAllBytes(), StandardCharsets.UTF_8);
             }
         }
 

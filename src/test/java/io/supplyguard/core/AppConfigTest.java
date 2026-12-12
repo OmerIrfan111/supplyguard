@@ -75,6 +75,16 @@ class AppConfigTest {
     }
 
     @Test
+    void fr21_theDefaultsNeedOnlyTheGitHubToken() {
+        AppConfig d = AppConfig.defaults();
+        assertEquals(List.of(), d.repos());
+        assertEquals("none", d.llm().provider());
+        assertEquals(List.of("github"), d.report().channels());
+        assertEquals("policies/default.policy", d.policyFile());
+        assertEquals(Set.of("SUPPLYGUARD_GITHUB_TOKEN"), d.requiredVariables());
+    }
+
+    @Test
     void fr21_aFileWithNoRepositoriesIsAccepted() {
         // FR-21: repositories can be connected from the dashboard instead.
         assertEquals(List.of(), AppConfig.parse("repos: []\n").repos());

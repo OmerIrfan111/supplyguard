@@ -23,7 +23,7 @@ final class ConfigReader {
                     "alerts",
                     "policy_file",
                     "simulator");
-    private static final Set<String> PROVIDERS = Set.of("gemini", "ollama", "mock");
+    private static final Set<String> PROVIDERS = Set.of("gemini", "ollama", "mock", "none");
     private static final Set<String> CHANNELS = Set.of("github", "slack");
 
     private ConfigReader() {}
@@ -91,7 +91,7 @@ final class ConfigReader {
     private static AppConfig.Llm llm(JsonNode node) {
         String provider = text(node, "provider", "gemini");
         if (!PROVIDERS.contains(provider)) {
-            throw new ConfigException("llm.provider must be gemini, ollama or mock");
+            throw new ConfigException("llm.provider must be gemini, ollama, mock or none");
         }
         return new AppConfig.Llm(
                 provider,

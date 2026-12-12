@@ -238,6 +238,22 @@ class ConnectReposTest {
     }
 
     @Test
+    void fr21_aRefusedTokenIsNamedAsTheCause() {
+        String bad =
+                Service.readError(
+                        "me/x",
+                        new io.supplyguard.core.ServiceException(
+                                "GitHub returned status 401", null));
+        assertTrue(bad.contains("refused the token"), bad);
+        String hidden =
+                Service.readError(
+                        "me/x",
+                        new io.supplyguard.core.ServiceException(
+                                "GitHub returned status 404", null));
+        assertTrue(hidden.contains("cannot open me/x"), hidden);
+    }
+
+    @Test
     void fr21_onlyDashboardRepositoriesCanBeDisconnected() {
         MockGitHub gh = world();
         try (Database db = Database.open(dir.resolve("d.db"), clock);
