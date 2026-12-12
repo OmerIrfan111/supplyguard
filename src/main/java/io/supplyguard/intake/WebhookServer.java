@@ -81,8 +81,33 @@ public final class WebhookServer implements AutoCloseable {
             Set<String> repos,
             Predicate<TelemetryRecord> sink,
             Clock clock) {
+        return start(address, secret, Set.copyOf(repos)::contains, sink, clock);
+    }
+
+    /**
+     * Starts the receiver with a changing set of repositories, such as those watched from the
+     * dashboard (FR-21).
+     *
+     * @param address where to listen; use loopback behind a webhook relay
+     * @param secret the shared webhook secret; never logged
+     * @param watched tells whether a repository (owner/name, untrusted text) is watched now
+     * @param sink stores an event and tells whether it was new
+     * @param clock gives receive times
+     * @return the running server
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException if secret is blank
+     * @throws ServiceException if the port cannot be opened
+     * @requires watched and sink are thread-safe
+     * @ensures the server answers until close
+     */
+    public static WebhookServer start(
+            InetSocketAddress address,
+            String secret,
+            Predicate<String> watched,
+            Predicate<TelemetryRecord> sink,
+            Clock clock) {
         Checks.text(secret, "secret");
-        Set<String> known = Set.copyOf(repos);
+        Predicate<String> known = Objects.requireNonNull(watched, "watched");
         Objects.requireNonNull(sink, "sink");
         Objects.requireNonNull(clock, "clock");
         byte[] key = secret.getBytes(StandardCharsets.UTF_8);
@@ -124,7 +149,7 @@ public final class WebhookServer implements AutoCloseable {
     private static void handle(
             HttpExchange ex,
             byte[] key,
-            Set<String> repos,
+            Predicate<String> repos,
             Predicate<TelemetryRecord> sink,
             Clock clock)
             throws IOException {
@@ -186,12 +211,12 @@ public final class WebhookServer implements AutoCloseable {
         }
     }
 
-    private static String ignoreReason(JsonNode push, Set<String> repos) {
+    private static String ignoreReason(JsonNode push, Predicate<String> repos) {
         JsonNode repository = push.path("repository");
         String repo = repository.path("full_name").asText("");
         String ref = push.path("ref").asText("");
         String sha = push.path("after").asText("");
-        if (!repos.contains(repo)) {
+        if (!repos.test(repo)) {
             return "unknown repository";
         }
         if (repository.path("fork").asBoolean(false)) {

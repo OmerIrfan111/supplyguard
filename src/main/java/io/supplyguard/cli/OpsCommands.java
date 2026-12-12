@@ -26,6 +26,7 @@ import io.supplyguard.store.AuditQueries;
 import io.supplyguard.store.AuditStore;
 import io.supplyguard.store.Database;
 import io.supplyguard.web.DashboardServer;
+import io.supplyguard.web.RepoControl;
 import java.io.IOException;
 import java.io.PrintWriter;
 import java.net.InetAddress;
@@ -42,13 +43,11 @@ import java.util.EnumMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.ScheduledExecutorService;
 import java.util.concurrent.TimeUnit;
-import java.util.stream.Collectors;
 import picocli.CommandLine.Command;
 import picocli.CommandLine.Model.CommandSpec;
 import picocli.CommandLine.Option;
@@ -62,6 +61,9 @@ import picocli.CommandLine.Spec;
  */
 final class OpsCommands {
     private static final int USAGE_ERROR = 2;
+
+    /** How often each watched repository's default branch is checked for new commits. */
+    static final int REPO_CHECK_MINUTES = 2;
 
     private OpsCommands() {}
 
@@ -308,31 +310,33 @@ final class OpsCommands {
                                     processes, Duration.ofMinutes(10), Duration.ofMinutes(10)),
                             deliverers,
                             Path.of("reports"));
-            Set<String> repos =
-                    settings.repos().stream().map(AppConfig.Repo::name).collect(Collectors.toSet());
-            String hookSecret =
-                    secrets.get(Secrets.WEBHOOK_SECRET)
-                            .orElseThrow(
-                                    () -> new ConfigException("Set " + Secrets.WEBHOOK_SECRET));
+            Optional<String> hookSecret = secrets.get(Secrets.WEBHOOK_SECRET);
             try (Database database = Database.open(db, clock);
                     Service service = Service.start(settings, database, policyText, parts, clock)) {
                 WebhookServer hooks =
-                        WebhookServer.start(
-                                new InetSocketAddress(
-                                        InetAddress.getLoopbackAddress(), webhookPort),
-                                hookSecret,
-                                repos,
-                                service::enqueue,
-                                clock);
+                        hookSecret.isEmpty()
+                                ? null
+                                : WebhookServer.start(
+                                        new InetSocketAddress(
+                                                InetAddress.getLoopbackAddress(), webhookPort),
+                                        hookSecret.get(),
+                                        service::watches,
+                                        service::enqueue,
+                                        clock);
                 DashboardServer dashboard =
                         dashboardPort == null
                                 ? null
                                 : DashboardServer.start(
                                         database,
                                         new InetSocketAddress(
-                                                InetAddress.getLoopbackAddress(), dashboardPort));
+                                                InetAddress.getLoopbackAddress(), dashboardPort),
+                                        Optional.of(control(service)));
                 ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
-                timer.execute(() -> guarded(service::catchUp));
+                timer.scheduleWithFixedDelay(
+                        () -> guarded(service::checkRepos),
+                        0,
+                        REPO_CHECK_MINUTES,
+                        TimeUnit.MINUTES);
                 timer.scheduleWithFixedDelay(
                         () -> guarded(service::pollFeed),
                         0,
@@ -340,26 +344,52 @@ final class OpsCommands {
                         TimeUnit.MINUTES);
                 timer.scheduleWithFixedDelay(() -> guarded(service::tick), 1, 1, TimeUnit.MINUTES);
                 out.println(
-                        "SupplyGuard is running. Webhooks: http://127.0.0.1:"
-                                + hooks.port()
-                                + "/webhook"
+                        "SupplyGuard is running."
                                 + (dashboard == null
                                         ? ""
-                                        : "  Dashboard: http://127.0.0.1:"
-                                                + dashboard.port()
-                                                + "/"));
+                                        : " Dashboard: http://127.0.0.1:" + dashboard.port() + "/")
+                                + (hooks == null
+                                        ? " No webhook secret is set, so new commits are found"
+                                                + " by checking each repository every "
+                                                + REPO_CHECK_MINUTES
+                                                + " minutes."
+                                        : " Webhooks: http://127.0.0.1:"
+                                                + hooks.port()
+                                                + "/webhook"));
                 out.println("Press Ctrl+C to stop.");
                 out.flush();
                 CountDownLatch stop = new CountDownLatch(1);
                 Runtime.getRuntime().addShutdownHook(new Thread(stop::countDown));
                 stop.await();
                 timer.shutdownNow();
-                hooks.close();
+                if (hooks != null) {
+                    hooks.close();
+                }
                 if (dashboard != null) {
                     dashboard.close();
                 }
                 return 0;
             }
+        }
+
+        private static RepoControl control(Service service) {
+            return new RepoControl() {
+                @Override
+                public Connected connect(String repo, Optional<AppConfig.TestSettings> test) {
+                    Service.Connected c = service.connect(repo, test);
+                    return new Connected(c.repo(), c.defaultBranch(), c.manifests(), c.queued());
+                }
+
+                @Override
+                public boolean scan(String repo) {
+                    return service.scanNow(repo);
+                }
+
+                @Override
+                public boolean disconnect(String repo) {
+                    return service.disconnect(repo);
+                }
+            };
         }
 
         private static void guarded(Runnable task) {

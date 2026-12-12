@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import io.supplyguard.core.ActionType;
 import io.supplyguard.core.Checks;
 import io.supplyguard.core.Outcome;
 import io.supplyguard.policy.PolicyCompiler;
@@ -13,22 +14,32 @@ import io.supplyguard.store.Database;
 import io.supplyguard.store.EventQueue;
 import io.supplyguard.store.Outbox;
 import io.supplyguard.store.PolicyVersions;
+import io.supplyguard.store.RepoScans;
 import io.supplyguard.store.Reports;
+import io.supplyguard.store.WatchedRepos;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.Optional;
+import java.util.TreeSet;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /** Builds the dashboard's JSON documents from the database. Stateless apart from its stores. */
 final class DashboardData {
     private static final ObjectMapper JSON = new ObjectMapper();
     private static final int DEFAULT_LIMIT = 100;
+    private static final Pattern GITHUB_URL =
+            Pattern.compile("https://github\\.com/[A-Za-z0-9._/-]+$");
 
     private final EventQueue queue;
     private final AuditQueries audit;
     private final PolicyVersions policies;
     private final Outbox outbox;
     private final Reports reports;
+    private final WatchedRepos watched;
+    private final RepoScans scans;
 
     DashboardData(Database db) {
         this.queue = new EventQueue(db);
@@ -36,6 +47,112 @@ final class DashboardData {
         this.policies = new PolicyVersions(db);
         this.outbox = new Outbox(db);
         this.reports = new Reports(db);
+        this.watched = new WatchedRepos(db);
+        this.scans = new RepoScans(db);
+    }
+
+    /**
+     * Every repository the agent watches or has scanned, with the problems its latest finished scan
+     * found and the pull requests and issues opened for them (FR-21).
+     */
+    ObjectNode repos(boolean canConnect) {
+        ObjectNode root = JSON.createObjectNode();
+        root.put("canConnect", canConnect);
+        Map<String, WatchedRepos.Watched> watchedByName = new LinkedHashMap<>();
+        watched.list().forEach(w -> watchedByName.put(w.name(), w));
+        Map<String, RepoScans.Scan> latest = scans.latestScans();
+        Map<String, Integer> waiting = scans.waiting();
+        TreeSet<String> names = new TreeSet<>(watchedByName.keySet());
+        names.addAll(latest.keySet());
+        names.addAll(waiting.keySet());
+        ArrayNode list = root.putArray("repos");
+        for (String name : names) {
+            ObjectNode r = list.addObject();
+            r.put("name", name);
+            WatchedRepos.Watched w = watchedByName.get(name);
+            r.put("watched", w != null);
+            if (w == null) {
+                r.putNull("source");
+                r.putNull("lastChecked");
+                r.putNull("lastError");
+            } else {
+                r.put("source", w.source().name().toLowerCase(java.util.Locale.ROOT));
+                r.put("addedAt", w.addedAt().toString());
+                putOptional(r, "lastChecked", w.lastChecked().map(Instant::toString));
+                putOptional(r, "lastError", w.lastError());
+            }
+            r.put("waiting", waiting.getOrDefault(name, 0));
+            r.put("scanned", latest.containsKey(name));
+            putOptional(
+                    r,
+                    "lastScan",
+                    Optional.ofNullable(latest.get(name)).map(sc -> sc.receivedAt().toString()));
+            ArrayNode problems = r.putArray("problems");
+            if (latest.containsKey(name)) {
+                addProblems(problems, scans.decisions(latest.get(name).eventId()));
+            }
+        }
+        return root;
+    }
+
+    private static void addProblems(ArrayNode out, java.util.List<RepoScans.Decision> rows) {
+        Map<String, ObjectNode> byFinding = new LinkedHashMap<>();
+        for (RepoScans.Decision d : rows) {
+            ObjectNode p =
+                    byFinding.computeIfAbsent(
+                            d.findingId(),
+                            id -> {
+                                ObjectNode n = out.addObject();
+                                n.put("findingId", id);
+                                JsonNode facts = parse(d.inputJson());
+                                for (String key :
+                                        new String[] {
+                                            "advisory",
+                                            "package",
+                                            "version",
+                                            "ecosystem",
+                                            "severity",
+                                            "reachability",
+                                            "fixedVersion"
+                                        }) {
+                                    n.put(key, facts.path(key).asText(""));
+                                }
+                                n.put("direct", facts.path("direct").asBoolean(false));
+                                n.putNull("fixUrl");
+                                n.putNull("issueUrl");
+                                n.putArray("actions");
+                                return n;
+                            });
+            ((ArrayNode) p.get("actions"))
+                    .addObject()
+                    .put("action", d.action().name())
+                    .put("outcome", d.outcome().name());
+            Optional<String> url = githubUrl(d.detail());
+            boolean worked = d.outcome() == Outcome.SUCCEEDED || d.outcome() == Outcome.DUPLICATE;
+            if (url.isPresent() && d.action() == ActionType.OPEN_FIX_PR && worked) {
+                p.put("fixUrl", url.get());
+            } else if (url.isPresent()
+                    && (d.action() == ActionType.OPEN_TICKET
+                            || (d.action() == ActionType.OPEN_FIX_PR
+                                    && d.outcome() == Outcome.FAILED))) {
+                p.put("issueUrl", url.get());
+            }
+        }
+    }
+
+    /** The GitHub address an action detail ends with; anything else is ignored. */
+    static Optional<String> githubUrl(String detail) {
+        int space = detail.lastIndexOf(' ');
+        Matcher m = GITHUB_URL.matcher(detail.substring(space + 1));
+        return m.matches() ? Optional.of(m.group()) : Optional.empty();
+    }
+
+    private static void putOptional(ObjectNode node, String key, Optional<String> value) {
+        if (value.isPresent()) {
+            node.put(key, value.get());
+        } else {
+            node.putNull(key);
+        }
     }
 
     /** The active policy text, one entry per line, so the page can mark the lines that fired. */
