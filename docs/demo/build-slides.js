@@ -124,7 +124,7 @@ const MASCOT_DATA = "image/svg+xml;base64," + Buffer.from(MASCOT).toString("base
   frame(s, "What happens on a push");
   const steps = [
     [K.yellow, "Push", "A developer pushes to a watched repository"],
-    [K.teal, "Webhook", "GitHub sends a signed event; bad signatures are refused"],
+    [K.teal, "Notice", "A signed webhook, or the check every 2 minutes, sees the new commit"],
     [K.purpleSoft, "Queue", "Stored in SQLite, so a crash loses nothing"],
     [K.teal, "Analyse", "Manifests, dependency tree, advisory match"],
     [K.yellow, "Reachable?", "Does the code call the flaw? Sets severity"],
@@ -153,7 +153,7 @@ const MASCOT_DATA = "image/svg+xml;base64," + Buffer.from(MASCOT).toString("base
     text(s, h, { x: x + 0.25, y: 2.0, w: w - 0.5, h: 0.5, fontSize: 18, bold: true });
     text(s, bullets(items, 14), { x: x + 0.25, y: 2.6, w: w - 0.5, h: 2.1 });
   };
-  col(0.85, 2.7, K.yellow, "Intake", ["Webhook server", "Advisory feed poller", "Simulator (offline)"]);
+  col(0.85, 2.7, K.yellow, "Intake", ["Repository check", "Webhook (optional)", "Advisory feed poller", "Simulator (offline)"]);
   text(s, "→", { x: 3.6, y: 3.0, w: 0.4, h: 0.6, fontSize: 26, bold: true, align: "center" });
   col(4.05, 2.7, K.teal, "Engine", ["Inbox (message passing)", "Durable event queue", "N repository workers"]);
   text(s, "→", { x: 6.8, y: 3.0, w: 0.4, h: 0.6, fontSize: 26, bold: true, align: "center" });
@@ -568,7 +568,7 @@ TOPIC_SLIDES.forEach((t) => {
   const runs = [
     [K.red, "Run 1", "BUG-4", "After 88 minutes only 7,262 events were done. Each claim re-read every finished event while holding the one database lock.", "Two indexes: the claim went from 7.8 s to 3 ms."],
     [K.orange, "Run 2", "BUG-5", "Much faster, but after 112 minutes it fell behind (38,494 done, 22,322 waiting). A checkRep check read every stored event, twice per call.", "One index: the check went from 45 ms to 0.23 ms."],
-    [K.green, "Run 3", "Fixed build", SOAK3, ""],
+    [K.green, "Run 3", "Fixed", SOAK3, "Both fixes hold."],
   ];
   runs.forEach(([c, h, tag, body, fix], i) => {
     const x = 0.85 + i * 3.95;
@@ -579,7 +579,7 @@ TOPIC_SLIDES.forEach((t) => {
     text(s, body, { x: x + 0.25, y: 2.7, w: 3.15, h: 1.9, fontSize: 14 });
     if (fix) text(s, fix, { x: x + 0.25, y: 4.65, w: 3.15, h: 0.9, fontSize: 14, bold: true });
   });
-  text(s, "Memory stayed flat at about 266 MB in every run: no leak. Each fix came with a failing test first, on a bugfix branch.",
+  text(s, "Memory stayed flat in every run: no leak. Each fix came with a failing test first, on a bugfix branch.",
     { x: 0.85, y: 6.05, w: 11.6, h: 0.6, fontSize: 15, bold: true });
   s.addNotes("scripts/soak.ps1: 100,000 simulated events, 20 a second, 4 workers. Found with timing and jcmd thread dumps. Details in docs/course/bugs.md. BUG-5 is the viva story: the invariant was right, but checking it cost time proportional to the whole history.");
 }
@@ -587,16 +587,16 @@ TOPIC_SLIDES.forEach((t) => {
 // ---- 12. Dashboard -------------------------------------------------------------
 {
   const s = pres.addSlide({ masterName: "PINK" });
-  frame(s, "The operator view");
-  box(s, 0.85, 1.75, 7.6, 4.75, K.paper);
-  s.addImage({ path: path.join(REPO, "docs", "images", "dashboard.png"), x: 0.88, y: 1.78, w: 7.54, h: 4.69, altText: "Dashboard overview" });
+  frame(s, "The dashboard");
+  box(s, 0.85, 1.75, 6.68, 4.75, K.paper);
+  s.addImage({ path: path.join(REPO, "docs", "images", "dashboard.png"), x: 0.88, y: 1.78, w: 6.62, h: 4.69, altText: "Dashboard with the Connect a project form and project cards" });
   text(s, bullets([
-    "Overview, Problems, Rules, Actions & alerts, History and Help pages",
-    "Plain words, a \"What does this mean?\" box on every panel",
+    "Connect a project: paste owner/name or a GitHub link",
+    "Each project shows its problems, with Review fix and Scan now",
     "Live: refreshes every 2 seconds",
-    "Read only, local only, works offline",
-  ], 15), { x: 8.85, y: 1.9, w: 3.6, h: 4.4 });
-  s.addNotes("Show the Rules page: each line shows how many decisions it made. Then the Help page.");
+    "Runs on your computer only; rules change in the policy file",
+  ], 15), { x: 7.95, y: 1.9, w: 4.5, h: 4.4 });
+  s.addNotes("FR-21: start.cmd opens this page. Show connecting a project, then the Rules page, where each line shows how many decisions it made.");
 }
 
 
@@ -633,7 +633,7 @@ TOPIC_SLIDES.forEach((t) => {
     "Python and npm manifests only, at the repository root",
     "A flaw deep in the npm tree becomes a ticket, not a fix pull request",
     "One running process per database file",
-    "The dashboard only shows; changes go through the CLI and the policy file",
+    "The dashboard listens on 127.0.0.1 only; it is not a hosted website",
   ], 16), { x: 0.85, y: 1.9, w: 6.6, h: 4.3 });
   box(s, 7.9, 1.85, 4.55, 3.3, K.yellow);
   text(s, "DEMO", { x: 8.2, y: 2.05, w: 4, h: 0.9, fontFace: HEAD, fontSize: 40 });
