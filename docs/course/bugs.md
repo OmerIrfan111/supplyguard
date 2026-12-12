@@ -125,6 +125,13 @@ cause and fix.
   - The reproduction test passes, and the invariant checked is unchanged.
 - **Lesson:** a `checkRep` should cost in proportion to the part of the rep that an operation
   can change. Ours cost in proportion to everything ever stored.
+- **Checked again:** a third soak run with both fixes (same settings, `-Xmx512m`) ran for
+  105 minutes with no error lines.
+  - All 66 532 new events were done and none were left queued, leased or dead; 33 468 repeated
+    deliveries were dropped.
+  - The pace stayed level: about 31 500 audit rows every 10 minutes (about 634 events a
+    minute) from the first ten minutes to the last.
+  - Memory stayed flat: median 255 MB, 95th percentile 287 MB, over 106 samples.
 
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
