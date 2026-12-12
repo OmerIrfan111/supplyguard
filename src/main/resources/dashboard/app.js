@@ -131,9 +131,14 @@
 
     const r = s.reports || {};
     setCount("reports", r.count);
+    const noChannel = state.alertChannels !== null && state.alertChannels !== undefined &&
+      state.alertChannels.length === 0;
     $("#report-note").textContent =
-      "Alerts go to GitHub and Slack. If they are down, the alert waits and is sent later; nothing is lost. " +
+      (noChannel
+        ? "No alert channel is set up yet, so alerts are kept here and nothing is sent. To send them, add an alert repository (alerts.repo) to config.yaml or set SUPPLYGUARD_SLACK_WEBHOOK_URL, then restart SupplyGuard. "
+        : "Alerts go to GitHub and Slack. If they are down, the alert waits and is sent later; nothing is lost. ") +
       (r.latest ? "Latest daily report: " + r.latest + "." : "No daily report made yet.");
+    if (noChannel) badge.title = fmt(o.pending) + " alerts kept: no alert channel is set up";
 
     const line = $("#policy-line");
     line.replaceChildren();
@@ -375,6 +380,7 @@
 
   function renderProjects(data) {
     state.canConnect = Boolean(data.canConnect);
+    state.alertChannels = Array.isArray(data.alertChannels) ? data.alertChannels : null;
     setConnectEnabled(state.canConnect);
     const box = $("#projects");
     if (box.contains(document.activeElement) && document.activeElement.matches("button")) {
@@ -522,14 +528,40 @@
 
   // ---- findings ----------------------------------------------------------
 
-  function renderFindings(findings) {
+  // Code findings from every project's latest code check, tagged with the project's name.
+  function allCodeFindings(reposData) {
+    const out = [];
+    for (const p of (reposData && reposData.repos) || []) {
+      for (const f of codeFindings(p)) out.push(Object.assign({ repo: p.name }, f));
+    }
+    return out;
+  }
+
+  function codeRow(f) {
+    const row = el("div", "finding finding-code");
+    row.append(el("span", "sev sev-" + f.severity, f.severity));
+    const what = el("span", "pkg", f.ruleName);
+    row.append(what);
+    const meta = el("div", "meta");
+    const where = f.path + ":" + f.line;
+    meta.append(githubLink(f.url, where, "code-where") || el("span", "code-where", where));
+    if (f.cwe) meta.append(el("span", "adv", f.cwe));
+    const msg = el("span", "code-msg", shortMessage(f.message));
+    msg.title = f.message;
+    meta.append(msg);
+    row.append(meta);
+    return row;
+  }
+
+  function renderFindings(findings, reposData) {
     const box = $("#repos");
     box.replaceChildren();
-    const repos = [...new Set(findings.map((f) => f.repo))].sort();
-    setText("findings", findings.length);
+    const code = allCodeFindings(reposData);
+    const repos = [...new Set(findings.map((f) => f.repo).concat(code.map((f) => f.repo)))].sort();
+    setText("findings", findings.length + code.length);
     setText("repos", repos.length);
-    updateRepoFilter(repos);
-    if (findings.length === 0) {
+    updateRepoFilter([...new Set(findings.map((f) => f.repo))].sort());
+    if (findings.length === 0 && code.length === 0) {
       const empty = el("div", "empty");
       empty.append(el("strong", null, "No security problems found yet"));
       empty.append("Problems appear here as soon as a project is checked. To try it with made-up projects, run: ");
@@ -544,12 +576,17 @@
           (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0) ||
           (b.cvss || 0) - (a.cvss || 0) ||
           a.package.localeCompare(b.package));
+      const codeItems = code
+        .filter((f) => f.repo === repo)
+        .sort((a, b) =>
+          (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0) ||
+          a.path.localeCompare(b.path) || a.line - b.line);
       const card = el("article", "repo");
       card.setAttribute("aria-label", repo);
       const head = el("div", "repo-head");
       head.append(el("h3", "repo-name", repo));
       const counts = {};
-      for (const f of items) counts[f.severity] = (counts[f.severity] || 0) + 1;
+      for (const f of items.concat(codeItems)) counts[f.severity] = (counts[f.severity] || 0) + 1;
       head.append(el("span", "repo-counts", Object.keys(SEVERITY_RANK)
         .filter((k) => counts[k])
         .map((k) => counts[k] + " " + k.toLowerCase())
@@ -580,6 +617,8 @@
         row.append(meta);
         card.append(row);
       }
+      if (codeItems.length > 0) card.append(el("h4", "repo-sub", "In the code"));
+      for (const f of codeItems) card.append(codeRow(f));
       box.append(card);
     }
   }
@@ -742,7 +781,7 @@
       ]);
       renderProjects(repos);
       renderSummary(summary);
-      renderFindings(findings);
+      renderFindings(findings, repos);
       renderPolicy(policy);
       renderAudit(audit);
       state.first = false;
@@ -782,7 +821,7 @@
     overview: { title: "", lede: "" },
     findings: {
       title: "Problems",
-      lede: "Libraries in your projects with known security holes, how serious each is, and what was done about it.",
+      lede: "Security problems in your projects: libraries with known holes and risky places in your own code, how serious each is, and what was done.",
     },
     policy: {
       title: "Rules",

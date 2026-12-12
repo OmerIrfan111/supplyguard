@@ -75,4 +75,16 @@ public interface RepoControl {
      * @ensures a dashboard repository named repo is no longer watched
      */
     boolean disconnect(String repo);
+
+    /**
+     * Names the channels alerts can be delivered to now, such as GITHUB or SLACK. Alerts for any
+     * other channel wait in the outbox until it is set up.
+     *
+     * @return the set-up channels; empty by default
+     * @requires true
+     * @ensures nothing is mutated
+     */
+    default List<String> alertChannels() {
+        return List.of();
+    }
 }

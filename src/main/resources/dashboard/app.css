@@ -501,6 +501,13 @@ a.code-where { color: var(--ink); text-underline-offset: 2px; }
   border-top: 1.5px solid var(--ink);
 }
 .repo-head + .finding { border-top: 0; }
+.repo-sub {
+  margin: 0; padding: 8px 12px 4px; border-top: 1.5px solid var(--ink);
+  font: 800 11.5px/1.2 var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink-2);
+}
+.repo-sub + .finding { border-top: 0; }
+.repo-head + .repo-sub { border-top: 0; }
+.finding-code .pkg { font-family: var(--mono); font-size: 13px; }
 .finding .sev { grid-area: sev; align-self: start; }
 .finding .pkg { grid-area: pkg; font-weight: 700; overflow-wrap: anywhere; }
 .finding .meta { grid-area: meta; display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: center; font-size: 12.5px; }

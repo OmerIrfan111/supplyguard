@@ -366,7 +366,13 @@ final class OpsCommands {
                                         database,
                                         new InetSocketAddress(
                                                 InetAddress.getLoopbackAddress(), dashboardPort),
-                                        Optional.of(control(service)));
+                                        Optional.of(
+                                                control(
+                                                        service,
+                                                        deliverers.keySet().stream()
+                                                                .map(Channel::name)
+                                                                .sorted()
+                                                                .toList())));
                 ScheduledExecutorService timer = Executors.newSingleThreadScheduledExecutor();
                 timer.scheduleWithFixedDelay(
                         () -> guarded(service::checkRepos),
@@ -425,8 +431,13 @@ final class OpsCommands {
             }
         }
 
-        private static RepoControl control(Service service) {
+        private static RepoControl control(Service service, List<String> channels) {
             return new RepoControl() {
+                @Override
+                public List<String> alertChannels() {
+                    return List.copyOf(channels);
+                }
+
                 @Override
                 public Connected connect(String repo, Optional<AppConfig.TestSettings> test) {
                     Service.Connected c = service.connect(repo, test);

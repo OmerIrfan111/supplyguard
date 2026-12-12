@@ -1,112 +1,112 @@
 # Demo script
 
-About 12 minutes. Part A is fully offline and always works; Part B needs accounts and is done
-only if they are ready. If anything fails in Part B, switch to the backup video.
+About 12 minutes. Part 2 uses the real app with real public GitHub projects. Parts 3 to 5 run
+offline and always work. If the network fails during Part 2, skip to Part 3 and show the backup
+video afterwards.
 
-**Before the session:** run the reset script, open two terminals in the repository folder, open
-the browser on a blank tab, and set the terminal font large.
+## Before the session (10 minutes before)
 
-```
-powershell -ExecutionPolicy Bypass -File scripts\reset-demo.ps1     # Windows
-sh scripts/reset-demo.sh                                            # Linux
-```
+1. Start **Docker Desktop** and wait until its whale icon stops moving.
+2. Double-click the **SupplyGuard** icon on the desktop (or `start.cmd` in the repository
+   folder). It opens http://127.0.0.1:8080. Keep its black window open; closing it stops
+   SupplyGuard.
+3. **Connect the example projects now, not on stage.** A first check takes a minute or more.
+   Under "Connect a project", add:
+   - `anxolerd/dvpwa`: its libraries are up to date, but its own code has an SQL injection.
+   - `snyk-labs/nodejs-goof`: it pins old npm libraries with known holes.
+   Wait until both cards show their results (no "Checking" badge).
+4. Reset the offline demo database and open two terminals in the repository folder with a large
+   font:
 
-## Part A: offline (no network, no keys), about 9 minutes
+   ```
+   powershell -ExecutionPolicy Bypass -File scripts\reset-demo.ps1
+   ```
 
-### A1. The policy is the program (1 minute)
+5. Do not show the GitHub token, the token settings page or `config.yaml` with secrets on the
+   projector.
 
-Show `policies/default.policy`, then:
+## 1. The problem (1 minute, slides)
+
+Teams use hundreds of libraries, and their own code has mistakes too. When a hole is announced,
+someone has to find it, judge it, fix it and test the fix, for every project. SupplyGuard does
+that loop and leaves the final decision to a person.
+
+## 2. A real project (4 minutes, browser)
+
+On the **Projects** page:
+
+- **`snyk-labs/nodejs-goof`**: red card with library problems such as lodash and moment. Each
+  shows how serious it is and the first safe version.
+- **`anxolerd/dvpwa`**: its libraries are safe, but under **Code** there is a **High** finding,
+  SQL built from user input in `sqli/dao/student.py`, line 45. Click the link: GitHub opens at
+  that exact line.
+
+Say: *"Updating libraries is not enough. SupplyGuard also reads the project's own code with
+Semgrep, in a locked-down container, without running it."*
+
+- Open the **Problems** page: every project's library and code problems in one place, worst
+  first.
+- Optionally connect one more small project live (paste its github.com link) to show how
+  easy it is.
+
+## 3. The rules decide (2 minutes, terminal)
 
 ```
 java -ea -jar target/supplyguard.jar policy validate policies/default.policy
-```
-
-Expected: `OK policies/default.policy: 5 rules, hash 9cd6f1a7c539`.
-
-Say: the security lead writes rules, not Java. The hash identifies this exact text in every audit
-row.
-
-### A2. Errors are reported, the app keeps going (1 minute)
-
-```
 java -ea -jar target/supplyguard.jar policy validate docs/demo/broken.policy
 java -ea -jar target/supplyguard.jar policy validate docs/demo/broken-syntax.policy
 ```
 
-Expected: `2:4: Unknown field 'severty' ...`, `3:25: Channel 'telegram' is not supported ...`,
-and `2:16: missing {...} at 'THEN'`.
+Expected: `OK policies/default.policy: 5 rules, hash 9cd6f1a7c539`, then
+`2:4: Unknown field 'severty' ...`, `3:25: Channel 'telegram' is not supported ...` and
+`2:16: missing {...} at 'THEN'`.
 
-Say: line and column for every error. A running service would keep the previous policy active
-(`PolicyHolderTest`).
+Say: *"The security lead writes rules, not Java. Every mistake is reported with its line and
+column, and a running service keeps the previous rules active."*
 
-### A3. Live concurrent run with the dashboard (4 minutes)
+## 4. Many projects at once (3 minutes, offline)
 
-```
-java -ea -jar target/supplyguard.jar simulate --seed 42 --events 400 --rate 15 --workers 4 --db data/demo.db --dashboard 8080
-```
-
-Open http://127.0.0.1:8080/. While it runs, point out:
-
-- the queue panel: events arriving, being claimed by 4 workers, done;
-- actions by type and outcome: each real action once, repeats audited as DUPLICATE;
-- findings per repository with severity and reachability;
-- the audit table: policy hash and rule line on every row.
-
-Say: producers pass immutable records by message passing; workers share the queue and the
-repository grid behind locks; the policy is swapped atomically. The same seed always gives the
-same run.
-
-Stop with Ctrl+C when the summary has printed.
-
-### A4. Explain one decision (2 minutes)
+Port 8080 is busy with the real app, so the simulator uses 8090:
 
 ```
-java -ea -jar target/supplyguard.jar audit list --db data/demo.db --limit 10
+java -ea -jar target/supplyguard.jar simulate --seed 42 --events 400 --rate 15 --workers 4 --db data/demo.db --dashboard 8090
+```
+
+Open http://127.0.0.1:8090/ and point out events arriving, 4 workers handling them, and repeated
+events skipped. Stop with Ctrl+C when the summary has printed.
+
+Say: *"Same seed, same run, every time. It also passed a 105-minute run of 100,000 events with no
+errors and flat memory."*
+
+## 5. Explain one decision (1 minute)
+
+```
 java -ea -jar target/supplyguard.jar audit show 1 --db data/demo.db
 ```
 
-Expected: input facts (`"severity":"HIGH","reachability":"REACHABLE"`), `rule lines: [2]`, the
-policy hash, the action `OPEN_FIX_PR` and its outcome.
+Point out the input facts, the rule line that fired, the policy hash and the action with its
+outcome. Say: *"Every action can be traced from input to rule to outcome."*
 
-Say: every action can be traced from input to rule to outcome; secrets are redacted from output.
+## 6. Close (1 minute)
 
-### A5. Daily report (1 minute)
+It proposes fixes, tests them in Docker, and never merges on its own: a person reviews every pull
+request.
 
-```
-java -ea -jar target/supplyguard.jar report now --db data/demo.db --date <today> --zone UTC
-```
+## Still to prepare
 
-Open `reports/<today>.md`. Note: the simulator prints actions instead of opening real pull
-requests, so "pull requests opened" is 0 here; the counts come from the audit table.
-
-## Part B: live GitHub and Slack (optional), about 3 minutes
-
-Needs: a demo repository with branch protection on `main`, a fine-grained token, a webhook secret,
-a Slack webhook for a demo channel, a webhook relay (for example smee.io) forwarding to
-`127.0.0.1:8081/webhook`, Docker running, and `config.yaml` listing the demo repository.
-
-```
-java -ea -jar target/supplyguard.jar doctor
-java -ea -jar target/supplyguard.jar run --dashboard 8080
-```
-
-Then push a commit to the demo repository that pins a vulnerable package used in code, for
-example `pyyaml==5.3` with `yaml.load(...)` in a Python file. Expected within about two minutes:
-
-1. the push appears in the dashboard queue;
-2. a branch `supplyguard/...` and a pull request with the test output in its body;
-3. an issue in the alerts repository and a Slack message naming the rule.
-
-Say: the agent opened the pull request; it never merges. A human reviews it.
-
-**Not yet rehearsed live (T7.10, T8.9).** Rehearse Part B twice before the presentation (T9.5)
-and record the backup video from a successful run.
+- **A fix pull request live** needs a repository you own (for example
+  `OmerIrfan111/supplyguard-demo` with `pyyaml==5.3` and `yaml.load(...)` in a Python file). On
+  other people's public projects SupplyGuard can only read and report.
+- **Backup video:** record parts 2 to 5 once with OBS Studio (free) after a good rehearsal.
+- **Rehearse twice**, each teammate presenting one part.
 
 ## If something goes wrong
 
 | Problem | Do this |
 | --- | --- |
-| Port 8080 busy | Add `--dashboard 8090` and open that port |
+| The page does not open | Make sure the black SupplyGuard window is open; double-click the desktop icon again |
+| A card says "Docker is not running" | Start Docker Desktop, wait, then press Scan now |
+| A card says "Cannot read" | The token cannot read that repository; use a public one from the list above |
+| Port 8090 busy | Use `--dashboard 8091` and open that port |
 | `data/demo.db` locked | Stop the other run, run the reset script |
-| No network | Part A needs none; skip Part B and show the video |
-| Webhook does not arrive | Check the relay window; show the video |
+| No network | Skip part 2; parts 3 to 5 need no network; show the video |
