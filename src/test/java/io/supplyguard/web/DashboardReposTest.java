@@ -54,7 +54,7 @@ class DashboardReposTest {
     @TempDir Path dir;
 
     /** Records calls; refuses names starting with "bad", fails for "down/...". */
-    static final class FakeControl implements RepoControl {
+    static class FakeControl implements RepoControl {
         final List<String> calls = new CopyOnWriteArrayList<>();
 
         @Override
@@ -211,6 +211,28 @@ class DashboardReposTest {
             assertTrue(down.path("error").asText().contains("Docker is not running"));
 
             assertTrue(list.get(2).path("code").isNull(), "never checked");
+        }
+    }
+
+    @Test
+    void fr18_thePageIsToldWhichAlertChannelsAreSetUp() throws Exception {
+        try (Database db = Database.open(dir.resolve("ch.db"), Clock.systemUTC())) {
+            try (DashboardServer s = start(db, null)) {
+                assertTrue(repos(s).path("alertChannels").isNull(), "read-only: not known");
+            }
+            try (DashboardServer s = start(db, new FakeControl())) {
+                assertEquals(0, repos(s).path("alertChannels").size(), "none set up");
+            }
+            RepoControl slack =
+                    new FakeControl() {
+                        @Override
+                        public List<String> alertChannels() {
+                            return List.of("SLACK");
+                        }
+                    };
+            try (DashboardServer s = start(db, slack)) {
+                assertEquals("SLACK", repos(s).path("alertChannels").get(0).asText());
+            }
         }
     }
 

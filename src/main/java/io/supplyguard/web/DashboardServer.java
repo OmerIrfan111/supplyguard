@@ -202,7 +202,12 @@ public final class DashboardServer implements AutoCloseable {
             }
             try {
                 switch (path) {
-                    case "/api/repos" -> json(exchange, data.repos(control.isPresent()));
+                    case "/api/repos" ->
+                            json(
+                                    exchange,
+                                    data.repos(
+                                            control.isPresent(),
+                                            control.map(RepoControl::alertChannels)));
                     case "/api/summary" -> json(exchange, data.summary());
                     case "/api/findings" -> json(exchange, data.findings());
                     case "/api/policy" -> json(exchange, data.policy());

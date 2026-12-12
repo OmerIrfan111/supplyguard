@@ -60,9 +60,15 @@ final class DashboardData {
      * Every repository the agent watches or has scanned, with the problems its latest finished scan
      * found and the pull requests and issues opened for them (FR-21).
      */
-    ObjectNode repos(boolean canConnect) {
+    ObjectNode repos(boolean canConnect, Optional<java.util.List<String>> alertChannels) {
         ObjectNode root = JSON.createObjectNode();
         root.put("canConnect", canConnect);
+        if (alertChannels.isPresent()) {
+            ArrayNode channels = root.putArray("alertChannels");
+            alertChannels.get().forEach(channels::add);
+        } else {
+            root.putNull("alertChannels");
+        }
         Map<String, WatchedRepos.Watched> watchedByName = new LinkedHashMap<>();
         watched.list().forEach(w -> watchedByName.put(w.name(), w));
         Map<String, RepoScans.Scan> latest = scans.latestScans();
