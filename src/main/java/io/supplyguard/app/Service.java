@@ -15,9 +15,12 @@ import io.supplyguard.analyzer.AdvisorySource;
 import io.supplyguard.core.Advisory;
 import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.Channel;
+import io.supplyguard.core.Checks;
 import io.supplyguard.core.ConfigException;
 import io.supplyguard.core.EventType;
 import io.supplyguard.core.Finding;
+import io.supplyguard.core.RateLimitedException;
+import io.supplyguard.core.ServiceException;
 import io.supplyguard.core.TelemetryRecord;
 import io.supplyguard.github.GitHubClient;
 import io.supplyguard.intake.FeedPollerAgent;
@@ -33,6 +36,7 @@ import io.supplyguard.store.Database;
 import io.supplyguard.store.EventQueue;
 import io.supplyguard.store.Outbox;
 import io.supplyguard.store.PolicyVersions;
+import io.supplyguard.store.WatchedRepos;
 import io.supplyguard.store.Watermarks;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -44,7 +48,6 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
-import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
@@ -120,6 +123,7 @@ public final class Service implements AutoCloseable {
     private final OutboxDispatcher dispatcher;
     private final ReportScheduler reports;
     private final FeedPollerAgent poller;
+    private final WatchedRepos watched;
 
     private Service(
             AppConfig config, Database db, Parts parts, Clock clock, PolicyHolder policies) {
@@ -128,17 +132,19 @@ public final class Service implements AutoCloseable {
         this.clock = clock;
         this.policies = policies;
         this.queue = new EventQueue(db);
+        this.watched = new WatchedRepos(db);
+        watched.syncConfig(config.repos());
         Outbox outbox = new Outbox(db);
         Notifier notifier = new OutboxNotifier(outbox);
-        Map<String, Optional<AppConfig.TestSettings>> testSettings =
-                config.repos().stream()
-                        .collect(Collectors.toMap(AppConfig.Repo::name, AppConfig.Repo::test));
         FixPrFlow flow =
                 new FixPrFlow(
                         github,
                         parts.checkout(),
                         parts.tests(),
-                        repo -> testSettings.getOrDefault(repo, Optional.empty()));
+                        repo ->
+                                watched.contains(repo)
+                                        ? watched.get(repo).flatMap(WatchedRepos.Watched::test)
+                                        : Optional.empty());
         GitHubActionAdapter adapter =
                 new GitHubActionAdapter(
                         github,
@@ -149,7 +155,7 @@ public final class Service implements AutoCloseable {
         CommandExecutor executor =
                 new CommandExecutor(new ActionLedger(db), new AuditStore(db), adapter, clock);
         RepoGrid grid = new RepoGrid();
-        config.repos().forEach(r -> grid.register(r.name()));
+        watched.list().forEach(r -> grid.register(r.name()));
         EventProcessor processor =
                 new EventProcessor(
                         new RepositoryAnalyzer(github, parts.advisories(), cache, parts.model()),
@@ -223,7 +229,7 @@ public final class Service implements AutoCloseable {
         cache.putAll(batch);
         Instant newest =
                 batch.stream().map(Advisory::updated).max(Instant::compareTo).orElseThrow();
-        for (AppConfig.Repo r : config.repos()) {
+        for (WatchedRepos.Watched r : watched.list()) {
             queue.enqueue(
                     new TelemetryRecord(
                             "feed-" + newest.toEpochMilli() + "-" + r.name(),
@@ -249,31 +255,229 @@ public final class Service implements AutoCloseable {
 
     /**
      * Queues a check of each repository's default branch, so changes missed while stopped are seen.
+     * The same as {@link #checkRepos}.
      *
      * @return how many repositories were queued
      * @requires true
-     * @ensures a repository that cannot be read is logged and skipped
+     * @ensures as {@link #checkRepos}
      */
     public int catchUp() {
+        return checkRepos();
+    }
+
+    /**
+     * Asks GitHub for the latest commit on each watched repository's default branch and queues the
+     * ones that changed since the last check (FR-21). This is how new commits are found when no
+     * webhook is set up; with a webhook, the same commit is queued under the same key, so it is
+     * analysed once.
+     *
+     * @return how many repositories were queued
+     * @requires true
+     * @ensures each watched repository's check is recorded; a repository that cannot be read keeps
+     *     its last commit and records why
+     */
+    public int checkRepos() {
         int n = 0;
-        for (AppConfig.Repo r : config.repos()) {
-            try {
-                Optional<String> head = github.branchHead(r.name(), github.defaultBranch(r.name()));
-                if (head.isPresent()) {
-                    queue.enqueue(
-                            new TelemetryRecord(
-                                    "catchup-" + head.get(),
-                                    EventType.PUSH,
-                                    r.name(),
-                                    Map.of("sha", head.get()),
-                                    clock.instant()));
-                    n++;
-                }
-            } catch (RuntimeException e) {
-                LOG.warn("Cannot read {} to catch up: {}", r.name(), e.getMessage());
+        for (WatchedRepos.Watched r : watched.list()) {
+            if (check(r)) {
+                n++;
             }
         }
         return n;
+    }
+
+    private boolean check(WatchedRepos.Watched r) {
+        Optional<String> head;
+        try {
+            head = github.branchHead(r.name(), github.defaultBranch(r.name()));
+        } catch (RuntimeException e) {
+            LOG.warn("Cannot read {}: {}", r.name(), e.getMessage());
+            watched.recordCheck(r.name(), Optional.empty(), Optional.of(readError(r.name(), e)));
+            return false;
+        }
+        if (head.isEmpty()) {
+            watched.recordCheck(
+                    r.name(), Optional.empty(), Optional.of("The default branch has no commits"));
+            return false;
+        }
+        watched.recordCheck(r.name(), head, Optional.empty());
+        if (head.equals(r.lastHead())) {
+            return false;
+        }
+        return queue.enqueue(
+                new TelemetryRecord(
+                        "push-" + head.get(),
+                        EventType.PUSH,
+                        r.name(),
+                        Map.of("sha", head.get()),
+                        clock.instant()));
+    }
+
+    private static String readError(String repo, RuntimeException e) {
+        if (e instanceof RateLimitedException) {
+            return "GitHub's rate limit was reached; SupplyGuard will try again later";
+        }
+        return "SupplyGuard cannot open "
+                + repo
+                + " on GitHub. Check the name, and that your token may read it.";
+    }
+
+    /**
+     * What connecting a repository found.
+     *
+     * @param repo owner/name
+     * @param defaultBranch its default branch
+     * @param manifests the dependency files found at the top of the repository
+     * @param test how its tests will run, if known
+     * @param queued whether a first scan was queued
+     */
+    public record Connected(
+            String repo,
+            String defaultBranch,
+            List<String> manifests,
+            Optional<AppConfig.TestSettings> test,
+            boolean queued) {
+        /**
+         * Validates and copies.
+         *
+         * @param repo owner/name
+         * @param defaultBranch its default branch
+         * @param manifests the dependency files found
+         * @param test how its tests will run
+         * @param queued whether a first scan was queued
+         * @throws NullPointerException if an argument is null
+         * @requires true
+         * @ensures manifests cannot be modified
+         */
+        public Connected {
+            Objects.requireNonNull(repo, "repo");
+            Objects.requireNonNull(defaultBranch, "defaultBranch");
+            manifests = List.copyOf(manifests);
+            Objects.requireNonNull(test, "test");
+        }
+    }
+
+    /** The dependency files SupplyGuard reads, at the top of a repository. */
+    public static final List<String> MANIFESTS =
+            List.of("requirements.txt", "package.json", "package-lock.json");
+
+    /**
+     * Starts watching a repository and queues its first scan (FR-21, UC-6). It checks first that
+     * the token can read the repository and that it has a dependency file SupplyGuard reads. When
+     * no test settings are given, the usual ones for the repository's language are used.
+     *
+     * @param repo owner/name, as typed by the user
+     * @param test how its tests run, or empty to use the usual ones
+     * @return what was found
+     * @throws NullPointerException if an argument is null
+     * @throws IllegalArgumentException with a message for the user, if the name is invalid, the
+     *     repository is already watched or cannot be read, or it has no dependency file
+     * @throws ServiceException if GitHub's rate limit was reached
+     * @requires true
+     * @ensures on success the repository is watched and a first scan is queued; on failure nothing
+     *     is stored
+     */
+    public Connected connect(String repo, Optional<AppConfig.TestSettings> test) {
+        Objects.requireNonNull(test, "test");
+        Checks.repository(repo);
+        if (watched.contains(repo)) {
+            throw new IllegalArgumentException(repo + " is already watched");
+        }
+        String branch;
+        List<String> files;
+        try {
+            branch = github.defaultBranch(repo);
+            files = github.listFiles(repo, branch);
+        } catch (RateLimitedException e) {
+            throw new ServiceException(readError(repo, e), e);
+        } catch (ServiceException e) {
+            throw new IllegalArgumentException(readError(repo, e), e);
+        }
+        List<String> found = MANIFESTS.stream().filter(files::contains).toList();
+        if (found.isEmpty()) {
+            throw new IllegalArgumentException(
+                    "There is no requirements.txt or package.json at the top of "
+                            + repo
+                            + ". SupplyGuard reads Python and npm projects only.");
+        }
+        Optional<AppConfig.TestSettings> settings =
+                test.isPresent() ? test : Optional.of(usualTests(found));
+        if (!watched.add(repo, settings)) {
+            throw new IllegalArgumentException(repo + " is already watched");
+        }
+        boolean queued = check(watched.get(repo).orElseThrow());
+        LOG.info("Connected {} ({})", repo, String.join(", ", found));
+        return new Connected(repo, branch, found, settings, queued);
+    }
+
+    private static AppConfig.TestSettings usualTests(List<String> manifests) {
+        return manifests.contains("requirements.txt")
+                ? new AppConfig.TestSettings(
+                        "python:3.12-slim", "pip install -r requirements.txt pytest", "pytest -q")
+                : new AppConfig.TestSettings("node:22", "npm ci --ignore-scripts", "npm test");
+    }
+
+    /**
+     * Queues a fresh scan of a watched repository's default branch now, even if its latest commit
+     * was already scanned.
+     *
+     * @param repo owner/name
+     * @return true if a scan was queued
+     * @throws IllegalArgumentException with a message for the user, if the name is invalid, the
+     *     repository is not watched or cannot be read
+     * @throws ServiceException if GitHub's rate limit was reached
+     * @requires repo is not null
+     * @ensures on success one new event for repo is queued
+     */
+    public boolean scanNow(String repo) {
+        Checks.repository(repo);
+        if (!watched.contains(repo)) {
+            throw new IllegalArgumentException(repo + " is not watched");
+        }
+        Optional<String> head;
+        try {
+            head = github.branchHead(repo, github.defaultBranch(repo));
+        } catch (RateLimitedException e) {
+            throw new ServiceException(readError(repo, e), e);
+        } catch (ServiceException e) {
+            throw new IllegalArgumentException(readError(repo, e), e);
+        }
+        if (head.isEmpty()) {
+            throw new IllegalArgumentException("The default branch of " + repo + " has no commits");
+        }
+        watched.recordCheck(repo, head, Optional.empty());
+        // A push of the same commit would be dropped as a repeat, so a manual scan is queued the
+        // way advisory news is: analyse the default branch again.
+        Instant now = clock.instant();
+        String id = "scan-" + repo + "-" + now.toEpochMilli();
+        return queue.enqueue(
+                new TelemetryRecord(id, EventType.ADVISORY, repo, Map.of("advisory", id), now));
+    }
+
+    /**
+     * Stops watching a repository connected from the dashboard. Its findings and history stay.
+     *
+     * @param repo owner/name
+     * @return true if it was removed; false if it is not watched or is listed in the configuration
+     *     file
+     * @throws IllegalArgumentException if the name is invalid
+     * @requires repo is not null
+     * @ensures a dashboard repository named repo is no longer checked
+     */
+    public boolean disconnect(String repo) {
+        return watched.remove(repo);
+    }
+
+    /**
+     * Tells whether a repository is watched; any text is accepted.
+     *
+     * @param repo possibly owner/name
+     * @return true if it is watched
+     * @requires true
+     * @ensures nothing is mutated
+     */
+    public boolean watches(String repo) {
+        return watched.contains(repo);
     }
 
     /**

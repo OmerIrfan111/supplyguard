@@ -1,5 +1,6 @@
-// SupplyGuard operator view. Read only. Every value from the server is inserted with
-// textContent, never as HTML: repository names, advisory facts and policy text are untrusted.
+// SupplyGuard operator view. It reads everything and changes only the list of watched projects
+// (connect, scan now, stop watching). Every value from the server is inserted with textContent,
+// never as HTML: repository names, advisory facts and policy text are untrusted.
 "use strict";
 
 (() => {
@@ -38,6 +39,7 @@
     policyHash: null,
     policyLines: [],
     hits: new Map(),
+    canConnect: false,
   };
 
   const $ = (sel) => document.querySelector(sel);
@@ -162,6 +164,278 @@
       }
       tbody.append(tr);
     }
+  }
+
+  // ---- projects ----------------------------------------------------------
+  // The home page: each watched project, what its latest scan found, and what to do next.
+
+  const SEV_NAME = { CRITICAL: "Critical", HIGH: "High", MEDIUM: "Medium", LOW: "Low" };
+  const SHOWN_PROBLEMS = 4;
+
+  function ago(iso) {
+    const t = new Date(iso).getTime();
+    if (Number.isNaN(t)) return "";
+    const s = Math.max(0, Math.round((Date.now() - t) / 1000));
+    if (s < 60) return "just now";
+    const m = Math.round(s / 60);
+    if (m < 60) return m + " min ago";
+    const h = Math.round(m / 60);
+    if (h < 24) return h + " h ago";
+    return Math.round(h / 24) + " d ago";
+  }
+
+  // Only GitHub addresses become links; anything else stays text.
+  function githubLink(url, text, className) {
+    if (typeof url !== "string" || !url.startsWith("https://github.com/")) return null;
+    const a = el("a", className, text);
+    a.href = url;
+    a.target = "_blank";
+    a.rel = "noopener noreferrer";
+    return a;
+  }
+
+  function projectStatus(p) {
+    if (p.lastError) return { cls: "error", text: "Cannot read" };
+    if (p.waiting > 0 || (p.watched && !p.scanned)) return { cls: "checking", text: "Checking" };
+    if (!p.scanned) return { cls: "idle", text: "Not scanned" };
+    const n = p.problems.length;
+    if (n === 0) return { cls: "safe", text: "Safe" };
+    const worst = p.problems.reduce(
+      (w, f) => Math.max(w, SEVERITY_RANK[f.severity] || 0), 0);
+    const cls = worst >= 3 ? "danger" : "warn";
+    return { cls, text: n === 1 ? "1 problem" : n + " problems" };
+  }
+
+  function nextStep(f) {
+    const fix = githubLink(f.fixUrl, "Review fix", "act act-fix");
+    if (fix) return fix;
+    const issue = githubLink(f.issueUrl, "Open issue", "act act-issue");
+    if (issue) return issue;
+    return el("span", "act act-none", f.reachability === "NOT_REACHABLE" ? "Not used" : "Noted");
+  }
+
+  function renderProject(p) {
+    const status = projectStatus(p);
+    const card = el("article", "project project-" + status.cls);
+    card.dataset.repo = p.name;
+
+    const head = el("header", "project-head");
+    const title = el("h3", "project-name");
+    const link = githubLink("https://github.com/" + p.name, p.name, null);
+    title.append(link || p.name);
+    head.append(title, el("span", "badge badge-" + status.cls, status.text));
+    card.append(head);
+
+    const meta = [];
+    if (p.lastChecked) meta.push("Checked " + ago(p.lastChecked));
+    if (p.lastScan) meta.push("last scan " + ago(p.lastScan));
+    if (p.waiting > 0) meta.push(p.waiting === 1 ? "1 scan waiting" : p.waiting + " scans waiting");
+    if (!p.watched) meta.push("not watched now, history only");
+    else if (p.source === "config") meta.push("from config.yaml");
+    card.append(el("p", "project-meta", meta.join(" · ") || "Waiting for the first check"));
+
+    if (p.lastError) card.append(el("p", "project-why", p.lastError));
+
+    if (status.cls === "safe") {
+      card.append(el("p", "project-safe", "No known security problems in its libraries."));
+    } else if (p.problems.length > 0) {
+      const list = el("ul", "project-problems");
+      const sorted = [...p.problems].sort(
+        (a, b) => (SEVERITY_RANK[b.severity] || 0) - (SEVERITY_RANK[a.severity] || 0)
+          || a.package.localeCompare(b.package));
+      for (const f of sorted.slice(0, SHOWN_PROBLEMS)) {
+        const li = el("li", "problem");
+        li.append(el("span", "sev sev-" + f.severity, SEV_NAME[f.severity] || f.severity));
+        const what = el("span", "problem-what");
+        what.append(el("strong", null, f.package), el("span", "ver", "@" + f.version));
+        if (f.fixedVersion) what.append(el("span", "problem-to", "safe from " + f.fixedVersion));
+        li.append(what, nextStep(f));
+        list.append(li);
+      }
+      card.append(list);
+      if (sorted.length > SHOWN_PROBLEMS) {
+        const more = el("a", "project-more", "See all " + sorted.length + " problems");
+        more.href = "#/findings";
+        card.append(more);
+      }
+    }
+
+    if (state.canConnect && p.watched) {
+      const actions = el("footer", "project-actions");
+      const scan = el("button", "btn btn-small", "Scan now");
+      scan.type = "button";
+      scan.dataset.act = "scan";
+      actions.append(scan);
+      if (p.source === "dashboard") {
+        const stop = el("button", "btn btn-small btn-quiet", "Stop watching");
+        stop.type = "button";
+        stop.dataset.act = "disconnect";
+        actions.append(stop);
+      }
+      actions.append(el("span", "project-msg"));
+      actions.lastChild.setAttribute("role", "status");
+      card.append(actions);
+    }
+    return card;
+  }
+
+  function emptyProjects() {
+    const box = el("div", "onboard");
+    box.append(el("h3", null, "No projects yet"));
+    const steps = el("ol", "steps");
+    if (state.canConnect) {
+      steps.append(
+        el("li", null, "Type a project above as owner/name, or paste its GitHub link."),
+        el("li", null, "SupplyGuard reads its requirements.txt or package.json and scans it at once."),
+        el("li", null, "Problems appear here with a Review fix link for each pull request it opens."));
+    } else {
+      steps.append(
+        el("li", null, "Create a fine-grained GitHub token that may read your projects, and put it in SUPPLYGUARD_GITHUB_TOKEN."),
+        el("li", null, "Start SupplyGuard with: java -jar supplyguard.jar run --dashboard 8080"),
+        el("li", null, "Open that page and connect a project with the form above."));
+    }
+    box.append(steps);
+    return box;
+  }
+
+  function renderProjects(data) {
+    state.canConnect = Boolean(data.canConnect);
+    setConnectEnabled(state.canConnect);
+    const box = $("#projects");
+    if (box.contains(document.activeElement) && document.activeElement.matches("button")) {
+      // Do not pull a button away from under the keyboard or a pending click; update next time.
+      return;
+    }
+    const projects = [...(data.repos || [])].sort((a, b) => {
+      const order = { danger: 0, warn: 1, error: 2, checking: 3, safe: 4, idle: 5 };
+      return order[projectStatus(a).cls] - order[projectStatus(b).cls] || a.name.localeCompare(b.name);
+    });
+    const messages = new Map();
+    for (const node of box.querySelectorAll(".project")) {
+      const msg = node.querySelector(".project-msg");
+      if (msg && msg.textContent) messages.set(node.dataset.repo, msg.textContent);
+    }
+    box.replaceChildren(...(projects.length ? projects.map(renderProject) : [emptyProjects()]));
+    for (const [repo, text] of messages) {
+      const node = box.querySelector('.project[data-repo="' + CSS.escape(repo) + '"] .project-msg');
+      if (node) node.textContent = text;
+    }
+    const watched = projects.filter((p) => p.watched).length;
+    $("#projects-hint").textContent = watched
+      ? watched + (watched === 1 ? " project is" : " projects are") +
+        " watched and checked for new commits every 2 minutes. Problems come from each project's latest scan."
+      : "Connect a project to start. Projects you only see in the history were scanned before but are not watched now.";
+  }
+
+  async function change(path, body) {
+    const res = await fetch(path, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+      cache: "no-store",
+    });
+    let data = {};
+    try {
+      data = await res.json();
+    } catch (e) {
+      data = {};
+    }
+    if (!res.ok) throw new Error(data.error || "SupplyGuard answered " + res.status);
+    return data;
+  }
+
+  function setConnectEnabled(on) {
+    const form = $("#connect");
+    for (const node of form.querySelectorAll("input, button")) {
+      if (node.id !== "connect-btn" || !form.classList.contains("busy")) node.disabled = !on;
+    }
+    form.classList.toggle("off", !on);
+    if (!on && !$("#connect-msg").textContent) {
+      $("#connect-msg").textContent =
+        "This page only reads a database file. Start SupplyGuard with 'run --dashboard 8080' to connect projects.";
+    }
+  }
+
+  function initProjects() {
+    const form = $("#connect");
+    const msg = $("#connect-msg");
+    form.addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (form.classList.contains("busy")) return;
+      const repo = form.elements.repo.value.trim();
+      if (!repo) {
+        msg.className = "connect-msg bad";
+        msg.textContent = "Type a project as owner/name, for example octocat/hello-world.";
+        form.elements.repo.focus();
+        return;
+      }
+      const test = {
+        image: form.elements.image.value.trim(),
+        install: form.elements.install.value.trim(),
+        run: form.elements.run.value.trim(),
+      };
+      const btn = $("#connect-btn");
+      form.classList.add("busy");
+      btn.disabled = true;
+      btn.textContent = "Connecting";
+      msg.className = "connect-msg";
+      msg.textContent = "Asking GitHub about " + repo + "…";
+      try {
+        const body = test.image || test.install || test.run ? { repo, test } : { repo };
+        const done = await change("/api/repos/connect", body);
+        msg.className = "connect-msg good";
+        msg.textContent = "Connected " + done.repo + " (" + done.manifests.join(", ") +
+          ", branch " + done.defaultBranch + "). The first scan has started.";
+        form.reset();
+        refreshNow();
+      } catch (err) {
+        msg.className = "connect-msg bad";
+        msg.textContent = err.message;
+        form.elements.repo.focus();
+      } finally {
+        form.classList.remove("busy");
+        btn.disabled = !state.canConnect;
+        btn.textContent = "Connect";
+      }
+    });
+
+    $("#projects").addEventListener("click", async (e) => {
+      const btn = e.target.closest("button[data-act]");
+      if (!btn || btn.disabled) return;
+      const card = btn.closest(".project");
+      const repo = card.dataset.repo;
+      const note = card.querySelector(".project-msg");
+      if (btn.dataset.act === "disconnect" && btn.dataset.armed !== "yes") {
+        // A second click confirms, so one stray click never stops watching a project.
+        btn.dataset.armed = "yes";
+        btn.textContent = "Click again to stop";
+        setTimeout(() => {
+          if (btn.isConnected) {
+            btn.dataset.armed = "";
+            btn.textContent = "Stop watching";
+          }
+        }, 4000);
+        return;
+      }
+      btn.disabled = true;
+      note.className = "project-msg";
+      note.textContent = btn.dataset.act === "scan" ? "Starting a scan…" : "Stopping…";
+      try {
+        if (btn.dataset.act === "scan") {
+          await change("/api/repos/scan", { repo });
+          note.textContent = "Scan started. Results appear here in a moment.";
+        } else {
+          await change("/api/repos/disconnect", { repo });
+          note.textContent = "No longer watched. Its history stays.";
+        }
+        btn.blur();
+        refreshNow();
+      } catch (err) {
+        note.className = "project-msg bad";
+        note.textContent = err.message;
+        btn.disabled = false;
+      }
+    });
   }
 
   // ---- findings ----------------------------------------------------------
@@ -377,12 +651,14 @@
     state.inFlight = ctrl;
     const timeout = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      const [summary, findings, audit, policy] = await Promise.all([
+      const [repos, summary, findings, audit, policy] = await Promise.all([
+        getJson("/api/repos", ctrl.signal),
         getJson("/api/summary", ctrl.signal),
         getJson("/api/findings", ctrl.signal),
         getJson(auditPath(), ctrl.signal),
         getJson("/api/policy", ctrl.signal),
       ]);
+      renderProjects(repos);
       renderSummary(summary);
       renderFindings(findings);
       renderPolicy(policy);
@@ -478,6 +754,7 @@
 
   function init() {
     showPage(false);
+    initProjects();
     window.addEventListener("hashchange", () => showPage(true));
     const pause = $("#pause");
     pause.addEventListener("click", () => {

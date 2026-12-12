@@ -97,10 +97,10 @@ unchanged:
 
 | Route | Page | Shows |
 | --- | --- | --- |
-| `#/` | Overview | the hero with every key number, and jump cards to the other pages |
+| `#/` | Projects | the "Connect a project" form, then one card per project: Safe, Checking, Cannot read or its problems with a Review fix or Open issue link, and Scan now / Stop watching buttons; then the jump cards |
 | `#/findings` | Problems | project cards with severity, risk score, "used by your code" and what was done |
 | `#/policy` | Rules | the rules in use, line by line, with how often each was used |
-| `#/actions` | Actions & alerts | what was done and how it went, next to the alert and report tiles |
+| `#/actions` | Actions & alerts | what was done and how it went, the alert and report tiles, and the work queue numbers |
 | `#/audit` | History | every decision, with its filters, at full height |
 | `#/help` | Help | what SupplyGuard does, severity levels, actions and a glossary |
 

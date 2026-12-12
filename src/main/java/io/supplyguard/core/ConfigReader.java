@@ -39,9 +39,6 @@ final class ConfigReader {
                         });
         AppConfig.Simulator simulator = simulator(root.path("simulator"));
         List<AppConfig.Repo> repos = repos(root.path("repos"));
-        if (repos.isEmpty() && !simulator.enabled()) {
-            throw new ConfigException("List at least one repository under repos");
-        }
         return new AppConfig(
                 repos,
                 number(root, "poll_interval_minutes", 15, 1),

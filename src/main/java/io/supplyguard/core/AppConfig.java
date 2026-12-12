@@ -174,7 +174,6 @@ public record AppConfig(
         }
         Set<String> names = new LinkedHashSet<>();
         names.add(Secrets.GITHUB_TOKEN);
-        names.add(Secrets.WEBHOOK_SECRET);
         if (llm.provider().equals("gemini")) {
             names.add(Secrets.GEMINI_API_KEY);
         }

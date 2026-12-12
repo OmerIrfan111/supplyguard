@@ -58,15 +58,23 @@ java -ea -jar target/supplyguard.jar dashboard --db data/simulator.db --port 808
 
 ## Run it for real
 
-1. Copy `config.example.yaml` to `config.yaml` and list your repositories, alert repository and
-   report time.
-2. Set the variables named in `.env.example` in your shell (the service does not read `.env`
-   files): a fine-grained GitHub token limited to those repositories, a webhook secret, and the
-   Slack webhook URL if Slack is a channel; a Gemini key if the provider is `gemini`.
-3. In each repository's settings, add a webhook for `push` events with that secret, pointing to a
-   relay (for example smee.io) that forwards to `http://127.0.0.1:8081/webhook`.
-4. Turn on branch protection for the default branch.
-5. Start:
+1. Create a fine-grained GitHub token that may read your projects and write their contents,
+   pull requests and issues, and set it in your shell as `SUPPLYGUARD_GITHUB_TOKEN` (the service
+   does not read `.env` files). Set `SUPPLYGUARD_SLACK_WEBHOOK_URL` if Slack is a channel, and a
+   Gemini key if the provider is `gemini` (see `.env.example`).
+2. Copy `config.example.yaml` to `config.yaml`. Set the alert repository and report time. The
+   `repos` list may stay empty: projects can be connected from the dashboard.
+3. Start Docker Desktop (fixes are tested in Docker) and turn on branch protection for each
+   project's default branch.
+4. Start the service with the dashboard, open http://127.0.0.1:8080, and type a project as
+   `owner/name` (or paste its GitHub link) under "Connect a project". SupplyGuard checks that the
+   token can read it and that it has a `requirements.txt` or `package.json`, then scans it at
+   once. Each project card shows "Safe" or its problems, with a "Review fix" link for every pull
+   request it opens.
+5. New commits are found by checking every watched project every 2 minutes. For instant
+   reaction instead, set `SUPPLYGUARD_WEBHOOK_SECRET` and add a `push` webhook with that secret
+   in each project's settings, pointing to a relay (for example smee.io) that forwards to
+   `http://127.0.0.1:8081/webhook`.
 
 ```
 java -ea -jar target/supplyguard.jar run --check            # settings only
