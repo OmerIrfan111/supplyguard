@@ -62,8 +62,9 @@ java -ea -jar target/supplyguard.jar dashboard --db data/simulator.db --port 808
    pull requests and issues, and set it in your shell as `SUPPLYGUARD_GITHUB_TOKEN` (the service
    does not read `.env` files). Set `SUPPLYGUARD_SLACK_WEBHOOK_URL` if Slack is a channel, and a
    Gemini key if the provider is `gemini` (see `.env.example`).
-2. Copy `config.example.yaml` to `config.yaml`. Set the alert repository and report time. The
-   `repos` list may stay empty: projects can be connected from the dashboard.
+2. Optional: copy `config.example.yaml` to `config.yaml` to set an alert repository, Slack, the
+   report time or an AI model. Without it, built-in defaults are used (no AI model, no alerts
+   until an alert repository is set), and `run` works from any folder.
 3. Start Docker Desktop (fixes are tested in Docker) and turn on branch protection for each
    project's default branch.
 4. Start the service with the dashboard, open http://127.0.0.1:8080, and type a project as
