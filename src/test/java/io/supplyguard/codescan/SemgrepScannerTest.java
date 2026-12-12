@@ -123,6 +123,9 @@ class SemgrepScannerTest {
         assertTrue(c.contains("--security-opt=no-new-privileges"));
         assertTrue(c.contains("--volume=" + ws.toAbsolutePath() + ":/src:ro"), "code is read-only");
         assertTrue(c.contains("--metrics=off"));
+        assertTrue(
+                c.contains(SemgrepScanner.IMAGE) && SemgrepScanner.IMAGE.contains("@sha256:"),
+                "the scanner image is pinned by digest");
         assertTrue(envs.get(0).isEmpty(), "no environment variable reaches the container");
         assertFalse(Files.exists(mountedOut(c)), "the results folder is deleted after the scan");
     }

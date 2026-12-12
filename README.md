@@ -76,7 +76,7 @@ the same by hand.
    until an alert repository is set), and `run` works from any folder.
 3. Start Docker Desktop (fixes are tested in Docker and code is checked in Docker) and turn on
    branch protection for each project's default branch. The first code check downloads the
-   Semgrep image (about 500 MB) and its community rules.
+   Semgrep 1.188.0 image (about 500 MB, pinned by digest) and its community rules.
 4. Start the service with the dashboard, open http://127.0.0.1:8080, and type a project as
    `owner/name` (or paste its GitHub link) under "Connect a project". SupplyGuard checks that the
    token can read it and that it has a `requirements.txt` or `package.json`, then scans it at
