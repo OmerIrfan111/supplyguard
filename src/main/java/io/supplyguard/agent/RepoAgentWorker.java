@@ -4,6 +4,7 @@ import io.supplyguard.store.EventQueue;
 import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Semaphore;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.atomic.AtomicBoolean;
@@ -18,6 +19,11 @@ import org.slf4j.MDC;
  * thread-safe: the {@link EventQueue} (database lock), the stop flag (an {@link AtomicBoolean}) and
  * the wake-up {@link Semaphore}. Because the queue leases at most one event per repository, two
  * workers never handle the same repository at once, so the handler needs no lock per repository.
+ *
+ * <p>Leases: while the handler runs, a helper thread renews the event's lease every minute, so work
+ * that takes longer than a lease is not given to a second worker. The helper only calls the queue,
+ * and it has ended before the event is marked. A handler must therefore limit its own waiting time:
+ * one that never returns keeps its repository's lease for as long as the process runs.
  *
  * <p>Stopping: the flag is checked only between events, so an event that was started is finished
  * and marked before the worker exits.
@@ -103,13 +109,64 @@ public final class RepoAgentWorker implements Runnable {
         MDC.put("event", "event=" + lease.record().id());
         MDC.put("repo", "repo=" + lease.record().repo());
         try {
-            handler.handle(lease.record());
+            handleWhileRenewing(lease);
             queue.complete(lease);
         } catch (RuntimeException e) {
             giveBack(lease, e);
         } finally {
             MDC.remove("event");
             MDC.remove("repo");
+        }
+    }
+
+    /** Runs the handler while a second thread keeps the lease from running out (BUG-6). */
+    private void handleWhileRenewing(EventQueue.Lease lease) {
+        CountDownLatch finished = new CountDownLatch(1);
+        Thread renewer =
+                Thread.ofPlatform()
+                        .daemon()
+                        .name(Thread.currentThread().getName() + "-lease")
+                        .start(() -> renewUntil(finished, lease));
+        try {
+            handler.handle(lease.record());
+        } finally {
+            finished.countDown();
+            joinFully(renewer);
+        }
+    }
+
+    private void renewUntil(CountDownLatch finished, EventQueue.Lease lease) {
+        try {
+            while (!finished.await(renewEvery.toMillis(), TimeUnit.MILLISECONDS)) {
+                try {
+                    queue.renew(lease);
+                } catch (IllegalStateException e) {
+                    LOG.warn("The lease of event {} was lost", lease.record().id());
+                    return;
+                } catch (RuntimeException e) {
+                    LOG.warn(
+                            "The lease of event {} could not be renewed, trying again: {}",
+                            lease.record().id(),
+                            e.getMessage());
+                }
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+    }
+
+    /** Waits for the renewer, so that it never touches a lease that is already given back. */
+    private static void joinFully(Thread renewer) {
+        boolean interrupted = false;
+        while (renewer.isAlive()) {
+            try {
+                renewer.join();
+            } catch (InterruptedException e) {
+                interrupted = true;
+            }
+        }
+        if (interrupted) {
+            Thread.currentThread().interrupt();
         }
     }
 
