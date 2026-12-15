@@ -28,7 +28,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.3 Immutable DTOs (`Event`, `Finding`, `AuditRecord`, `DailyReport` and others) with defensive copies in and out.
 - [x] 2.4 Tests first, with equivalence partitions and boundary values listed in every test class. Test commits come before code commits in each phase (`docs/course/git-history.md`).
 - [x] 2.5 Recursive search (`DependencyGraph.findPath`, nested requirement files, policy tree evaluation) with base cases and a termination proof (`docs/course/recursion.md`).
-- [ ] 2.6 Bug fix sprint, localized with runtime assertions. Three real bugs are logged (BUG-1 to BUG-3), each with reproduction, location, cause and fix. **Open:** none of them was localized by a runtime `assert`. We will not invent one. If a real bug is caught by `checkRep` or an `assert` before the deadline, log it.
+- [ ] 2.6 Bug fix sprint, localized with runtime assertions. Five real bugs are logged (BUG-1 to BUG-5), each with reproduction, location, cause and fix. **Open:** none of them was localized by a runtime `assert`; BUG-5 is a slow `checkRep` itself, not a state it caught. We will not invent one. If a real bug is caught by `checkRep` or an `assert` before the deadline, log it.
 
 ### Phase 2: ADTs and parsing
 - [x] 2.7 ADTs (`RepoGrid`, `RepoState`, `DependencyGraph`, `EventQueue`, `VersionRange`) document their AF and RI, and call `assert checkRep()` at the start and end of every public method.
