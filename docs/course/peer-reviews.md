@@ -160,13 +160,13 @@ link under each heading goes to it.
 - `app.js` still has no `innerHTML`, `insertAdjacentHTML` or `outerHTML`; data reaches the page through `textContent`.
 - The CSP in `DashboardServer` is unchanged (`default-src 'self'`, `style-src 'self'`, `frame-ancestors 'none'`), and the bundled Archivo font is served from the jar with its `OFL.txt` licence next to it, so there is no CDN and no licence gap.
 - Tests were committed first (dad32b5) with three new `DashboardServerTest` cases, and the PR lists the screen widths that were checked.
+- `.gitattributes` marks `*.ttf` as binary, so the font is not altered by line-ending conversion.
 - `docs/FINAL-CHECKLIST.md` gives every rubric item a status and an owner. It is the reason this review exists.
 
 **Suggestions**
 1. `scripts/soak.ps1` is PowerShell only, so the T8.10 soak run cannot be repeated on macOS or Linux, while `reset-demo` has both `.ps1` and `.sh` versions. A `soak.sh` would let any teammate repeat the run.
-2. `docs/course/review-checklist.md` is written for Java. For front-end PRs it should add: data only via `textContent`, no inline styles (CSP), keyboard focus visible, reduced motion respected.
-3. `archivo.ttf` is 659 KB in the jar. Subsetting it to the Latin glyphs used would shrink it. Optional.
-4. The PR text has the "Pages" and "Logo" bullets appended after "Script", out of order, and does not say why `.gitattributes` was added. Small, but a reviewer will ask.
+2. `docs/course/review-checklist.md` was written for Java. For front-end PRs it needed: data only via `textContent`, no inline styles (CSP), keyboard focus visible, reduced motion respected. (I added a front-end item to it in a follow-up commit.)
+3. Optional: `archivo.ttf` is 659 KB. Subsetting it to the Latin glyphs used would shrink the jar.
 
 ## #16: Sleepier, softer mascot logo
 
