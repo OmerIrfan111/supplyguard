@@ -112,3 +112,25 @@ link under each heading goes to it.
 3. `MAX_BODY_BYTES` is 1 MiB. GitHub allows push payloads up to 25 MB, and GitHub does not retry a 413, so one very large push would be dropped without trace. Please log a rejected size at WARN.
 4. `GitCheckout` has no automated test (stated in the PR). A small test with a local bare repository would cover it without network access.
 5. T7.10 (a real push through a relay) is still open and should stay on the final checklist until done.
+
+## #13: Phase 8: integration (alerts, reports, audit CLI, service wiring)
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/13#pullrequestreview-6356853150)
+
+**Verdict:** would approve. Two issues are worth fixing before the demo; they are not blockers.
+
+**Checked:** failing fast, contracts, magic numbers, safety, tests.
+
+**What is good**
+- `SlackNotifier` accepts only `https://hooks.slack.com`, escapes `&`, `<` and `>`, and its `toString` hides the secret path.
+- `OutboxDispatcher` backs off at `1 min << min(attempts, 6)`, capped at one hour, and honours a longer rate-limit wait. A failing channel does not block the others.
+- One report per date is enforced by a claim row (`INSERT OR IGNORE`), and missed dates are caught up oldest first.
+
+**Issues**
+1. **Head-of-line blocking.** `Outbox.due(100)` returns the oldest 100 due messages across all channels (`ORDER BY id LIMIT ?`). `deliverDue` then `continue`s past any channel without a deliverer, and the javadoc says those messages are kept. If 100 or more messages for an unconfigured channel are due (for example GitHub issues while only Slack is set up), they fill every batch and Slack alerts stop. `nfr5_channelWithoutDelivererStaysPending` tests one message, not a full batch. Fix: pass the channels that have a deliverer into `due`.
+2. **A report can be lost.** `ReportScheduler.runDue` claims the date (`Reports.claim` commits before returning), then calls `publish`. If `save` throws (disk full, folder not writable) or `notifier.send` throws, the date stays claimed and is never retried, so that day's report is lost. (Channel names are already validated in `ConfigReader`, so a bad name is not the cause.) Please release the claim, or record the failure, when `publish` fails.
+
+**Suggestions**
+3. `RateLimitedException.from(..., Instant.now())` in `SlackNotifier` uses the wall clock while the other classes in this PR take a `Clock`. Inject the clock so the rate-limit test is deterministic.
+4. Truncation at `MAX_TEXT` happens after escaping, so it can cut an entity such as `&amp;` in half.
+5. `Math.min(attempts, 6)` gives 64 minutes, which `MAX_WAIT` then reduces to one hour. Only one of the two caps is needed.
