@@ -285,3 +285,18 @@ link under each heading goes to it.
 1. Only the overview was checked at 390 px. The Help, History and connect-a-project pages have the most text and form controls and should also be checked.
 2. The 44 px target rule for `.explain summary` and `.seg` applies only at 860 px and below. That is fine for touch phones; a tablet in landscape is wider than 860 px, uses touch, and does not get it.
 3. There is no automated check for any of this. A short manual checklist in `DESIGN.md` (what to test at which width, with and without reduced motion) would make the next polish round repeatable.
+
+## Open follow-ups from the reviews
+
+These are the suggestions that matter most. None of them is fixed by the review commits.
+
+| PR | Finding | Suggested fix |
+| --- | --- | --- |
+| #13 | `Outbox.due(100)` takes the oldest 100 messages of all channels, so 100 messages for a channel without a deliverer can starve the others | Pass the channels that have a deliverer into `due` |
+| #13 | `ReportScheduler.runDue` claims a date before `publish`; if saving or sending fails, that day's report is never retried | Release or record the claim when `publish` fails |
+| #9 | The `llm` package has no logging, so a wrong key and an unsure model look the same | Log or count each fallback reason, without secrets |
+| #12 | Sandbox images (`node:22-alpine`, `python:3.12-slim`) are floating tags | Pin by digest, as #26 did for Semgrep |
+| #8 | No test found for the dashboard `Host` header check | Add a test with a foreign `Host` header |
+| #7 | GitHub Actions are referenced by tag, not by commit SHA | Pin by SHA; Dependabot keeps them current |
+| #15 | `scripts/soak.ps1` runs only on Windows | Add `scripts/soak.sh` |
+| #20 | Test counts and coverage are typed into the slides by hand | Read them from the Surefire report |
