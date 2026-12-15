@@ -171,3 +171,21 @@ link under each heading goes to it.
 2. `docs/course/review-checklist.md` is written for Java. For front-end PRs it should add: data only via `textContent`, no inline styles (CSP), keyboard focus visible, reduced motion respected.
 3. `archivo.ttf` is 659 KB in the jar. Subsetting it to the Latin glyphs used would shrink it. Optional.
 4. The PR text has the "Pages" and "Logo" bullets appended after "Script", out of order, and does not say why `.gitattributes` was added. Small, but a reviewer will ask.
+
+## #16: Sleepier, softer mascot logo
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/16#pullrequestreview-6356856320)
+
+**Verdict:** would approve.
+
+**Checked:** naming, duplication, magic numbers (colours), accessibility, description against code.
+
+**What is good**
+- The new colours are named tokens in `app.css` (`--mascot-skin`, `--mascot-lid`, `--mascot-line`, defined in `oklch`) and the mascot classes (`.g-face`, `.g-eye`, `.g-lid`, `.g-smile`) use them, so there are no loose colour literals.
+- The logo SVG is `aria-hidden="true"` and its link carries `aria-label="SupplyGuard projects"`, so screen readers do not read the drawing.
+- The change is small (5 files), the screenshot in the README is refreshed, and `DESIGN.md` is updated.
+
+**Suggestions**
+1. The mascot is drawn twice, in `index.html` and in `favicon.svg`, and a style change must be made in both. A line in `DESIGN.md` saying so would help the next person.
+2. The SVG uses CSS classes for colour, but the favicon cannot share the stylesheet. If the colours ever change, the favicon will silently keep the old ones. Consider a comment in `favicon.svg` pointing to the tokens.
+3. The description lists 404 tests but does not say that no test covers the HTML or CSS. That is acceptable for a visual change, as long as the manual screenshot check stays in the description.
