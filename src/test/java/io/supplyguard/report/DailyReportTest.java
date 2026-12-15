@@ -1,6 +1,7 @@
 package io.supplyguard.report;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.supplyguard.core.ActionType;
@@ -8,6 +9,7 @@ import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.AuditRecord;
 import io.supplyguard.core.Channel;
 import io.supplyguard.core.Outcome;
+import io.supplyguard.core.ServiceException;
 import io.supplyguard.notifier.Message;
 import io.supplyguard.notifier.OutboxTest;
 import io.supplyguard.store.AuditStore;
@@ -141,6 +143,31 @@ class DailyReportTest {
                             .contains("OPEN_FIX_PR"));
             assertEquals(8, sent.size());
             assertEquals(8, sent.stream().map(Message::dedupKey).distinct().count());
+        }
+    }
+
+    @Test
+    void bug7_aReportThatFailsIsMadeOnTheNextCall() throws Exception {
+        OutboxTest.TestClock clock = new OutboxTest.TestClock();
+        clock.now = LocalDate.of(2026, 12, 10).atTime(9, 5).atZone(KARACHI).toInstant();
+        LocalDate due = LocalDate.of(2026, 12, 9);
+        Path reports = dir.resolve("blocked");
+        Files.writeString(reports, "a file where the report folder should be");
+        List<Message> sent = new ArrayList<>();
+        try (Database db = Database.open(dir.resolve("b7.db"), clock)) {
+            ReportScheduler s =
+                    new ReportScheduler(
+                            db,
+                            (c, m) -> sent.add(m),
+                            reports,
+                            new AppConfig.Report(LocalTime.of(9, 0), KARACHI, List.of("github")),
+                            clock);
+            assertThrows(ServiceException.class, s::runDue);
+            assertEquals(0, sent.size());
+            Files.delete(reports);
+            assertEquals(List.of(due), s.runDue());
+            assertEquals(1, sent.size());
+            assertEquals(List.of(), s.runDue(), "still one report per date");
         }
     }
 }
