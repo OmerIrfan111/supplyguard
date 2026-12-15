@@ -133,9 +133,34 @@ cause and fix.
     minute) from the first ten minutes to the last.
   - Memory stayed flat: median 255 MB, 95th percentile 287 MB, over 106 samples.
 
+## BUG-6: work longer than a lease was started twice and ended the worker (phase 5 code, found in phase 9)
+- **Symptom:** none seen in a real run. An event is leased for 5 minutes, but one fix may take
+  up to 40 (two versions, each with up to 10 minutes to install and 10 to test). After 5
+  minutes another worker could take the same event. When the first worker finished, its thread
+  ended with "The lease is no longer held" and was never restarted. With every worker gone,
+  library checks would stop while the dashboard still answered.
+- **Reproduction:** two tests in `RepoAgentWorkerTest`, each committed before its fix on
+  `bugfix/lease-renewal`. They move the clock by hand.
+  - `bug6_aWorkerThatLostItsLeaseGoesOnWithTheNextEvent` failed with "the worker stopped after
+    it lost a lease".
+  - `bug6_anEventThatTakesLongerThanALeaseIsNotGivenToAnotherWorker` failed with "a second
+    worker was given the same event".
+- **Location:** `RepoAgentWorker.process`. It was found by reading the code, not by an `assert`:
+  Ali reported, from the review of #6, that nothing called `EventQueue.renew`. Following what
+  happens to a lost lease then showed that the worker's thread ends.
+- **Cause:**
+  - `concurrency.md` listed the missing renewal as a known limit, to be closed in phase 6. It
+    was not.
+  - `complete` throws when the lease is lost. The `catch` block then called `fail`, which
+    throws for the same reason, and that exception left `run`.
+- **Fix:** while the handler runs, a helper thread renews the lease every minute. It ends before
+  the event is marked. An error while giving an event back is logged and the worker goes on.
+- **Lesson:** a known limit that a later phase must close needs a failing test or an open task,
+  not only a sentence.
+
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
 assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions
-(JUnit), BUG-4 and BUG-5 by timing and thread dumps, not by a `checkRep()` or `assert` firing
+(JUnit), BUG-4 and BUG-5 by timing and thread dumps, BUG-6 by reading the code, not by a `checkRep()` or `assert` firing
 at run time. BUG-5 was inside a `checkRep`, but it was a cost problem, not a failed assertion. We do not invent more: if a
 `checkRep()` assertion catches a real bug before submission, record it here.
