@@ -63,14 +63,13 @@ link under each heading goes to it.
 **Checked:** safety, naming, tests, description against code.
 
 **What is good**
-- The security notes match the code. `DashboardServer` refuses a non-loopback address (`isLoopbackAddress` check), answers only GET (405 otherwise), and sets `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. It also checks the `Host` header against `127.0.0.1:port` to stop DNS rebinding, which the PR description does not mention but the class javadoc does.
-- `app.js` has no `innerHTML`, `insertAdjacentHTML` or `outerHTML`, so the "textContent only" claim holds.
+- The security notes match the code in this PR: `DashboardServer` refuses a non-loopback address, answers only GET (405 otherwise), and sets `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. `app.js` has no `innerHTML`, `insertAdjacentHTML` or `outerHTML`. (The `Host` check and the POST endpoints on `main` were added later, in #22.)
 - `AuditQueries` is read only, so the audit log stays append-only.
 - The description says what was not tested (true phone width).
 
 **Suggestions**
-1. I could not find a test for the `Host`-header check in the `web` tests (`DashboardServerTest`, `DashboardReposTest`). It is the least obvious defence in the file, so it should have one.
-2. The dashboard polls every 2 s and shares the single `Database` lock with the workers. BUG-4 (#17) later showed `/api/summary` taking 49 s when a worker held that lock. A second read-only connection (SQLite WAL mode) would keep the dashboard responsive.
+1. Note for the later `Host` check (added in #22, commit `bda6e2a`): no test expects its 421 reply, yet `docs/security-review.md` line 35 cites `DashboardServerTest` and `DashboardReposTest` as its evidence. Please add a test, or correct the evidence column.
+2. The dashboard polls every 2 s and shares one database connection and one lock with the workers (WAL is already on, but every read still waits on `db.locked`). BUG-4 (#17) later showed `/api/summary` taking 49 s when a worker held that lock. A separate read-only connection would keep the dashboard responsive.
 3. `docs/PRODUCT.md` and `docs/DESIGN.md` describe a light ledger theme that #15 later replaced. Please keep them in step when the look changes.
 
 ## #9: Phase 6: reachability analysis, guarded LLM, policy gate, advisory feed
@@ -296,7 +295,7 @@ These are the suggestions that matter most. None of them is fixed by the review 
 | #13 | `ReportScheduler.runDue` claims a date before `publish`; if saving or sending fails, that day's report is never retried | Release or record the claim when `publish` fails |
 | #9 | The `llm` package has no logging, so a wrong key and an unsure model look the same | Log or count each fallback reason, without secrets |
 | #12 | Sandbox images (`node:22-alpine`, `python:3.12-slim`) are floating tags | Pin by digest, as #26 did for Semgrep |
-| #8 | No test found for the dashboard `Host` header check | Add a test with a foreign `Host` header |
+| #22 | No test expects the dashboard's 421 reply for a foreign `Host`, yet `docs/security-review.md` line 35 cites `DashboardServerTest` and `DashboardReposTest` as evidence | Add a test with a foreign `Host` header, or correct the evidence column |
 | #7 | GitHub Actions are referenced by tag, not by commit SHA | Pin by SHA; Dependabot keeps them current |
 | #15 | `scripts/soak.ps1` runs only on Windows | Add `scripts/soak.sh` |
 | #20 | Test counts and coverage are typed into the slides by hand | Read them from the Surefire report |
