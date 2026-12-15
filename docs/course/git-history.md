@@ -21,6 +21,12 @@ before code, and one pull request per branch. The output below was captured on
 | #13 | feature/phase-8-integration | main | 33b019b | phase-8 |
 | #14 | feature/phase-9-docs | main | 029d1e8 | |
 | #15 | feature/neo-brutalist-dashboard | main | c4c4be1 | |
+| #16 | feature/sleepy-mascot | main | a729ee7 | |
+| #17 | bugfix/claim-scan-holds-db-lock | main | 1b11baa | |
+| #18 | feature/plain-language | main | 6dbc8f8 | |
+| #19 | bugfix/bug5-checkrep-scan | main | 3022a53 | |
+| #20 | feature/slides-and-topic-checklist | main | a458828 | |
+| #21 | feature/dashboard-polish | main | f483d28 | |
 
 PRs #2 to #5 were **stacked**: each phase branch started from the previous one so work could go
 on while the earlier PR waited. They reached `main` together through #6. From phase 6 on, each
