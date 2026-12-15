@@ -17,6 +17,7 @@ import io.supplyguard.core.ServiceException;
 import io.supplyguard.core.Severity;
 import io.supplyguard.core.TelemetryRecord;
 import io.supplyguard.store.AuditStore;
+import io.supplyguard.store.CheckLog;
 import io.supplyguard.store.CodeScans;
 import io.supplyguard.store.Database;
 import io.supplyguard.store.EventQueue;
@@ -234,6 +235,40 @@ class DashboardReposTest {
                 assertEquals("SLACK", repos(s).path("alertChannels").get(0).asText());
             }
         }
+    }
+
+    @Test
+    void history_theChecksListCanBeFilteredByProject() throws Exception {
+        try (Database db = Database.open(dir.resolve("hist.db"), Clock.systemUTC());
+                DashboardServer s = start(db, null)) {
+            CheckLog log = new CheckLog(db);
+            log.record("me/a", CheckLog.Kind.CODE, Optional.of("abc1234"), true, 2, "2 found");
+            log.record("me/b", CheckLog.Kind.LIBRARY, Optional.empty(), true, 0, "clean");
+            JsonNode all = get(s, "/api/checks");
+            assertEquals(2, all.size());
+            assertEquals("me/b", all.get(0).path("repo").asText(), "newest first");
+            assertTrue(all.get(0).path("commit").isNull());
+            JsonNode one = get(s, "/api/checks?repo=me/a");
+            assertEquals(1, one.size());
+            assertEquals("code", one.get(0).path("kind").asText());
+            assertEquals(2, one.get(0).path("problems").asInt());
+            assertEquals(
+                    400,
+                    http.send(
+                                    HttpRequest.newBuilder(
+                                                    URI.create(origin(s) + "/api/checks?limit=x"))
+                                            .build(),
+                                    HttpResponse.BodyHandlers.ofString())
+                            .statusCode());
+        }
+    }
+
+    private JsonNode get(DashboardServer s, String path) throws Exception {
+        return JSON.readTree(
+                http.send(
+                                HttpRequest.newBuilder(URI.create(origin(s) + path)).build(),
+                                HttpResponse.BodyHandlers.ofString())
+                        .body());
     }
 
     @Test

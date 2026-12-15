@@ -14,6 +14,7 @@ import io.supplyguard.core.Channel;
 import io.supplyguard.core.Severity;
 import io.supplyguard.github.MockGitHub;
 import io.supplyguard.notifier.OutboxTest;
+import io.supplyguard.store.CheckLog;
 import io.supplyguard.store.CodeScans;
 import io.supplyguard.store.Database;
 import java.nio.file.Files;
@@ -174,6 +175,43 @@ class CodeChecksTest {
             assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
             assertEquals(
                     CodeScans.Status.DONE, new CodeScans(db).get("me/py").orElseThrow().status());
+        }
+    }
+
+    @Test
+    void history_everyFinishedCheckIsListedEvenWhenItFoundNothing() throws Exception {
+        MockGitHub gh = world("import yaml\n\ncfg = yaml.load(s)\n");
+        try (Database db = Database.open(dir.resolve("h.db"), clock);
+                Service s = service(db, gh, Optional.of(fake))) {
+            s.connect("me/py", Optional.empty());
+            assertTrue(s.awaitIdle(Duration.ofSeconds(30)));
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            List<CheckLog.Entry> checks = new CheckLog(db).recent(10, Optional.empty());
+            assertEquals(2, checks.size(), "one library check and one code check");
+            CheckLog.Entry library =
+                    checks.stream()
+                            .filter(c -> c.kind() == CheckLog.Kind.LIBRARY)
+                            .findFirst()
+                            .orElseThrow();
+            assertEquals(0, library.problems(), "pyyaml 6.0.3 has no known hole");
+            assertTrue(library.commit().isPresent());
+            CheckLog.Entry code =
+                    checks.stream()
+                            .filter(c -> c.kind() == CheckLog.Kind.CODE)
+                            .findFirst()
+                            .orElseThrow();
+            assertEquals(1, code.problems());
+            assertTrue(code.detail().contains("1 risky place"));
+            dockerDown = true;
+            s.scanNow("me/py");
+            assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+            CheckLog.Entry failed =
+                    new CheckLog(db)
+                            .recent(10, Optional.empty()).stream()
+                                    .filter(c -> c.kind() == CheckLog.Kind.CODE && !c.ok())
+                                    .findFirst()
+                                    .orElseThrow();
+            assertTrue(failed.detail().contains("Docker is not running"));
         }
     }
 

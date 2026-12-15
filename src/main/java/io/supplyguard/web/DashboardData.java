@@ -11,6 +11,7 @@ import io.supplyguard.core.Checks;
 import io.supplyguard.core.Outcome;
 import io.supplyguard.policy.PolicyCompiler;
 import io.supplyguard.store.AuditQueries;
+import io.supplyguard.store.CheckLog;
 import io.supplyguard.store.CodeScans;
 import io.supplyguard.store.Database;
 import io.supplyguard.store.EventQueue;
@@ -44,6 +45,7 @@ final class DashboardData {
     private final WatchedRepos watched;
     private final RepoScans scans;
     private final CodeScans code;
+    private final CheckLog checkLog;
 
     DashboardData(Database db) {
         this.queue = new EventQueue(db);
@@ -54,6 +56,7 @@ final class DashboardData {
         this.watched = new WatchedRepos(db);
         this.scans = new RepoScans(db);
         this.code = new CodeScans(db);
+        this.checkLog = new CheckLog(db);
     }
 
     /**
@@ -311,6 +314,35 @@ final class DashboardData {
             node.put("lastOutcome", f.lastOutcome().name());
             ArrayNode done = node.putArray("done");
             f.done().stream().map(Enum::name).sorted().forEach(done::add);
+        }
+        return out;
+    }
+
+    /** The latest finished library and code checks, newest first, for the History page. */
+    ArrayNode checks(Map<String, String> query) {
+        int limit = 30;
+        String rawLimit = query.get("limit");
+        if (rawLimit != null) {
+            try {
+                limit = Integer.parseInt(rawLimit);
+            } catch (NumberFormatException e) {
+                throw new IllegalArgumentException("limit must be a whole number");
+            }
+        }
+        Optional<String> repo =
+                Optional.ofNullable(query.get("repo"))
+                        .filter(r -> !r.isEmpty())
+                        .map(Checks::repository);
+        ArrayNode out = JSON.createArrayNode();
+        for (CheckLog.Entry e : checkLog.recent(limit, repo)) {
+            ObjectNode n = out.addObject();
+            n.put("time", e.time().toString());
+            n.put("repo", e.repo());
+            n.put("kind", e.kind().name().toLowerCase(java.util.Locale.ROOT));
+            putOptional(n, "commit", e.commit());
+            n.put("ok", e.ok());
+            n.put("problems", e.problems());
+            n.put("detail", e.detail());
         }
         return out;
     }

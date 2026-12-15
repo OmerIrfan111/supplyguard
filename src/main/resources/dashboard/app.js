@@ -39,6 +39,7 @@
     policyHash: null,
     policyLines: [],
     hits: new Map(),
+    openProblems: new Set(),
     canConnect: false,
   };
 
@@ -263,7 +264,11 @@
         const li = el("li", "problem");
         li.append(el("span", "sev sev-" + f.severity, SEV_NAME[f.severity] || f.severity));
         const what = el("span", "problem-what");
-        what.append(el("strong", null, f.package), el("span", "ver", "@" + f.version));
+        const name = el("a", "problem-link", f.package);
+        name.href = "#/findings";
+        name.title = "Explain this problem";
+        name.addEventListener("click", (e) => { e.preventDefault(); showProblem(problemKey("lib", p.name, f)); });
+        what.append(name, el("span", "ver", "@" + f.version));
         if (f.fixedVersion) what.append(el("span", "problem-to", "safe from " + f.fixedVersion));
         li.append(what, nextStep(f));
         list.append(li);
@@ -305,11 +310,15 @@
     return s.length > 160 ? s.slice(0, 157) + "..." : s;
   }
 
-  function codeItem(f) {
+  function codeItem(f, repo) {
     const li = el("li", "problem code-item");
     li.append(el("span", "sev sev-" + f.severity, SEV_NAME[f.severity] || f.severity));
     const what = el("span", "problem-what");
-    what.append(el("strong", null, f.ruleName));
+    const name = el("a", "problem-link", codeKind(f).title);
+    name.href = "#/findings";
+    name.title = "Explain this problem";
+    name.addEventListener("click", (e) => { e.preventDefault(); showProblem(problemKey("code", repo, f)); });
+    what.append(name);
     const where = f.path + ":" + f.line;
     const link = githubLink(f.url, where, "code-where");
     what.append(link || el("span", "code-where", where));
@@ -345,14 +354,14 @@
       return box;
     }
     const list = el("ul", "project-problems");
-    found.slice(0, SHOWN_CODE).forEach((f) => list.append(codeItem(f)));
+    found.slice(0, SHOWN_CODE).forEach((f) => list.append(codeItem(f, p.name)));
     box.append(list);
     if (found.length > SHOWN_CODE) {
       const more = el("details", "code-more");
       const extra = found.length - SHOWN_CODE;
       more.append(el("summary", null, "Show " + extra + " more code finding" + (extra === 1 ? "" : "s")));
       const rest = el("ul", "project-problems");
-      found.slice(SHOWN_CODE).forEach((f) => rest.append(codeItem(f)));
+      found.slice(SHOWN_CODE).forEach((f) => rest.append(codeItem(f, p.name)));
       more.append(rest);
       box.append(more);
     }
@@ -526,6 +535,179 @@
     });
   }
 
+
+  // ---- plain-language explanations ----------------------------------------
+  // Written for someone who is not a security expert. Code findings are explained by their
+  // weakness class (CWE) or, failing that, by words in the rule's name.
+
+  const SEVERITY_PLAIN = {
+    CRITICAL: "Very serious. An attacker may be able to take over the app or its data, often without logging in. Fix it today.",
+    HIGH: "Serious. It can lead to stolen or changed data. Fix it soon, within days.",
+    MEDIUM: "Moderate. It matters in some situations. Fix it as part of your normal work.",
+    LOW: "Minor. Fix it when convenient.",
+  };
+
+  const REACH_PLAIN = {
+    REACHABLE: "Yes, most likely. Your code calls the part of the library that has the hole, so the risk is real.",
+    UNKNOWN: "Maybe. SupplyGuard could not tell whether your code uses the faulty part, so treat it as real until someone checks.",
+    NOT_REACHABLE: "Probably not today. Your code does not seem to call the faulty part, but updating is still wise: future code might.",
+  };
+
+  const CODE_KINDS = [
+    { cwe: [89], words: ["sql", "sqli", "raw-query"], title: "SQL injection",
+      risk: "Someone could type special text into a form or a web address and make your database run their own commands: read, change or delete your data.",
+      fix: "Send user input to the database as parameters (placeholders such as ? or %s), never by joining it into the SQL text." },
+    { cwe: [79, 80], words: ["xss", "response-write", "innerhtml", "mustache", "unescaped"], title: "Cross-site scripting (XSS)",
+      risk: "Someone could put a script into a page that other people open, and act as them in their browser: steal their login or change their data.",
+      fix: "Escape anything a user typed before putting it in a page. Let your template engine escape automatically and do not turn that off." },
+    { cwe: [77, 78], words: ["command", "shell", "subprocess", "child-process", "os-system", "exec-detected"], title: "Command injection",
+      risk: "Someone could make your server run any command they like, such as deleting files or installing malware.",
+      fix: "Do not build shell commands from user input. Pass arguments as a list and avoid shell=True or exec with a single string." },
+    { cwe: [94, 95], words: ["eval", "code-string", "code-injection", "new-function"], title: "Running text as code",
+      risk: "Someone could make your app run their own code, with all the rights your app has.",
+      fix: "Remove eval or exec on anything that comes from outside. To read data, use a safe parser such as JSON." },
+    { cwe: [502], words: ["deserializ", "pickle", "yaml-load", "pyyaml", "unserialize"], title: "Unsafe loading of data",
+      risk: "Loading untrusted data this way can run code hidden inside it.",
+      fix: "Use safe loaders for data from outside: yaml.safe_load, JSON, or a format that cannot carry code." },
+    { cwe: [798, 259, 321, 540], words: ["secret", "password", "hardcoded", "api-key", "token", "private-key"], title: "A secret written in the code",
+      risk: "A password or key is visible to anyone who can read the code, including everyone with access to the repository and its history.",
+      fix: "Move it to an environment variable or a secrets store, and change the leaked one, because it stays in the Git history." },
+    { cwe: [327, 328, 326, 916, 759, 760], words: ["md5", "sha1", "weak-hash", "insecure-hash", "des", "crypto", "cipher"], title: "Weak protection of passwords or data",
+      risk: "Passwords or data are protected with an old method that attackers can break quickly.",
+      fix: "For passwords use bcrypt, scrypt or Argon2. For other data use SHA-256 or stronger and a modern cipher." },
+    { cwe: [22, 23, 73], words: ["path-traversal", "traversal", "path-join", "open-redirect-file"], title: "Reading files it should not",
+      risk: "Someone could read or overwrite files outside the folder you meant, such as passwords or settings.",
+      fix: "Never put a file name from a user straight into a path. Check it against a list of allowed names." },
+    { cwe: [918], words: ["ssrf", "request-forgery"], title: "Server-side request forgery",
+      risk: "Someone could make your server open internal addresses that should not be reachable from outside.",
+      fix: "Only allow a fixed list of addresses. Never fetch a web address taken directly from the user." },
+    { cwe: [611, 776], words: ["xxe", "xml"], title: "Unsafe XML reading",
+      risk: "A crafted XML file could read files from your server or slow it down.",
+      fix: "Turn off external entities in the XML parser, or use a safe XML library." },
+    { cwe: [352], words: ["csrf"], title: "Missing protection against forged requests",
+      risk: "Another website could make a logged-in user do things without knowing, like changing their password.",
+      fix: "Turn on the CSRF protection of your web framework for every form and action." },
+    { cwe: [601], words: ["redirect"], title: "Open redirect",
+      risk: "Links on your site could send people to a fake site that looks like yours.",
+      fix: "Only redirect to your own pages, from a fixed list." },
+    { cwe: [1333, 400, 185, 730], words: ["regexp", "regex", "redos"], title: "Input that can freeze the app",
+      risk: "A crafted input could make the app very slow or stop answering.",
+      fix: "Do not build regular expressions from user input, and limit how long inputs may be." },
+    { cwe: [319, 311, 523], words: ["insecure-websocket", "http-", "cleartext", "unencrypted", "tls", "ssl"], title: "Data sent without encryption",
+      risk: "Data travels unencrypted, so others on the same network could read or change it.",
+      fix: "Use encrypted connections: https:// and wss://." },
+    { cwe: [250, 269, 732, 284, 266], words: ["privilege", "writable", "root", "docker", "container", "compose", "capabilit"], title: "More rights than needed",
+      risk: "The program or container runs with more rights than it needs, so a break-in elsewhere would do more damage.",
+      fix: "Run as a normal user, make the file system read-only, and add no-new-privileges, keeping only the rights it really needs." },
+    { cwe: [200, 209, 532, 215], words: ["debug", "stack-trace", "information", "logging"], title: "Private information shown or logged",
+      risk: "Error pages or logs could reveal private details that help an attacker.",
+      fix: "Show general error messages to users and keep the details in protected logs. Turn debug mode off in production." },
+  ];
+
+  function codeKind(f) {
+    const m = /CWE-(\d+)/i.exec(f.cwe || "");
+    const n = m ? Number(m[1]) : null;
+    if (n !== null) {
+      const byCwe = CODE_KINDS.find((k) => k.cwe.includes(n));
+      if (byCwe) return byCwe;
+    }
+    const rule = String(f.rule || f.ruleName || "").toLowerCase();
+    const byWord = CODE_KINDS.find((k) => k.words.some((w) => rule.includes(w)));
+    return byWord || {
+      title: "A risky pattern in the code",
+      risk: "This code matches a pattern that often leads to security problems.",
+      fix: "Read the scanner's note below and look at this line together with a teammate.",
+    };
+  }
+
+  function plainPart(title, text) {
+    const part = el("div", "plain-part");
+    part.append(el("h5", null, title));
+    if (typeof text === "string") part.append(el("p", null, text));
+    else part.append(text);
+    return part;
+  }
+
+  function explainLibrary(f) {
+    const box = el("div", "plain");
+    const sev = (f.severity || "").toUpperCase();
+    box.append(plainPart("What is it?",
+      "Your project uses " + f.package + " version " + f.version + ". A security hole was published for this version" +
+      (f.advisory ? " (" + f.advisory + ")" : "") + "." +
+      (f.direct === false ? " Your project does not list it itself: another library brings it in." : "")));
+    let how = SEVERITY_PLAIN[sev] || "";
+    if (typeof f.cvss === "number") how += " Its public risk score is " + f.cvss + " out of 10.";
+    box.append(plainPart("How serious is it?", how));
+    if (f.reachability) box.append(plainPart("Does it affect your project?", REACH_PLAIN[f.reachability] || "Not known."));
+    const fix = el("p");
+    fix.append(f.fixedVersion
+      ? "Update " + f.package + " to version " + f.fixedVersion + " or newer, then run your tests. "
+      : "No fixed version is listed yet. Watch the notice, and consider replacing the library. ");
+    const done = f.done || [];
+    if (done.includes("OPEN_FIX_PR")) fix.append("SupplyGuard already proposed this update as a pull request, tested in Docker. A person should review and merge it.");
+    else if (done.includes("OPEN_TICKET")) fix.append("SupplyGuard opened an issue for it, so it can be planned.");
+    box.append(plainPart("How do I fix it?", fix));
+    if (/^GHSA-[0-9a-z]{4}-[0-9a-z]{4}-[0-9a-z]{4}$/i.test(f.advisory || "")) {
+      const more = githubLink("https://github.com/advisories/" + f.advisory, "Read the full security notice on GitHub", "plain-link");
+      if (more) box.append(more);
+    }
+    return box;
+  }
+
+  function explainCode(f) {
+    const k = codeKind(f);
+    const box = el("div", "plain");
+    const what = el("p");
+    what.append(k.title + ", found in ");
+    const where = f.path + ", line " + f.line;
+    what.append(githubLink(f.url, where, "code-where") || where);
+    what.append(".");
+    box.append(plainPart("What is it?", what));
+    box.append(plainPart("How serious is it?", SEVERITY_PLAIN[(f.severity || "").toUpperCase()] || ""));
+    box.append(plainPart("What could happen?", k.risk));
+    box.append(plainPart("How do I fix it?", k.fix));
+    box.append(plainPart("The scanner's note", f.message || ""));
+    box.append(el("p", "plain-note",
+      "Found by matching a known risky pattern in the code, without running it. A person should check it: sometimes it is harmless in context."));
+    return box;
+  }
+
+  function problemKey(kind, repo, f) {
+    return kind === "code"
+      ? "code|" + repo + "|" + f.path + "|" + f.line + "|" + f.rule
+      : "lib|" + repo + "|" + f.findingId;
+  }
+
+  // A problem row that opens to its plain-language explanation; it stays open across refreshes.
+  function expandable(key, summaryRow, body) {
+    const d = el("details", "problem-item");
+    d.dataset.key = key;
+    const s = el("summary", summaryRow.className);
+    s.append(...summaryRow.childNodes);
+    s.append(el("span", "open-hint", "Explain"));
+    d.append(s, body);
+    if (state.openProblems.has(key)) d.open = true;
+    d.addEventListener("toggle", () => {
+      if (d.open) state.openProblems.add(key);
+      else state.openProblems.delete(key);
+    });
+    return d;
+  }
+
+  // From a project card: go to the Problems page with this problem open.
+  function showProblem(key) {
+    state.openProblems.add(key);
+    location.hash = "#/findings";
+    setTimeout(() => {
+      const d = document.querySelector('.problem-item[data-key="' + CSS.escape(key) + '"]');
+      if (d) {
+        d.open = true;
+        d.scrollIntoView({ block: "center" });
+        d.querySelector("summary").focus();
+      }
+    }, 60);
+  }
+
   // ---- findings ----------------------------------------------------------
 
   // Code findings from every project's latest code check, tagged with the project's name.
@@ -543,8 +725,7 @@
     const what = el("span", "pkg", f.ruleName);
     row.append(what);
     const meta = el("div", "meta");
-    const where = f.path + ":" + f.line;
-    meta.append(githubLink(f.url, where, "code-where") || el("span", "code-where", where));
+    meta.append(el("span", "code-where", f.path + ":" + f.line));
     if (f.cwe) meta.append(el("span", "adv", f.cwe));
     const msg = el("span", "code-msg", shortMessage(f.message));
     msg.title = f.message;
@@ -555,12 +736,18 @@
 
   function renderFindings(findings, reposData) {
     const box = $("#repos");
-    box.replaceChildren();
     const code = allCodeFindings(reposData);
     const repos = [...new Set(findings.map((f) => f.repo).concat(code.map((f) => f.repo)))].sort();
     setText("findings", findings.length + code.length);
     setText("repos", repos.length);
-    updateRepoFilter([...new Set(findings.map((f) => f.repo))].sort());
+    const known = ((reposData && reposData.repos) || []).map((p) => p.name);
+    updateRepoFilter([...new Set(repos.concat(known))].sort());
+    const active = document.activeElement;
+    if (box.contains(active) && active.matches("summary:focus-visible, a:focus-visible")) {
+      // Do not rebuild the list under the keyboard; it updates once focus moves on.
+      return;
+    }
+    box.replaceChildren();
     if (findings.length === 0 && code.length === 0) {
       const empty = el("div", "empty");
       empty.append(el("strong", null, "No security problems found yet"));
@@ -615,10 +802,10 @@
         }
         meta.append(chips);
         row.append(meta);
-        card.append(row);
+        card.append(expandable(problemKey("lib", repo, f), row, explainLibrary(f)));
       }
       if (codeItems.length > 0) card.append(el("h4", "repo-sub", "In the code"));
-      for (const f of codeItems) card.append(codeRow(f));
+      for (const f of codeItems) card.append(expandable(problemKey("code", repo, f), codeRow(f), explainCode(f)));
       box.append(card);
     }
   }
@@ -751,6 +938,44 @@
     paintPolicy();
   }
 
+  function renderChecks(rows) {
+    const tbody = $("#checks tbody");
+    tbody.replaceChildren();
+    if (!Array.isArray(rows) || rows.length === 0) {
+      const tr = el("tr", "empty-row");
+      const td = el("td", null, state.repo
+        ? "This project has not been checked yet."
+        : "No checks yet. Connect a project on the Projects page; it is checked at once.");
+      td.colSpan = 5;
+      tr.append(td);
+      tbody.append(tr);
+      return;
+    }
+    for (const c of rows) {
+      const tr = el("tr");
+      tr.append(el("td", "when", clock(c.time)));
+      tr.append(el("td", "mono", c.repo));
+      tr.append(el("td", null, c.kind === "code" ? "Its own code" : "Its libraries"));
+      const res = el("td");
+      const cls = !c.ok ? "FAILED" : c.problems > 0 ? "FOUND" : "CLEAN";
+      res.append(el("span", "out out-" + cls, !c.ok ? "Could not check" : c.problems > 0 ? fmt(c.problems) + " found" : "Nothing found"));
+      res.append(el("span", "detail check-detail", c.detail));
+      tr.append(res);
+      const sha = typeof c.commit === "string" && /^[0-9a-f]{7,40}$/.test(c.commit) ? c.commit : null;
+      const commit = el("td", "mono");
+      const link = sha ? githubLink("https://github.com/" + c.repo + "/commit/" + sha, sha.slice(0, 7), null) : null;
+      commit.append(link || (c.commit ? String(c.commit).slice(0, 12) : "latest"));
+      tr.append(commit);
+      tbody.append(tr);
+    }
+  }
+
+  function checksPath() {
+    const params = new URLSearchParams({ limit: "30" });
+    if (state.repo) params.set("repo", state.repo);
+    return "/api/checks?" + params.toString();
+  }
+
   // ---- status and polling -----------------------------------------------
 
   function setStatus(kind, text) {
@@ -772,18 +997,20 @@
     state.inFlight = ctrl;
     const timeout = setTimeout(() => ctrl.abort(), TIMEOUT_MS);
     try {
-      const [repos, summary, findings, audit, policy] = await Promise.all([
+      const [repos, summary, findings, audit, policy, checks] = await Promise.all([
         getJson("/api/repos", ctrl.signal),
         getJson("/api/summary", ctrl.signal),
         getJson("/api/findings", ctrl.signal),
         getJson(auditPath(), ctrl.signal),
         getJson("/api/policy", ctrl.signal),
+        getJson(checksPath(), ctrl.signal),
       ]);
       renderProjects(repos);
       renderSummary(summary);
       renderFindings(findings, repos);
       renderPolicy(policy);
       renderAudit(audit);
+      renderChecks(checks);
       state.first = false;
       state.lastOk = new Date();
       setStatus("live", "Live · " + clock(state.lastOk.toISOString()));
@@ -833,7 +1060,7 @@
     },
     audit: {
       title: "History",
-      lede: "Every decision ever made, newest first, with the rule behind it. Nothing here can be changed.",
+      lede: "Every check and every decision, newest first, with the rule behind each decision. Nothing here can be changed.",
     },
     help: {
       title: "Help",

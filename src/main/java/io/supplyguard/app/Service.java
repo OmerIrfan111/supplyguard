@@ -8,6 +8,7 @@ import io.supplyguard.actions.VersionChooser;
 import io.supplyguard.adt.RepoGrid;
 import io.supplyguard.agent.CommandExecutor;
 import io.supplyguard.agent.Engine;
+import io.supplyguard.agent.EventHandler;
 import io.supplyguard.agent.EventProcessor;
 import io.supplyguard.agent.RepositoryAnalyzer;
 import io.supplyguard.analyzer.AdvisoryCache;
@@ -33,6 +34,7 @@ import io.supplyguard.policy.PolicyHolder;
 import io.supplyguard.report.ReportScheduler;
 import io.supplyguard.store.ActionLedger;
 import io.supplyguard.store.AuditStore;
+import io.supplyguard.store.CheckLog;
 import io.supplyguard.store.CodeScans;
 import io.supplyguard.store.Database;
 import io.supplyguard.store.EventQueue;
@@ -176,7 +178,8 @@ public final class Service implements AutoCloseable {
         this.watched = new WatchedRepos(db);
         watched.syncConfig(config.repos());
         this.codeScans = new CodeScans(db);
-        this.code = parts.code().map(s -> new CodeScanFlow(parts.checkout(), s, codeScans));
+        CheckLog checks = new CheckLog(db);
+        this.code = parts.code().map(s -> new CodeScanFlow(parts.checkout(), s, codeScans, checks));
         Outbox outbox = new Outbox(db);
         Notifier notifier = new OutboxNotifier(outbox);
         FixPrFlow flow =
@@ -205,7 +208,7 @@ public final class Service implements AutoCloseable {
                         grid,
                         policies,
                         executor);
-        this.engine = new Engine(queue, processor, config.workers());
+        this.engine = new Engine(queue, logged(processor, checks), config.workers());
         this.dispatcher = new OutboxDispatcher(outbox, parts.deliverers(), clock);
         this.reports =
                 new ReportScheduler(db, notifier, parts.reportsDir(), config.report(), clock);
@@ -247,6 +250,25 @@ public final class Service implements AutoCloseable {
         Service s = new Service(config, db, parts, clock, policies);
         s.engine.start();
         return s;
+    }
+
+    /** Records each finished library check in the History page's list of checks. */
+    private static EventHandler logged(EventHandler processor, CheckLog checks) {
+        return record -> {
+            processor.handle(record);
+            int problems = checks.problemsDecidedFor(record.id());
+            checks.record(
+                    record.repo(),
+                    CheckLog.Kind.LIBRARY,
+                    Optional.ofNullable(record.attributes().get("sha")),
+                    true,
+                    problems,
+                    problems == 0
+                            ? "No known security holes in its libraries"
+                            : problems
+                                    + (problems == 1 ? " library problem" : " library problems")
+                                    + " found; the rules decided what to do");
+        };
     }
 
     private List<String> candidates(Finding f) {

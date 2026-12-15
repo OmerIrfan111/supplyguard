@@ -45,7 +45,9 @@ Say: *"Updating libraries is not enough. SupplyGuard also reads the project's ow
 Semgrep, in a locked-down container, without running it."*
 
 - Open the **Problems** page: every project's library and code problems in one place, worst
-  first.
+  first. Click one (for example the SQL injection in dvpwa) to show the plain-language
+  explanation: what it is, how serious, what could happen and how to fix it.
+- Open the **History** page: every check of every project, then every decision with its rule.
 - Optionally connect one more small project live (paste its github.com link) to show how
   easy it is.
 
