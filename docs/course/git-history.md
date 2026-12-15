@@ -19,6 +19,8 @@ before code, and one pull request per branch. The output below was captured on
 | #9 | feature/phase-6-analysis | main | 90e8ff7 | phase-6 |
 | #12 | feature/phase-7-github | main | 920cb7e | phase-7 |
 | #13 | feature/phase-8-integration | main | 33b019b | phase-8 |
+| #14 | feature/phase-9-docs | main | 029d1e8 | |
+| #15 | feature/neo-brutalist-dashboard | main | c4c4be1 | |
 
 PRs #2 to #5 were **stacked**: each phase branch started from the previous one so work could go
 on while the earlier PR waited. They reached `main` together through #6. From phase 6 on, each
