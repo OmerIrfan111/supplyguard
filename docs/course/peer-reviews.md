@@ -125,13 +125,12 @@ link under each heading goes to it.
 - One report per date is enforced by a claim row (`INSERT OR IGNORE`), and missed dates are caught up oldest first.
 
 **Issues**
-1. **Head-of-line blocking.** `Outbox.due(100)` returns the oldest 100 due messages across all channels (`ORDER BY id LIMIT ?`). `deliverDue` then `continue`s past any channel without a deliverer, and the javadoc says those messages are kept. If 100 or more messages for an unconfigured channel are due (for example GitHub issues while only Slack is set up), they fill every batch and Slack alerts stop. `nfr5_channelWithoutDelivererStaysPending` tests one message, not a full batch. Fix: pass the channels that have a deliverer into `due`.
-2. **A report can be lost.** `ReportScheduler.runDue` claims the date (`Reports.claim` commits before returning), then calls `publish`. If `save` throws (disk full, folder not writable) or `notifier.send` throws, the date stays claimed and is never retried, so that day's report is lost. (Channel names are already validated in `ConfigReader`, so a bad name is not the cause.) Please release the claim, or record the failure, when `publish` fails.
+1. **Head-of-line blocking.** `Outbox.due(100)` returns the oldest 100 due messages across all channels (`ORDER BY id LIMIT ?`), and `deliverDue` skips any channel without a deliverer. Slack is optional (`OpsCommands.java:321` adds its deliverer only if `SUPPLYGUARD_SLACK_WEBHOOK_URL` is set), but `policies/default.policy` has `alert(slack)` on its high and critical rules, so each such finding queues a SLACK message that is always due and never sent. After 100 of them, GitHub issues stop being delivered. `nfr5_channelWithoutDelivererStaysPending` tests one message, not a full batch. Fix: pass the channels that have a deliverer into `due`.
+2. **A report can be lost.** `ReportScheduler.runDue` claims the date (`Reports.claim` commits before returning), then calls `publish`. If `save` throws (for example a disk or permission error on the `reports` folder), `Service.tick` logs it and the date stays claimed, so the next tick starts at the following day and that report is never retried. Please release the claim, or record the failure and retry, when `publish` fails. (The outbox already de-duplicates by `report|date|channel`, so a retry will not send twice.)
 
 **Suggestions**
 3. `RateLimitedException.from(..., Instant.now())` in `SlackNotifier` uses the wall clock while the other classes in this PR take a `Clock`. Inject the clock so the rate-limit test is deterministic.
 4. Truncation at `MAX_TEXT` happens after escaping, so it can cut an entity such as `&amp;` in half.
-5. `Math.min(attempts, 6)` gives 64 minutes, which `MAX_WAIT` then reduces to one hour. Only one of the two caps is needed.
 
 ## #14: Phase 9: documentation, traceability, security review and demo kit
 
@@ -291,8 +290,8 @@ These are the suggestions that matter most. None of them is fixed by the review 
 | PR | Finding | Suggested fix |
 | --- | --- | --- |
 | #6 | `EventQueue.renew` has no caller; the lease is 5 minutes but sandbox steps may run 10 minutes each, so a slow event can be claimed twice | Call `renew` from long handlers, or make the lease longer than the longest run |
-| #13 | `Outbox.due(100)` takes the oldest 100 messages of all channels, so 100 messages for a channel without a deliverer can starve the others | Pass the channels that have a deliverer into `due` |
-| #13 | `ReportScheduler.runDue` claims a date before `publish`; if saving or sending fails, that day's report is never retried | Release or record the claim when `publish` fails |
+| #13 | `Outbox.due(100)` takes the oldest 100 messages of all channels; with no Slack webhook, the `alert(slack)` rules of `policies/default.policy` queue SLACK rows that are never sent, and after 100 of them GitHub issues stop | Pass the channels that have a deliverer into `due` |
+| #13 | `ReportScheduler.runDue` claims a date before `publish`; if `save` fails, `Service.tick` only logs it and that day's report is never retried | Release the claim, or record the failure and retry |
 | #9 | A failed model call's reason is built (`unknown(reason)`) but never logged or audited, so a wrong key looks like an unsure model | Log it at WARN (no key or prompt text), or add it to the audit trail |
 | #12 | Sandbox images are floating tags, in `DockerTestRunner.defaults` (`node:22-alpine`, `python:3.12-slim`) and in `config.example.yaml` | Pin by digest, as #26 did for Semgrep (`SemgrepScanner.java:40`) |
 | #22 | No test expects the dashboard's 421 reply for a foreign `Host`, yet `docs/security-review.md` line 35 cites `DashboardServerTest` and `DashboardReposTest` as evidence | Add a test with a foreign `Host` header, or correct the evidence column |
