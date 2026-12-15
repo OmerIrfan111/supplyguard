@@ -44,8 +44,9 @@ import org.junit.jupiter.api.io.TempDir;
  *
  * <p>Partitions. connect: Python repository, npm repository, with and without test settings,
  * invalid name, repository GitHub does not show, no dependency file, already watched (config and
- * dashboard); checkRepos: first check, no new commit, new commit, unreadable repository; scanNow:
- * watched, unwatched, same commit twice; disconnect: dashboard repository, config repository.
+ * dashboard); checkRepos: first check, no new commit, new commit, commit that cannot be queued,
+ * unreadable repository; scanNow: watched, unwatched, same commit twice; disconnect: dashboard
+ * repository, config repository.
  */
 @Tag("blackbox")
 class ConnectReposTest {

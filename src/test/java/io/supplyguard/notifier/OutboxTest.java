@@ -26,7 +26,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * T8.3, T8.4, NFR-5. Alerts are stored first and delivered later, so a chat outage never stops the
  * pipeline. Partitions. message: new, repeated key; delivery: succeeds, fails then succeeds,
- * channel without a deliverer; time: before and after the retry time.
+ * channel without a deliverer, alone and ahead of a channel with one; time: before and after the
+ * retry time.
  */
 @Tag("blackbox")
 public class OutboxTest {

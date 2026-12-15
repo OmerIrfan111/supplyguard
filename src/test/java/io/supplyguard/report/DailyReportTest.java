@@ -30,7 +30,8 @@ import org.junit.jupiter.api.io.TempDir;
 
 /**
  * T8.5, T8.6, FR-18, UC-4. Partitions. timing: before the report time, after it, fired twice, days
- * missed; content: rows of the day only, rows of other days, every action and outcome.
+ * missed, file cannot be written and then can; content: rows of the day only, rows of other days,
+ * every action and outcome.
  */
 @Tag("blackbox")
 class DailyReportTest {
