@@ -162,6 +162,7 @@ audited.
 | [docs/course/concept-mapping.md](docs/course/concept-mapping.md) | Every course concept: where it is and why |
 | [docs/traceability.md](docs/traceability.md) | Every requirement and its evidence, with gaps |
 | [docs/FINAL-CHECKLIST.md](docs/FINAL-CHECKLIST.md) | Everything due for submission, with status and owner |
+| [docs/course/peer-reviews.md](docs/course/peer-reviews.md) | Written peer reviews of the merged pull requests, and what is still open |
 | [docs/uml/](docs/uml/) | Use case, component, class, sequence, activity and state diagrams |
 | [docs/security-review.md](docs/security-review.md) | Threats, controls and scan results |
 | [docs/srs-1.1-changes.md](docs/srs-1.1-changes.md) | Changes from SRS 1.0 |

@@ -28,7 +28,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.3 Immutable DTOs (`Event`, `Finding`, `AuditRecord`, `DailyReport` and others) with defensive copies in and out.
 - [x] 2.4 Tests first, with equivalence partitions and boundary values listed in every test class. Test commits come before code commits in each phase (`docs/course/git-history.md`).
 - [x] 2.5 Recursive search (`DependencyGraph.findPath`, nested requirement files, policy tree evaluation) with base cases and a termination proof (`docs/course/recursion.md`).
-- [ ] 2.6 Bug fix sprint, localized with runtime assertions. Three real bugs are logged (BUG-1 to BUG-3), each with reproduction, location, cause and fix. **Open:** none of them was localized by a runtime `assert`. We will not invent one. If a real bug is caught by `checkRep` or an `assert` before the deadline, log it.
+- [ ] 2.6 Bug fix sprint, localized with runtime assertions. Five real bugs are logged (BUG-1 to BUG-5), each with reproduction, location, cause and fix. **Open:** none of them was localized by a runtime `assert`; BUG-5 is a slow `checkRep` itself, not a state it caught. We will not invent one. If a real bug is caught by `checkRep` or an `assert` before the deadline, log it.
 
 ### Phase 2: ADTs and parsing
 - [x] 2.7 ADTs (`RepoGrid`, `RepoState`, `DependencyGraph`, `EventQueue`, `VersionRange`) document their AF and RI, and call `assert checkRep()` at the start and end of every public method.
@@ -40,7 +40,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.11 Thread safety: locks, atomics, and leases claimed inside `BEGIN IMMEDIATE` transactions; a naive race and its fix (`ClaimRaceTest`); a lock order for every shared class.
 - [x] 2.12 The DSL engine executes AST actions against the live stream (code as data).
 - [x] 2.13 `feature/*` and `bugfix/*` branches, atomic commits and phase tags `phase-0` to `phase-8`.
-- [ ] 2.14 Merged pull requests with documented peer reviews. **Open, team:** Musa and Ali must leave a written review on the merged pull requests (#6 to #15), and each must make at least one commit under their own account.
+- [ ] 2.14 Merged pull requests with documented peer reviews. **Done for Ali:** written reviews of the 14 merged pull requests #6 to #21 are posted on GitHub and logged in `docs/course/peer-reviews.md`, and Ali's commits are on `feature/peer-reviews-ali`. **Open, Musa:** a written review of the same pull requests and at least one commit under Musa's own account.
 
 ## 3. Dashboard (operator view)
 
@@ -81,8 +81,8 @@ These need people, so they cannot be done in the repository alone.
 
 | Task | Who | Notes |
 | --- | --- | --- |
-| Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md` |
-| One real commit each under their own account | Musa, Ali | For example, proofreading a course note on a `feature/*` branch |
+| Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md`. Ali: done (#6 to #21, see `docs/course/peer-reviews.md`). Musa: open |
+| One real commit each under their own account | Musa, Ali | For example, proofreading a course note on a `feature/*` branch. Ali: done on `feature/peer-reviews-ali`. Musa: open |
 | Install from the README on a clean machine (T9.1) | A teammate | Note anything unclear in the README |
 | Edit the SRS PDF to version 1.1 | Team | Changes listed in `docs/srs-1.1-changes.md` |
 | Build the slides from `docs/demo/slides.md` | Team | About 10 minutes long |

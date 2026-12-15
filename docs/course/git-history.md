@@ -2,7 +2,8 @@
 
 This page shows how the repository was built: one feature branch per phase, tests committed
 before code, and one pull request per branch. The output below was captured on
-11 December 2026 from https://github.com/OmerIrfan111/supplyguard.
+11 December 2026 from https://github.com/OmerIrfan111/supplyguard. The pull request table was
+extended to #28 on 15 December 2026; the graph below still ends at #13.
 
 ## Branches and pull requests
 
@@ -19,6 +20,21 @@ before code, and one pull request per branch. The output below was captured on
 | #9 | feature/phase-6-analysis | main | 90e8ff7 | phase-6 |
 | #12 | feature/phase-7-github | main | 920cb7e | phase-7 |
 | #13 | feature/phase-8-integration | main | 33b019b | phase-8 |
+| #14 | feature/phase-9-docs | main | 029d1e8 | |
+| #15 | feature/neo-brutalist-dashboard | main | c4c4be1 | |
+| #16 | feature/sleepy-mascot | main | a729ee7 | |
+| #17 | bugfix/claim-scan-holds-db-lock | main | 1b11baa | |
+| #18 | feature/plain-language | main | 6dbc8f8 | |
+| #19 | bugfix/bug5-checkrep-scan | main | 3022a53 | |
+| #20 | feature/slides-and-topic-checklist | main | a458828 | |
+| #21 | feature/dashboard-polish | main | f483d28 | |
+| #22 | feature/connect-repos | main | bf5cef7 | |
+| #23 | bugfix/run-without-setup | main | 7bb59aa | |
+| #24 | feature/easy-start | main | e454809 | |
+| #25 | feature/code-scan | main | b096f4b | |
+| #26 | bugfix/pin-semgrep | main | a9ecaa8 | |
+| #27 | bugfix/problems-show-code | main | 76d8e0b | |
+| #28 | feature/history-and-details | main | fa63c97 | |
 
 PRs #2 to #5 were **stacked**: each phase branch started from the previous one so work could go
 on while the earlier PR waited. They reached `main` together through #6. From phase 6 on, each
@@ -73,21 +89,22 @@ assumption "paths are never secret" entered the code (see `bugs.md`).
 
 ## Authors
 
-`git shortlog -sn --all` at the time of writing:
+`git shortlog -sn --all` on 15 December 2026, before the peer review branch:
 
 ```text
-    28  Omer Irfan
-    11  Muhammad Omer Irfan
-     2  dependabot[bot]
+    76  Omer Irfan
+    26  Muhammad Omer Irfan
+     1  dependabot[bot]
 ```
 
 Both human names are the same person under two Git configurations.
 
 ## Honest gaps
 
-- **No peer reviews yet.** All merged PRs were opened and merged from one account with no written
-  review. Musa and Ali must review the merged PRs (comments on GitHub are still possible after
-  merge) and review every later PR before it is merged.
-- **One committer.** The other two members have not committed under their own accounts yet.
-- **Admin merges.** PRs #6 to #13 were merged with an admin override on the owner's instruction,
+- **Peer reviews.** All merged PRs were opened and merged from one account, with no review before
+  the merge. Ali has since reviewed #6 to #21 in writing (see `peer-reviews.md`). Musa's reviews
+  are still open. Every later PR should be reviewed before it is merged.
+- **One committer.** Ali's commits are on `feature/peer-reviews-ali`. Musa has not committed under
+  their own account yet.
+- **Admin merges.** PRs #6 to #21 were merged with an admin override on the owner's instruction,
   which bypasses the "teammate merges" rule in `review-checklist.md`.

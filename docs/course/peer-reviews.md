@@ -1,0 +1,302 @@
+# Peer reviews
+
+Written reviews of the merged pull requests #6 to #21 by Ali (GitHub account `nowayitsme-eng`),
+for FINAL-CHECKLIST item 2.14. Each review was also posted on the pull request on GitHub, and the
+link under each heading goes to it.
+
+## How the reviews were done
+
+- Each review reads the diff and the merged code on `main` against
+  `docs/course/review-checklist.md`.
+- Claims in a pull request description were checked against the code where that was possible, for
+  example the response headers of the dashboard and the sandbox flags of the test runner.
+- The build was **not** run for these reviews. Test and coverage numbers are quoted from the
+  pull requests.
+- #10 was closed (a Dependabot bump to Java 24) and #11 is still open, so neither has a review.
+- A review ends with a verdict and with suggestions. Suggestions are not changes to the code; the
+  open ones are collected in the last section.
+
+## #6: Phase 5: concurrent engine, command executor and simulator
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/6#pullrequestreview-6356848038)
+
+**Verdict:** would approve, with the follow-ups below.
+
+**Checked:** contracts, thread safety, failing fast, safety, tests (from the description).
+
+**What is good**
+- `CommandExecutor.execute` checks the ledger before the adapter runs. A repeat is audited as DUPLICATE. If the adapter throws, a FAILED row is audited and the exception is rethrown so the queue retries. The javadoc has a real `@requires` (caller holds the lease) and `@ensures` (at most once).
+- The thread-safety argument is written down and checkable: action keys contain the finding id, finding ids contain the repository, and the queue leases one event per repository at a time.
+- `EventProcessor` reads the policy once per event from the holder's atomic reference, so one event never sees two policy versions.
+- "Known limits" in the description are honest and specific.
+
+**Suggestions**
+1. Crash window: if `adapter.perform` succeeds and the process dies before `ledger.markDone`, the ledger stays STARTED and the retry performs the action again. The javadoc says adapters must be safe to call twice. Please add a "perform twice" test for each adapter (the fix-PR flow in #12 has markers; `ConsoleAdapter` and later adapters rely on the same rule).
+2. "Ledger update and audit row are two transactions" should also appear in `docs/security-review.md` as a limit of the "append-only audit" claim: a crash between them gives a done action without an audit row.
+3. The description says leases are not renewed yet. `EventQueue.renew` exists on `main` now; I did not trace whether every long handler calls it.
+4. The PR is 137 files and about 11.6k lines because #2 to #5 were stacked into it, so it cannot be reviewed as one unit. For later work, please merge stacked PRs in order, or keep each PR to one phase.
+
+## #7: CI: CodeQL security analysis and Dependabot
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/7#pullrequestreview-6356849059)
+
+**Verdict:** would approve, with small suggestions.
+
+**Checked:** safety, least privilege, supply-chain consistency.
+
+**What is good**
+- `codeql.yml` sets `permissions: contents: read` for the whole workflow and adds `security-events: write` only on the analyze job.
+- It uses `security-extended` queries, runs on pull requests, on pushes to `main` and weekly, and needs no build step (`build-mode: none`).
+- Dependabot covers Maven, GitHub Actions and Docker, groups minor and patch updates, and limits open PRs.
+
+**Suggestions**
+1. Actions are referenced by moving tags (`actions/checkout@v7`, `github/codeql-action/init@v4`, same in `ci.yml`), not by commit SHA. For a project about supply-chain safety, pinning by SHA would be consistent, and the `github-actions` Dependabot entry already in this PR would keep the SHAs current.
+2. The settings you changed (Dependabot alerts, automatic security fixes) are not in the diff. Please record them in `docs/security-review.md` so a reader can see they exist.
+3. There is no ignore rule for Java major versions, so Dependabot opened #10 (Temurin 24), which had to be closed. #13 added the rule later; it could have been here.
+4. Optional: CodeQL can also analyse the workflow files themselves (`languages: actions`).
+
+## #8: Read-only operator dashboard
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/8#pullrequestreview-6356850144)
+
+**Verdict:** would approve.
+
+**Checked:** safety, naming, tests, description against code.
+
+**What is good**
+- The security notes match the code. `DashboardServer` refuses a non-loopback address (`isLoopbackAddress` check), answers only GET (405 otherwise), and sets `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. It also checks the `Host` header against `127.0.0.1:port` to stop DNS rebinding, which the PR description does not mention but the class javadoc does.
+- `app.js` has no `innerHTML`, `insertAdjacentHTML` or `outerHTML`, so the "textContent only" claim holds.
+- `AuditQueries` is read only, so the audit log stays append-only.
+- The description says what was not tested (true phone width).
+
+**Suggestions**
+1. I could not find a test for the `Host`-header check in the `web` tests (`DashboardServerTest`, `DashboardReposTest`). It is the least obvious defence in the file, so it should have one.
+2. The dashboard polls every 2 s and shares the single `Database` lock with the workers. BUG-4 (#17) later showed `/api/summary` taking 49 s when a worker held that lock. A second read-only connection (SQLite WAL mode) would keep the dashboard responsive.
+3. `docs/PRODUCT.md` and `docs/DESIGN.md` describe a light ledger theme that #15 later replaced. Please keep them in step when the look changes.
+
+## #9: Phase 6: reachability analysis, guarded LLM, policy gate, advisory feed
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/9#pullrequestreview-6356851068)
+
+**Verdict:** would approve, with the follow-ups below.
+
+**Checked:** contracts, failing fast, safety (untrusted model text), tests (from the description).
+
+**What is good**
+- `PolicyGate.gate` returns the policy's decision unchanged. It computes `blocked` as the model's proposed action types minus the chosen ones, and the javadoc `@ensures` says exactly that. Model text goes through `TextSanitizer.clean` with a 2,000-character cap.
+- The guard design is sound: strict JSON schema, daily budget, timeout, cache, and the model can never say "not reachable". Every failure becomes UNKNOWN.
+- "Not done" lists the missing NVD source and T6.8 instead of hiding them.
+
+**Suggestions**
+1. Silent fallback: the `llm` package has no logger. Every failure becomes UNKNOWN, so a wrong API key or a changed response format would look the same as a model that is simply unsure. Please log (without the key or prompt text) or count each fallback reason.
+2. No live Gemini, Ollama or GitHub call has been made; the response bodies are written by hand from the documentation. Please run one real call for each, and keep the real responses as test fixtures.
+3. `PolicyGate` compares action types only. A model proposing "fix PR" for a different version than the policy chose is not reported as blocked. This is harmless, since proposals are only audited and never run, but a sentence in the javadoc would stop it being misread.
+4. Branch coverage is 76.2% against the 85% target. A good place to add tests is the error branches of `GuardedLlmClient`.
+
+## #12: Phase 7: webhook intake, GitHub client, tested fix pull requests, Docker sandbox
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/12#pullrequestreview-6356852058)
+
+**Verdict:** would approve, with the follow-ups below.
+
+**Checked:** safety (untrusted input, sandbox), contracts, magic numbers, tests.
+
+**What is good**
+- `WebhookServer.handle`: non-POST gets 405, an oversized body 413, the HMAC is checked before the JSON is parsed (401 on failure), `ping` gets 200, and only `push` is processed. The reflected event name is stripped with `replaceAll("[^a-z_]", "")`.
+- `DockerTestRunner` runs the test step with `--network=none`, `--cap-drop=ALL`, `no-new-privileges`, memory, CPU and pid limits, passes an empty environment, and runs `docker kill` on timeout. npm installs use `--ignore-scripts` and pip uses `--only-binary`.
+- The GitHub clients refuse writes outside `supplyguard/` before sending anything.
+
+**Suggestions**
+1. The sandbox images (`node:22-alpine`, `python:3.12-slim`) are floating tags. #26 later pinned the Semgrep image by digest; the same should apply here, since a changed base image changes what runs your tests.
+2. `--memory=2g`, `--cpus=2` and `--pids-limit=512` are hard-coded in `step`, and the webhook pool is `newFixedThreadPool(4)`. Please make them named constants or config.
+3. `MAX_BODY_BYTES` is 1 MiB. GitHub allows push payloads up to 25 MB, and GitHub does not retry a 413, so one very large push would be dropped without trace. Please log a rejected size at WARN.
+4. `GitCheckout` has no automated test (stated in the PR). A small test with a local bare repository would cover it without network access.
+5. T7.10 (a real push through a relay) is still open and should stay on the final checklist until done.
+
+## #13: Phase 8: integration (alerts, reports, audit CLI, service wiring)
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/13#pullrequestreview-6356853150)
+
+**Verdict:** would approve. Two issues are worth fixing before the demo; they are not blockers.
+
+**Checked:** failing fast, contracts, magic numbers, safety, tests.
+
+**What is good**
+- `SlackNotifier` accepts only `https://hooks.slack.com`, escapes `&`, `<` and `>`, and its `toString` hides the secret path.
+- `OutboxDispatcher` backs off at `1 min << min(attempts, 6)`, capped at one hour, and honours a longer rate-limit wait. A failing channel does not block the others.
+- One report per date is enforced by a claim row (`INSERT OR IGNORE`), and missed dates are caught up oldest first.
+
+**Issues**
+1. **Head-of-line blocking.** `Outbox.due(100)` returns the oldest 100 due messages across all channels (`ORDER BY id LIMIT ?`). `deliverDue` then `continue`s past any channel without a deliverer, and the javadoc says those messages are kept. If 100 or more messages for an unconfigured channel are due (for example GitHub issues while only Slack is set up), they fill every batch and Slack alerts stop. `nfr5_channelWithoutDelivererStaysPending` tests one message, not a full batch. Fix: pass the channels that have a deliverer into `due`.
+2. **A report can be lost.** `ReportScheduler.runDue` claims the date (`Reports.claim` commits before returning), then calls `publish`. If `save` throws (disk full, folder not writable) or `notifier.send` throws, the date stays claimed and is never retried, so that day's report is lost. (Channel names are already validated in `ConfigReader`, so a bad name is not the cause.) Please release the claim, or record the failure, when `publish` fails.
+
+**Suggestions**
+3. `RateLimitedException.from(..., Instant.now())` in `SlackNotifier` uses the wall clock while the other classes in this PR take a `Clock`. Inject the clock so the rate-limit test is deterministic.
+4. Truncation at `MAX_TEXT` happens after escaping, so it can cut an entity such as `&amp;` in half.
+5. `Math.min(attempts, 6)` gives 64 minutes, which `MAX_WAIT` then reduces to one hour. Only one of the two caps is needed.
+
+## #14: Phase 9: documentation, traceability, security review and demo kit
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/14#pullrequestreview-6356854203)
+
+**Verdict:** would approve; the documents are useful and honest. A few already-stale details are listed below, and I am fixing them in follow-up commits.
+
+**Checked:** that the documents match the repository.
+- Tags `phase-0` to `phase-8` exist (`git tag`).
+- I extracted every file path written in backticks in `concept-mapping.md`, `traceability.md`, `security-review.md`, `demo-script.md`, `README.md` and both checklists, and checked each against the tree. All exist except `config.yaml`, which is created by the user at setup.
+- The "Still needs the team" list is honest about open work.
+
+**Suggestions**
+1. `docs/course/git-history.md` is a snapshot from 11 December. Its PR table stops at #13, the authors list says 28 / 11 / 2 commits (now 76 / 26 / 1), and the "Honest gaps" list is out of date. Fixed in follow-up commits on my branch.
+2. `docs/FINAL-CHECKLIST.md` item 2.6 still says three bugs (BUG-1 to BUG-3); `bugs.md` now has five. Fixed in a follow-up commit.
+3. Item 2.14 names PRs #6 to #15; the open range is now #6 to #21. Updated in a follow-up commit.
+4. Counts such as test numbers appear in several files (`slides.md`, `build-slides.js`, PR texts) and will drift. Prefer one source, ideally the Surefire report.
+
+## #15: Neo-brutalist dashboard and final submission checklist
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/15#pullrequestreview-6356855277)
+
+**Verdict:** would approve.
+
+**Checked:** safety (CSP, untrusted data), naming, duplication, tests, description against code.
+
+**What is good**
+- `app.js` still has no `innerHTML`, `insertAdjacentHTML` or `outerHTML`; data reaches the page through `textContent`.
+- The CSP in `DashboardServer` is unchanged (`default-src 'self'`, `style-src 'self'`, `frame-ancestors 'none'`), and the bundled Archivo font is served from the jar with its `OFL.txt` licence next to it, so there is no CDN and no licence gap.
+- Tests were committed first (dad32b5) with three new `DashboardServerTest` cases, and the PR lists the screen widths that were checked.
+- `docs/FINAL-CHECKLIST.md` gives every rubric item a status and an owner. It is the reason this review exists.
+
+**Suggestions**
+1. `scripts/soak.ps1` is PowerShell only, so the T8.10 soak run cannot be repeated on macOS or Linux, while `reset-demo` has both `.ps1` and `.sh` versions. A `soak.sh` would let any teammate repeat the run.
+2. `docs/course/review-checklist.md` is written for Java. For front-end PRs it should add: data only via `textContent`, no inline styles (CSP), keyboard focus visible, reduced motion respected.
+3. `archivo.ttf` is 659 KB in the jar. Subsetting it to the Latin glyphs used would shrink it. Optional.
+4. The PR text has the "Pages" and "Logo" bullets appended after "Script", out of order, and does not say why `.gitattributes` was added. Small, but a reviewer will ask.
+
+## #16: Sleepier, softer mascot logo
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/16#pullrequestreview-6356856320)
+
+**Verdict:** would approve.
+
+**Checked:** naming, duplication, magic numbers (colours), accessibility, description against code.
+
+**What is good**
+- The new colours are named tokens in `app.css` (`--mascot-skin`, `--mascot-lid`, `--mascot-line`, defined in `oklch`) and the mascot classes (`.g-face`, `.g-eye`, `.g-lid`, `.g-smile`) use them, so there are no loose colour literals.
+- The logo SVG is `aria-hidden="true"` and its link carries `aria-label="SupplyGuard projects"`, so screen readers do not read the drawing.
+- The change is small (5 files), the screenshot in the README is refreshed, and `DESIGN.md` is updated.
+
+**Suggestions**
+1. The mascot is drawn twice, in `index.html` and in `favicon.svg`, and a style change must be made in both. A line in `DESIGN.md` saying so would help the next person.
+2. The SVG uses CSS classes for colour, but the favicon cannot share the stylesheet. If the colours ever change, the favicon will silently keep the old ones. Consider a comment in `favicon.svg` pointing to the tokens.
+3. The description lists 404 tests but does not say that no test covers the HTML or CSS. That is acceptable for a visual change, as long as the manual screenshot check stays in the description.
+
+## #17: Fix BUG-4: index events so a claim no longer scans the table under the lock
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/17#pullrequestreview-6356857373)
+
+**Verdict:** would approve. This is the best-documented PR in the series.
+
+**Checked:** tests first, contracts, bug write-up against the code.
+
+**What is good**
+- Test first: `bug4_claimWithNothingClaimableIsFastOnALargeTable` was committed before the fix (393b4f0) and failed with "claim took 3360 ms". The scenario (9,000 finished events, one leased event per repository, 1,800 queued) is explained in the test javadoc.
+- The fix is two indexes in `Database.open` (`events(status, id)` and `events(repo, status, id)`), created with `IF NOT EXISTS`, so existing database files get them when they are opened. The `@ensures` of `open` and the partition list in `EventQueueTest` were updated too.
+- `bugs.md` has symptom, reproduction, location, cause and fix, and says honestly that it was found by timing and thread dumps, not by an `assert`.
+
+**Suggestions**
+1. The test asserts `millis < 1000`, a wall-clock limit. It failed at 3.4 s before the fix, so the margin is good, but it can flake on a slow CI runner. A more stable check is to read `EXPLAIN QUERY PLAN` for the claim query and assert that it uses `events_by_repo_status`.
+2. The test uses fully qualified `java.sql.PreparedStatement` and `java.sql.SQLException` instead of imports. Cosmetic.
+3. The numbers 9000, 1800 and the three repository names are literals in the test. Named constants would make the scenario easier to change.
+4. The first indexes did not cover the invariant check in `checkRep`; that was found separately as BUG-5 in #19. Worth saying in this PR that other full-table paths might exist.
+
+## #18: Plain language and a Help page on the dashboard
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/18#pullrequestreview-6356858556)
+
+**Verdict:** would approve.
+
+**Checked:** naming, description against code, accessibility, the help text against the implementation.
+
+**What is good**
+- I checked two help-page claims against the code, and both are right. "A problem your code does not use is always Low": the `SeverityCalculator` class comment says a finding that is not reachable is always low. "A failed action is retried": `CommandExecutor` audits FAILED and rethrows, so the queue retries.
+- The "What does this mean?" boxes are plain `<details>` elements, so they work with a keyboard and a screen reader and need no modal or extra script.
+- The change is limited to text people read. API names, code and course documents keep the technical terms, and the Help glossary maps every plain word back to its technical one.
+
+**Suggestions**
+1. The help text is static HTML, so it can drift from the code (for example if the severity rules change). One test that renders the Help page and checks the few numbers and rules it states (severity levels, retry limit) would catch that.
+2. "Skipped" for duplicate and "Gave up" for dead are good, but the code, the API and the course documents keep the technical names (as the PR says). A short "same thing, different word" note in the README would help someone moving between the two.
+3. The screenshots were taken at 1440 px only. The mobile layout of the Help page is untested; #21 adds mobile checks for the overview only.
+
+## #19: fix(store): index events by attempts so checkRep stays cheap (BUG-5)
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/19#pullrequestreview-6356859842)
+
+**Verdict:** would approve.
+
+**Checked:** tests first, contracts, bug write-up against the code.
+
+**What is good**
+- The cause is specific and I could find it: `EventQueue.checkRep` counts `attempts<0 OR attempts>` over the whole `events` table, and with `-ea` it runs before and after every queue call inside the database lock. The new `events(attempts)` index turns it into two index range lookups (0.23 ms instead of 40 to 45 ms in the measurements in the PR).
+- `bug5_queueCallsStayFastWithALongHistory` fails before the fix (5,294 ms) and passes after, with a 90-times margin (1 s for 50 calls against about 12 ms).
+- The PR states that the third soak run was still running, and the log shows it was recorded afterwards (`d2b1f83`, "record the third soak run, which confirms the BUG-4 and BUG-5 fixes").
+- BUG-5 is also written up in `bugs.md`, and the validation and traceability documents are updated.
+
+**Suggestions**
+1. The bug is in `checkRep` itself (its cost), not something `checkRep` caught, so item 2.6 of `FINAL-CHECKLIST.md` ("localized with runtime assertions") correctly stays open. That item still says three bugs, BUG-1 to BUG-3, although this PR edited the file and `bugs.md` now has five. I am fixing the count in a follow-up commit.
+2. Consider running the global invariant check on every Nth call, or only in tests. Even indexed, it adds two lookups to every queue call under the single lock.
+3. The 1 s limit is wall-clock. `EXPLAIN QUERY PLAN` would be a more stable check (same suggestion as on #17).
+
+## #20: docs: slide deck with one slide per course topic
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/20#pullrequestreview-6356861160)
+
+**Verdict:** would approve, with some small corrections.
+
+**Checked:** description against the repository, numbers, reproducibility.
+
+**What is good**
+- The deck is built from `docs/demo/build-slides.js`, so it can be rebuilt, and `slides.md` carries the outline. The deck needs Node.js and `pptxgenjs`, and both files say so.
+- The slide 5 counts add up (16 + 3 + 2 + 3 + 1 = 25 rows, which is what the PR says).
+- Each topic slide gives a status, simple words, how we use it, an excerpt of real code and where to find it. "Not implemented" is stated for the item that is not implemented, instead of an invented example.
+
+**Suggestions**
+1. The numbers are typed in by hand in `build-slides.js` and `slides.md` (406 tests, 89.7% lines, 75.6% branches), while #19 reports 408 test cases. They may only be counted differently; if not, one is stale. Please read the test count from the Surefire report, or at least check the number on the day of the demo.
+2. The deck is a 1.2 MB binary in Git, and each rebuild adds another 1.2 MB to the history. The generator is the real source; consider publishing the `.pptx` as a release asset instead.
+3. The slide 26 "run 3" card said "running" when this PR was opened. Please check it now shows the confirmed result before the presentation.
+4. Code excerpts on the slides are copied by hand. A line in `build-slides.js` that reads them from the source files would keep them correct.
+
+## #21: Polish dashboard motion and touch details
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/21#pullrequestreview-6356862261)
+
+**Verdict:** would approve.
+
+**Checked:** description against `app.css` and `app.js`, accessibility, safety.
+
+**What is good**
+- Every claim in the description matches the code:
+  - Hover effects sit inside `@media (hover: hover) and (pointer: fine)`, so a tap never leaves a card lifted.
+  - The `prefers-reduced-motion: reduce` block sets `animation: none` on the counters, turns entrances into plain fades and keeps the colour and shadow changes, as described.
+  - Phone rules give links and buttons `min-height: 44px`, inputs use `font-size: 16px` (which also stops iOS zooming on focus) and `-webkit-tap-highlight-color: transparent` is set.
+- The CSP is untouched: no inline styles were added and the only script change toggles a body class.
+- Using one easing curve for everything that answers the pointer makes the motion feel consistent.
+
+**Suggestions**
+1. Only the overview was checked at 390 px. The Help, History and connect-a-project pages have the most text and form controls and should also be checked.
+2. The 44 px target rule for `.explain summary` and `.seg` applies only at 860 px and below. That is fine for touch phones; a tablet in landscape is wider than 860 px, uses touch, and does not get it.
+3. There is no automated check for any of this. A short manual checklist in `DESIGN.md` (what to test at which width, with and without reduced motion) would make the next polish round repeatable.
+
+## Open follow-ups from the reviews
+
+These are the suggestions that matter most. None of them is fixed by the review commits.
+
+| PR | Finding | Suggested fix |
+| --- | --- | --- |
+| #13 | `Outbox.due(100)` takes the oldest 100 messages of all channels, so 100 messages for a channel without a deliverer can starve the others | Pass the channels that have a deliverer into `due` |
+| #13 | `ReportScheduler.runDue` claims a date before `publish`; if saving or sending fails, that day's report is never retried | Release or record the claim when `publish` fails |
+| #9 | The `llm` package has no logging, so a wrong key and an unsure model look the same | Log or count each fallback reason, without secrets |
+| #12 | Sandbox images (`node:22-alpine`, `python:3.12-slim`) are floating tags | Pin by digest, as #26 did for Semgrep |
+| #8 | No test found for the dashboard `Host` header check | Add a test with a foreign `Host` header |
+| #7 | GitHub Actions are referenced by tag, not by commit SHA | Pin by SHA; Dependabot keeps them current |
+| #15 | `scripts/soak.ps1` runs only on Windows | Add `scripts/soak.sh` |
+| #20 | Test counts and coverage are typed into the slides by hand | Read them from the Surefire report |
