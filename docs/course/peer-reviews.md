@@ -73,3 +73,22 @@ link under each heading goes to it.
 1. I could not find a test for the `Host`-header check in the `web` tests (`DashboardServerTest`, `DashboardReposTest`). It is the least obvious defence in the file, so it should have one.
 2. The dashboard polls every 2 s and shares the single `Database` lock with the workers. BUG-4 (#17) later showed `/api/summary` taking 49 s when a worker held that lock. A second read-only connection (SQLite WAL mode) would keep the dashboard responsive.
 3. `docs/PRODUCT.md` and `docs/DESIGN.md` describe a light ledger theme that #15 later replaced. Please keep them in step when the look changes.
+
+## #9: Phase 6: reachability analysis, guarded LLM, policy gate, advisory feed
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/9#pullrequestreview-6356851068)
+
+**Verdict:** would approve, with the follow-ups below.
+
+**Checked:** contracts, failing fast, safety (untrusted model text), tests (from the description).
+
+**What is good**
+- `PolicyGate.gate` returns the policy's decision unchanged. It computes `blocked` as the model's proposed action types minus the chosen ones, and the javadoc `@ensures` says exactly that. Model text goes through `TextSanitizer.clean` with a 2,000-character cap.
+- The guard design is sound: strict JSON schema, daily budget, timeout, cache, and the model can never say "not reachable". Every failure becomes UNKNOWN.
+- "Not done" lists the missing NVD source and T6.8 instead of hiding them.
+
+**Suggestions**
+1. Silent fallback: the `llm` package has no logger. Every failure becomes UNKNOWN, so a wrong API key or a changed response format would look the same as a model that is simply unsure. Please log (without the key or prompt text) or count each fallback reason.
+2. No live Gemini, Ollama or GitHub call has been made; the response bodies are written by hand from the documentation. Please run one real call for each, and keep the real responses as test fixtures.
+3. `PolicyGate` compares action types only. A model proposing "fix PR" for a different version than the policy chose is not reported as blocked. This is harmless, since proposals are only audited and never run, but a sentence in the javadoc would stop it being misread.
+4. Branch coverage is 76.2% against the 85% target. A good place to add tests is the error branches of `GuardedLlmClient`.
