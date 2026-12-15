@@ -151,3 +151,23 @@ link under each heading goes to it.
 2. `docs/FINAL-CHECKLIST.md` item 2.6 still says three bugs (BUG-1 to BUG-3); `bugs.md` now has five. Fixed in a follow-up commit.
 3. Item 2.14 names PRs #6 to #15; the open range is now #6 to #21. Updated in a follow-up commit.
 4. Counts such as test numbers appear in several files (`slides.md`, `build-slides.js`, PR texts) and will drift. Prefer one source, ideally the Surefire report.
+
+## #15: Neo-brutalist dashboard and final submission checklist
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/15#pullrequestreview-6356855277)
+
+**Verdict:** would approve.
+
+**Checked:** safety (CSP, untrusted data), naming, duplication, tests, description against code.
+
+**What is good**
+- `app.js` still has no `innerHTML`, `insertAdjacentHTML` or `outerHTML`; data reaches the page through `textContent`.
+- The CSP in `DashboardServer` is unchanged (`default-src 'self'`, `style-src 'self'`, `frame-ancestors 'none'`), and the bundled Archivo font is served from the jar with its `OFL.txt` licence next to it, so there is no CDN and no licence gap.
+- Tests were committed first (dad32b5) with three new `DashboardServerTest` cases, and the PR lists the screen widths that were checked.
+- `docs/FINAL-CHECKLIST.md` gives every rubric item a status and an owner. It is the reason this review exists.
+
+**Suggestions**
+1. `scripts/soak.ps1` is PowerShell only, so the T8.10 soak run cannot be repeated on macOS or Linux, while `reset-demo` has both `.ps1` and `.sh` versions. A `soak.sh` would let any teammate repeat the run.
+2. `docs/course/review-checklist.md` is written for Java. For front-end PRs it should add: data only via `textContent`, no inline styles (CSP), keyboard focus visible, reduced motion respected.
+3. `archivo.ttf` is 659 KB in the jar. Subsetting it to the Latin glyphs used would shrink it. Optional.
+4. The PR text has the "Pages" and "Logo" bullets appended after "Script", out of order, and does not say why `.gitattributes` was added. Small, but a reviewer will ask.
