@@ -92,3 +92,23 @@ link under each heading goes to it.
 2. No live Gemini, Ollama or GitHub call has been made; the response bodies are written by hand from the documentation. Please run one real call for each, and keep the real responses as test fixtures.
 3. `PolicyGate` compares action types only. A model proposing "fix PR" for a different version than the policy chose is not reported as blocked. This is harmless, since proposals are only audited and never run, but a sentence in the javadoc would stop it being misread.
 4. Branch coverage is 76.2% against the 85% target. A good place to add tests is the error branches of `GuardedLlmClient`.
+
+## #12: Phase 7: webhook intake, GitHub client, tested fix pull requests, Docker sandbox
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/12#pullrequestreview-6356852058)
+
+**Verdict:** would approve, with the follow-ups below.
+
+**Checked:** safety (untrusted input, sandbox), contracts, magic numbers, tests.
+
+**What is good**
+- `WebhookServer.handle`: non-POST gets 405, an oversized body 413, the HMAC is checked before the JSON is parsed (401 on failure), `ping` gets 200, and only `push` is processed. The reflected event name is stripped with `replaceAll("[^a-z_]", "")`.
+- `DockerTestRunner` runs the test step with `--network=none`, `--cap-drop=ALL`, `no-new-privileges`, memory, CPU and pid limits, passes an empty environment, and runs `docker kill` on timeout. npm installs use `--ignore-scripts` and pip uses `--only-binary`.
+- The GitHub clients refuse writes outside `supplyguard/` before sending anything.
+
+**Suggestions**
+1. The sandbox images (`node:22-alpine`, `python:3.12-slim`) are floating tags. #26 later pinned the Semgrep image by digest; the same should apply here, since a changed base image changes what runs your tests.
+2. `--memory=2g`, `--cpus=2` and `--pids-limit=512` are hard-coded in `step`, and the webhook pool is `newFixedThreadPool(4)`. Please make them named constants or config.
+3. `MAX_BODY_BYTES` is 1 MiB. GitHub allows push payloads up to 25 MB, and GitHub does not retry a 413, so one very large push would be dropped without trace. Please log a rejected size at WARN.
+4. `GitCheckout` has no automated test (stated in the PR). A small test with a local bare repository would cover it without network access.
+5. T7.10 (a real push through a relay) is still open and should stay on the final checklist until done.
