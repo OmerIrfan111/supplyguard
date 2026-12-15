@@ -113,7 +113,7 @@ work already exists (phase 6 uses a marker in the pull request body).
 ## Known limits
 
 - Leases last 5 minutes. While a handler runs, a helper thread renews its lease every minute
-  (BUG-6). A handler that never returned would keep its repository's lease until a restart, so
+  (BUG-9). A handler that never returned would keep its repository's lease until a restart, so
   every handler must limit its own waiting time, as the Docker and HTTP steps do.
 - The ledger update and the audit row are two transactions. A crash between them leaves a
   finished action without its SUCCEEDED row. The next attempt then records DUPLICATE.

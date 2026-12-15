@@ -26,8 +26,8 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Partitions. lease when the handler ends: still held, lost to another worker (BUG-6); handler
- * time: shorter than a lease, longer than a lease (BUG-6). The clock is moved by hand, so a lease
+ * Partitions. lease when the handler ends: still held, lost to another worker (BUG-9); handler
+ * time: shorter than a lease, longer than a lease (BUG-9). The clock is moved by hand, so a lease
  * of minutes ends in milliseconds.
  */
 @Tag("whitebox")
@@ -87,7 +87,7 @@ class RepoAgentWorkerTest {
     }
 
     @Test
-    void bug6_aWorkerThatLostItsLeaseGoesOnWithTheNextEvent() throws InterruptedException {
+    void bug9_aWorkerThatLostItsLeaseGoesOnWithTheNextEvent() throws InterruptedException {
         queue.enqueue(push("me/slow"));
         CountDownLatch nextDone = new CountDownLatch(1);
         start(
@@ -118,7 +118,7 @@ class RepoAgentWorkerTest {
     }
 
     @Test
-    void bug6_anEventThatTakesLongerThanALeaseIsNotGivenToAnotherWorker()
+    void bug9_anEventThatTakesLongerThanALeaseIsNotGivenToAnotherWorker()
             throws InterruptedException {
         queue.enqueue(push("me/slow"));
         AtomicBoolean takenTwice = new AtomicBoolean();

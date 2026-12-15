@@ -119,7 +119,7 @@ public final class RepoAgentWorker implements Runnable {
         }
     }
 
-    /** Runs the handler while a second thread keeps the lease from running out (BUG-6). */
+    /** Runs the handler while a second thread keeps the lease from running out (BUG-9). */
     private void handleWhileRenewing(EventQueue.Lease lease) {
         CountDownLatch finished = new CountDownLatch(1);
         Thread renewer =
@@ -170,7 +170,7 @@ public final class RepoAgentWorker implements Runnable {
         }
     }
 
-    /** Never throws a RuntimeException: one would end this worker's thread for good (BUG-6). */
+    /** Never throws a RuntimeException: one would end this worker's thread for good (BUG-9). */
     private void giveBack(EventQueue.Lease lease, RuntimeException cause) {
         String kind = cause.getClass().getSimpleName();
         try {

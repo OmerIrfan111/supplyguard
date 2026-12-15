@@ -133,7 +133,7 @@ cause and fix.
     minute) from the first ten minutes to the last.
   - Memory stayed flat: median 255 MB, 95th percentile 287 MB, over 106 samples.
 
-## BUG-6: work longer than a lease was started twice and ended the worker (phase 5 code, found in phase 9)
+## BUG-9: work longer than a lease was started twice and ended the worker (phase 5 code, found in phase 9)
 - **Symptom:** none seen in a real run. An event is leased for 5 minutes, but one fix may take
   up to 40 (two versions, each with up to 10 minutes to install and 10 to test). After 5
   minutes another worker could take the same event. When the first worker finished, its thread
@@ -141,9 +141,9 @@ cause and fix.
   library checks would stop while the dashboard still answered.
 - **Reproduction:** two tests in `RepoAgentWorkerTest`, each committed before its fix on
   `bugfix/lease-renewal`. They move the clock by hand.
-  - `bug6_aWorkerThatLostItsLeaseGoesOnWithTheNextEvent` failed with "the worker stopped after
+  - `bug9_aWorkerThatLostItsLeaseGoesOnWithTheNextEvent` failed with "the worker stopped after
     it lost a lease".
-  - `bug6_anEventThatTakesLongerThanALeaseIsNotGivenToAnotherWorker` failed with "a second
+  - `bug9_anEventThatTakesLongerThanALeaseIsNotGivenToAnotherWorker` failed with "a second
     worker was given the same event".
 - **Location:** `RepoAgentWorker.process`. It was found by reading the code, not by an `assert`:
   Ali reported, from the review of #6, that nothing called `EventQueue.renew`. Following what
@@ -161,6 +161,6 @@ cause and fix.
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
 assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions
-(JUnit), BUG-4 and BUG-5 by timing and thread dumps, BUG-6 by reading the code, not by a `checkRep()` or `assert` firing
+(JUnit), BUG-4 and BUG-5 by timing and thread dumps, BUG-9 by reading the code, not by a `checkRep()` or `assert` firing
 at run time. BUG-5 was inside a `checkRep`, but it was a cost problem, not a failed assertion. We do not invent more: if a
 `checkRep()` assertion catches a real bug before submission, record it here.
