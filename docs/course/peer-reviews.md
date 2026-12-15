@@ -208,3 +208,21 @@ link under each heading goes to it.
 2. The test uses fully qualified `java.sql.PreparedStatement` and `java.sql.SQLException` instead of imports. Cosmetic.
 3. The numbers 9000, 1800 and the three repository names are literals in the test. Named constants would make the scenario easier to change.
 4. The first indexes did not cover the invariant check in `checkRep`; that was found separately as BUG-5 in #19. Worth saying in this PR that other full-table paths might exist.
+
+## #18: Plain language and a Help page on the dashboard
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/18#pullrequestreview-6356858556)
+
+**Verdict:** would approve.
+
+**Checked:** naming, description against code, accessibility, the help text against the implementation.
+
+**What is good**
+- I checked two help-page claims against the code, and both are right. "A problem your code does not use is always Low": the `SeverityCalculator` class comment says a finding that is not reachable is always low. "A failed action is retried": `CommandExecutor` audits FAILED and rethrows, so the queue retries.
+- The "What does this mean?" boxes are plain `<details>` elements, so they work with a keyboard and a screen reader and need no modal or extra script.
+- The change is limited to text people read. API names, code and course documents keep the technical terms, and the Help glossary maps every plain word back to its technical one.
+
+**Suggestions**
+1. The help text is static HTML, so it can drift from the code (for example if the severity rules change). One test that renders the Help page and checks the few numbers and rules it states (severity levels, retry limit) would catch that.
+2. "Skipped" for duplicate and "Gave up" for dead are good, but the code, the API and the course documents keep the technical names (as the PR says). A short "same thing, different word" note in the README would help someone moving between the two.
+3. The screenshots were taken at 1440 px only. The mobile layout of the Help page is untested; #21 adds mobile checks for the overview only.
