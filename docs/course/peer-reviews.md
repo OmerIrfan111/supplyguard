@@ -31,9 +31,9 @@ link under each heading goes to it.
 - "Known limits" in the description are honest and specific.
 
 **Suggestions**
-1. Crash window: if `adapter.perform` succeeds and the process dies before `ledger.markDone`, the ledger stays STARTED and the retry performs the action again. The javadoc says adapters must be safe to call twice. Please add a "perform twice" test for each adapter (the fix-PR flow in #12 has markers; `ConsoleAdapter` and later adapters rely on the same rule).
-2. "Ledger update and audit row are two transactions" should also appear in `docs/security-review.md` as a limit of the "append-only audit" claim: a crash between them gives a done action without an audit row.
-3. The description says leases are not renewed yet. `EventQueue.renew` exists on `main` now; I did not trace whether every long handler calls it.
+1. Crash window: if `adapter.perform` succeeds and the process dies before `ledger.markDone` (`CommandExecutor.java` lines 98 and 113), the ledger stays STARTED and the retry performs the action again. The real adapters are already covered (`GitHubActionAdapterTest.t77` for tickets, `FixPrFlowTest.t76` for fix PRs), so this is a reminder that any new adapter must be safe to call twice.
+2. Minor: `docs/course/concurrency.md` ("Known limits") already records that the ledger update and the audit row are two transactions. A one-line cross-reference from `docs/security-review.md` would help readers of the security document.
+3. **Leases are never renewed.** The description says phase 6 must renew them. `EventQueue.renew` has no caller in `src/main/java`; it is only called in `EventQueueTest`. The lease is 5 minutes (`EventQueue.LEASE`), but the real sandbox runs get 10 minutes for the install step and 10 for the test step (`OpsCommands`, `new DockerTestRunner(...)`). `claim()` re-queues every expired lease first, so a slow fix flow can lose its lease while it is still running, and a second worker can claim the same event. That breaks the "one event per repository at a time" argument above. Please call `renew` from long handlers, or set the lease longer than the longest sandbox run.
 4. The PR is 137 files and about 11.6k lines because #2 to #5 were stacked into it, so it cannot be reviewed as one unit. For later work, please merge stacked PRs in order, or keep each PR to one phase.
 
 ## #7: CI: CodeQL security analysis and Dependabot
