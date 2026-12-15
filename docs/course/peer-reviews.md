@@ -10,6 +10,16 @@ link under each heading goes to it.
   `docs/course/review-checklist.md`.
 - Claims in a pull request description were checked against the code where that was possible, for
   example the response headers of the dashboard and the sandbox flags of the test runner.
+- **How AI was used.** An AI assistant (Claude, from Anthropic) wrote the first drafts of all 14
+  reviews and typed the commits of this log, working in Ali's session. It read the pull request
+  descriptions, the diffs and the merged code. The first drafts were posted to GitHub from Ali's
+  account before Ali had read them. Afterwards the assistant showed Ali each point together with
+  the code behind it, and the reviews of #6 to #17 were corrected on Ali's answer, point by
+  point. For #18 to #20, Ali asked the assistant to apply the remaining corrections without
+  further questions, and #21 was checked and left unchanged. Points that the code did not back up
+  were corrected or removed on GitHub and on this page. Claims that come from the pull request
+  description and were not checked by the assistant, such as coverage numbers, are marked as
+  such. Anything Ali checked personally is not recorded here, and should be added by Ali.
 - The build was **not** run for these reviews. Test and coverage numbers are quoted from the
   pull requests.
 - #10 was closed (a Dependabot bump to Java 24) and #11 is still open, so neither has a review.
