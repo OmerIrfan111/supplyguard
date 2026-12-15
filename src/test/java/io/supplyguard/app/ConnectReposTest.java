@@ -12,6 +12,7 @@ import io.supplyguard.core.Advisory;
 import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.Channel;
 import io.supplyguard.core.Ecosystem;
+import io.supplyguard.core.ServiceException;
 import io.supplyguard.github.MockGitHub;
 import io.supplyguard.llm.MockLlmClient;
 import io.supplyguard.notifier.OutboxTest;
@@ -20,6 +21,9 @@ import io.supplyguard.store.EventQueue;
 import io.supplyguard.store.WatchedRepos;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -263,6 +267,35 @@ class ConnectReposTest {
             assertFalse(s.watches("me/web"));
             assertFalse(s.disconnect(CONFIG_REPO), "config.yaml decides about this one");
             assertTrue(s.watches(CONFIG_REPO));
+        }
+    }
+
+    @Test
+    void bug8_aCommitThatCouldNotBeQueuedIsQueuedAtTheNextCheck() throws Exception {
+        MockGitHub gh = world();
+        Path file = dir.resolve("b8.db");
+        try (Database db = Database.open(file, clock);
+                Service s = service(db, gh)) {
+            refuseEvents(file, true);
+            assertThrows(ServiceException.class, s::checkRepos);
+            assertEquals(
+                    Optional.empty(),
+                    new WatchedRepos(db).get(CONFIG_REPO).orElseThrow().lastHead(),
+                    "a commit that was not queued is not recorded as seen");
+            refuseEvents(file, false);
+            assertEquals(1, s.checkRepos(), "the commit is not lost");
+        }
+    }
+
+    /** Makes storing an event fail, as a full disk or a crash at that moment would. */
+    private static void refuseEvents(Path file, boolean refuse) throws Exception {
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + file);
+                Statement st = c.createStatement()) {
+            st.execute(
+                    refuse
+                            ? "CREATE TRIGGER refuse BEFORE INSERT ON events"
+                                    + " BEGIN SELECT RAISE(ABORT, 'refused'); END"
+                            : "DROP TRIGGER refuse");
         }
     }
 }
