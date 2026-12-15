@@ -14,3 +14,7 @@
   listed, no real network calls, requirement ID in the test name.
 - **Safety:** no secrets in code or logs; repository, advisory and model text is
   treated as untrusted; nothing can merge or push to the default branch.
+- **Front end:** data reaches the page through `textContent`, never `innerHTML`; no inline
+  styles or scripts (the CSP forbids them); keyboard focus is visible; `prefers-reduced-motion` is
+  respected; touch targets are at least 44 px; the page is checked at a phone width, not only on a
+  desktop.
