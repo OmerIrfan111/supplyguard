@@ -40,7 +40,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.11 Thread safety: locks, atomics, and leases claimed inside `BEGIN IMMEDIATE` transactions; a naive race and its fix (`ClaimRaceTest`); a lock order for every shared class.
 - [x] 2.12 The DSL engine executes AST actions against the live stream (code as data).
 - [x] 2.13 `feature/*` and `bugfix/*` branches, atomic commits and phase tags `phase-0` to `phase-8`.
-- [ ] 2.14 Merged pull requests with documented peer reviews. **Open, team:** Musa and Ali must leave a written review on the merged pull requests (#6 to #15), and each must make at least one commit under their own account.
+- [ ] 2.14 Merged pull requests with documented peer reviews. **Done for Ali:** written reviews of the 14 merged pull requests #6 to #21 are posted on GitHub and logged in `docs/course/peer-reviews.md`, and Ali's commits are on `feature/peer-reviews-ali`. **Open, Musa:** a written review of the same pull requests and at least one commit under Musa's own account.
 
 ## 3. Dashboard (operator view)
 
