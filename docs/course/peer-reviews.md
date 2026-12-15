@@ -245,3 +245,22 @@ link under each heading goes to it.
 1. The bug is in `checkRep` itself (its cost), not something `checkRep` caught, so item 2.6 of `FINAL-CHECKLIST.md` ("localized with runtime assertions") correctly stays open. That item still says three bugs, BUG-1 to BUG-3, although this PR edited the file and `bugs.md` now has five. I am fixing the count in a follow-up commit.
 2. Consider running the global invariant check on every Nth call, or only in tests. Even indexed, it adds two lookups to every queue call under the single lock.
 3. The 1 s limit is wall-clock. `EXPLAIN QUERY PLAN` would be a more stable check (same suggestion as on #17).
+
+## #20: docs: slide deck with one slide per course topic
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/20#pullrequestreview-6356861160)
+
+**Verdict:** would approve, with some small corrections.
+
+**Checked:** description against the repository, numbers, reproducibility.
+
+**What is good**
+- The deck is built from `docs/demo/build-slides.js`, so it can be rebuilt, and `slides.md` carries the outline. The deck needs Node.js and `pptxgenjs`, and both files say so.
+- The slide 5 counts add up (16 + 3 + 2 + 3 + 1 = 25 rows, which is what the PR says).
+- Each topic slide gives a status, simple words, how we use it, an excerpt of real code and where to find it. "Not implemented" is stated for the item that is not implemented, instead of an invented example.
+
+**Suggestions**
+1. The numbers are typed in by hand in `build-slides.js` and `slides.md` (406 tests, 89.7% lines, 75.6% branches), while #19 reports 408 test cases. They may only be counted differently; if not, one is stale. Please read the test count from the Surefire report, or at least check the number on the day of the demo.
+2. The deck is a 1.2 MB binary in Git, and each rebuild adds another 1.2 MB to the history. The generator is the real source; consider publishing the `.pptx` as a release asset instead.
+3. The slide 26 "run 3" card said "running" when this PR was opened. Please check it now shows the confirmed result before the presentation.
+4. Code excerpts on the slides are copied by hand. A line in `build-slides.js` that reads them from the source files would keep them correct.
