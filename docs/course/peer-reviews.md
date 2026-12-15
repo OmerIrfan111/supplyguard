@@ -226,3 +226,22 @@ link under each heading goes to it.
 1. The help text is static HTML, so it can drift from the code (for example if the severity rules change). One test that renders the Help page and checks the few numbers and rules it states (severity levels, retry limit) would catch that.
 2. "Skipped" for duplicate and "Gave up" for dead are good, but the code, the API and the course documents keep the technical names (as the PR says). A short "same thing, different word" note in the README would help someone moving between the two.
 3. The screenshots were taken at 1440 px only. The mobile layout of the Help page is untested; #21 adds mobile checks for the overview only.
+
+## #19: fix(store): index events by attempts so checkRep stays cheap (BUG-5)
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/19#pullrequestreview-6356859842)
+
+**Verdict:** would approve.
+
+**Checked:** tests first, contracts, bug write-up against the code.
+
+**What is good**
+- The cause is specific and I could find it: `EventQueue.checkRep` counts `attempts<0 OR attempts>` over the whole `events` table, and with `-ea` it runs before and after every queue call inside the database lock. The new `events(attempts)` index turns it into two index range lookups (0.23 ms instead of 40 to 45 ms in the measurements in the PR).
+- `bug5_queueCallsStayFastWithALongHistory` fails before the fix (5,294 ms) and passes after, with a 90-times margin (1 s for 50 calls against about 12 ms).
+- The PR states that the third soak run was still running, and the log shows it was recorded afterwards (`d2b1f83`, "record the third soak run, which confirms the BUG-4 and BUG-5 fixes").
+- BUG-5 is also written up in `bugs.md`, and the validation and traceability documents are updated.
+
+**Suggestions**
+1. The bug is in `checkRep` itself (its cost), not something `checkRep` caught, so item 2.6 of `FINAL-CHECKLIST.md` ("localized with runtime assertions") correctly stays open. That item still says three bugs, BUG-1 to BUG-3, although this PR edited the file and `bugs.md` now has five. I am fixing the count in a follow-up commit.
+2. Consider running the global invariant check on every Nth call, or only in tests. Even indexed, it adds two lookups to every queue call under the single lock.
+3. The 1 s limit is wall-clock. `EXPLAIN QUERY PLAN` would be a more stable check (same suggestion as on #17).
