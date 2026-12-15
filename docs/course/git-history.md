@@ -89,12 +89,12 @@ assumption "paths are never secret" entered the code (see `bugs.md`).
 
 ## Authors
 
-`git shortlog -sn --all` at the time of writing:
+`git shortlog -sn --all` on 15 December 2026, before the peer review branch:
 
 ```text
-    28  Omer Irfan
-    11  Muhammad Omer Irfan
-     2  dependabot[bot]
+    76  Omer Irfan
+    26  Muhammad Omer Irfan
+     1  dependabot[bot]
 ```
 
 Both human names are the same person under two Git configurations.
