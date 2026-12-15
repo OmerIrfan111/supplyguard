@@ -213,11 +213,11 @@ link under each heading goes to it.
 **What is good**
 - I checked two help-page claims against the code, and both are right. "A problem your code does not use is always Low": the `SeverityCalculator` class comment says a finding that is not reachable is always low. "A failed action is retried": `CommandExecutor` audits FAILED and rethrows, so the queue retries.
 - The "What does this mean?" boxes are plain `<details>` elements, so they work with a keyboard and a screen reader and need no modal or extra script.
-- The change is limited to text people read. API names, code and course documents keep the technical terms, and the Help glossary maps every plain word back to its technical one.
+- The change is limited to text people read. API names, code and course documents keep the technical terms. The mapping from plain words to technical ones is in this PR's description and in `docs/DESIGN.md`, but not in the Help glossary itself.
 
 **Suggestions**
 1. The help text is static HTML, so it can drift from the code (for example if the severity rules change). One test that renders the Help page and checks the few numbers and rules it states (severity levels, retry limit) would catch that.
-2. "Skipped" for duplicate and "Gave up" for dead are good, but the code, the API and the course documents keep the technical names (as the PR says). A short "same thing, different word" note in the README would help someone moving between the two.
+2. "Skipped" for duplicate and "Gave up" for dead are good, but nothing on the page or in the README says which technical word each one stands for (`docs/DESIGN.md` has part of the mapping). A short "same thing, different word" table in the README, or technical names in the Help glossary, would help someone moving between the dashboard, the audit CLI and the code.
 3. The screenshots were taken at 1440 px only. The mobile layout of the Help page is untested; #21 adds mobile checks for the overview only.
 
 ## #19: fix(store): index events by attempts so checkRep stays cheap (BUG-5)
@@ -235,9 +235,9 @@ link under each heading goes to it.
 - BUG-5 is also written up in `bugs.md`, and the validation and traceability documents are updated.
 
 **Suggestions**
-1. The bug is in `checkRep` itself (its cost), not something `checkRep` caught, so item 2.6 of `FINAL-CHECKLIST.md` ("localized with runtime assertions") correctly stays open. That item still says three bugs, BUG-1 to BUG-3, although this PR edited the file and `bugs.md` now has five. I am fixing the count in a follow-up commit.
+1. The bug is in `checkRep` itself (its cost), not something `checkRep` caught, so item 2.6 of `FINAL-CHECKLIST.md` ("localized with runtime assertions") correctly stays open. That item still said three bugs, BUG-1 to BUG-3, when this PR merged, although this PR edited the file and `bugs.md` already had five. (The count of three was right until #17 added BUG-4.) I fixed the count in a follow-up commit.
 2. Consider running the global invariant check on every Nth call, or only in tests. Even indexed, it adds two lookups to every queue call under the single lock.
-3. The 1 s limit is wall-clock. `EXPLAIN QUERY PLAN` would be a more stable check (same suggestion as on #17).
+3. The test limit is wall-clock (1 s for 50 calls). The unindexed check took 5,294 ms on the author's machine, so on hardware more than about 5 times faster the test could pass without the index. Reading `EXPLAIN QUERY PLAN` and asserting that the check uses `events_by_attempts` does not depend on the machine (same suggestion as on #17).
 
 ## #20: docs: slide deck with one slide per course topic
 
@@ -250,13 +250,13 @@ link under each heading goes to it.
 **What is good**
 - The deck is built from `docs/demo/build-slides.js`, so it can be rebuilt, and `slides.md` carries the outline. The deck needs Node.js and `pptxgenjs`, and both files say so.
 - The slide 5 counts add up (16 + 3 + 2 + 3 + 1 = 25 rows, which is what the PR says).
+- Slide 26 ("What the long runs found") in the committed `.pptx` shows the confirmed run 3 result (105 minutes, 66,532 events done, memory flat), not a "running" placeholder. I read it from the file.
 - Each topic slide gives a status, simple words, how we use it, an excerpt of real code and where to find it. "Not implemented" is stated for the item that is not implemented, instead of an invented example.
 
 **Suggestions**
 1. The numbers are typed in by hand in `build-slides.js` and `slides.md` (406 tests, 89.7% lines, 75.6% branches), while #19 reports 408 test cases. They may only be counted differently; if not, one is stale. Please read the test count from the Surefire report, or at least check the number on the day of the demo.
 2. The deck is a 1.2 MB binary in Git, and each rebuild adds another 1.2 MB to the history. The generator is the real source; consider publishing the `.pptx` as a release asset instead.
-3. The slide 26 "run 3" card said "running" when this PR was opened. Please check it now shows the confirmed result before the presentation.
-4. Code excerpts on the slides are copied by hand. A line in `build-slides.js` that reads them from the source files would keep them correct.
+3. Code excerpts on the slides are copied by hand. A line in `build-slides.js` that reads them from the source files would keep them correct.
 
 ## #21: Polish dashboard motion and touch details
 
