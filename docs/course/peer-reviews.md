@@ -35,3 +35,22 @@ link under each heading goes to it.
 2. "Ledger update and audit row are two transactions" should also appear in `docs/security-review.md` as a limit of the "append-only audit" claim: a crash between them gives a done action without an audit row.
 3. The description says leases are not renewed yet. `EventQueue.renew` exists on `main` now; I did not trace whether every long handler calls it.
 4. The PR is 137 files and about 11.6k lines because #2 to #5 were stacked into it, so it cannot be reviewed as one unit. For later work, please merge stacked PRs in order, or keep each PR to one phase.
+
+## #7: CI: CodeQL security analysis and Dependabot
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/7#pullrequestreview-6356849059)
+
+**Verdict:** would approve, with small suggestions.
+
+**Checked:** safety, least privilege, supply-chain consistency.
+
+**What is good**
+- `codeql.yml` sets `permissions: contents: read` for the whole workflow and adds `security-events: write` only on the analyze job.
+- It uses `security-extended` queries, runs on pull requests, on pushes to `main` and weekly, and needs no build step (`build-mode: none`).
+- Dependabot covers Maven, GitHub Actions and Docker, groups minor and patch updates, and limits open PRs.
+
+**Suggestions**
+1. Actions are referenced by moving tags (`actions/checkout@v7`, `github/codeql-action/init@v4`, same in `ci.yml`), not by commit SHA. For a project about supply-chain safety, pinning by SHA would be consistent, and the `github-actions` Dependabot entry already in this PR would keep the SHAs current.
+2. The settings you changed (Dependabot alerts, automatic security fixes) are not in the diff. Please record them in `docs/security-review.md` so a reader can see they exist.
+3. There is no ignore rule for Java major versions, so Dependabot opened #10 (Temurin 24), which had to be closed. #13 added the rule later; it could have been here.
+4. Optional: CodeQL can also analyse the workflow files themselves (`languages: actions`).
