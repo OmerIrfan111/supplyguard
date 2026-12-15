@@ -54,3 +54,22 @@ link under each heading goes to it.
 2. The settings you changed (Dependabot alerts, automatic security fixes) are not in the diff. Please record them in `docs/security-review.md` so a reader can see they exist.
 3. There is no ignore rule for Java major versions, so Dependabot opened #10 (Temurin 24), which had to be closed. #13 added the rule later; it could have been here.
 4. Optional: CodeQL can also analyse the workflow files themselves (`languages: actions`).
+
+## #8: Read-only operator dashboard
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/8#pullrequestreview-6356850144)
+
+**Verdict:** would approve.
+
+**Checked:** safety, naming, tests, description against code.
+
+**What is good**
+- The security notes match the code. `DashboardServer` refuses a non-loopback address (`isLoopbackAddress` check), answers only GET (405 otherwise), and sets `Content-Security-Policy`, `X-Content-Type-Options: nosniff` and `Referrer-Policy: no-referrer`. It also checks the `Host` header against `127.0.0.1:port` to stop DNS rebinding, which the PR description does not mention but the class javadoc does.
+- `app.js` has no `innerHTML`, `insertAdjacentHTML` or `outerHTML`, so the "textContent only" claim holds.
+- `AuditQueries` is read only, so the audit log stays append-only.
+- The description says what was not tested (true phone width).
+
+**Suggestions**
+1. I could not find a test for the `Host`-header check in the `web` tests (`DashboardServerTest`, `DashboardReposTest`). It is the least obvious defence in the file, so it should have one.
+2. The dashboard polls every 2 s and shares the single `Database` lock with the workers. BUG-4 (#17) later showed `/api/summary` taking 49 s when a worker held that lock. A second read-only connection (SQLite WAL mode) would keep the dashboard responsive.
+3. `docs/PRODUCT.md` and `docs/DESIGN.md` describe a light ledger theme that #15 later replaced. Please keep them in step when the look changes.
