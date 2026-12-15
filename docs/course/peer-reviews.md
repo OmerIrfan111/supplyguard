@@ -51,9 +51,8 @@ link under each heading goes to it.
 
 **Suggestions**
 1. Actions are referenced by moving tags (`actions/checkout@v7`, `github/codeql-action/init@v4`, same in `ci.yml`), not by commit SHA. For a project about supply-chain safety, pinning by SHA would be consistent, and the `github-actions` Dependabot entry already in this PR would keep the SHAs current.
-2. The settings you changed (Dependabot alerts, automatic security fixes) are not in the diff. Please record them in `docs/security-review.md` so a reader can see they exist.
+2. `docs/security-review.md` (line 14) says CodeQL runs with `security-and-quality`, but `codeql.yml` uses `security-extended`. Please make the two agree. The settings turned on in the repository (Dependabot alerts, automatic security-fix PRs, secret scanning, push protection) are in the PR text but not in `security-review.md`; one line there would show a reader that they exist.
 3. There is no ignore rule for Java major versions, so Dependabot opened #10 (Temurin 24), which had to be closed. #13 added the rule later; it could have been here.
-4. Optional: CodeQL can also analyse the workflow files themselves (`languages: actions`).
 
 ## #8: Read-only operator dashboard
 
