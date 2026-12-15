@@ -198,10 +198,9 @@ link under each heading goes to it.
 - `bugs.md` has symptom, reproduction, location, cause and fix, and says honestly that it was found by timing and thread dumps, not by an `assert`.
 
 **Suggestions**
-1. The test asserts `millis < 1000`, a wall-clock limit. It failed at 3.4 s before the fix, so the margin is good, but it can flake on a slow CI runner. A more stable check is to read `EXPLAIN QUERY PLAN` for the claim query and assert that it uses `events_by_repo_status`.
+1. The test asserts `millis < 1000`, a wall-clock limit. The claim took 3,360 ms before the fix on the author's machine, so on hardware more than about 3.4 times faster the unindexed query could pass the test and a regression would go unnoticed. Reading `EXPLAIN QUERY PLAN` for the claim query and asserting that it uses `events_by_repo_status` would not depend on the machine.
 2. The test uses fully qualified `java.sql.PreparedStatement` and `java.sql.SQLException` instead of imports. Cosmetic.
-3. The numbers 9000, 1800 and the three repository names are literals in the test. Named constants would make the scenario easier to change.
-4. The first indexes did not cover the invariant check in `checkRep`; that was found separately as BUG-5 in #19. Worth saying in this PR that other full-table paths might exist.
+3. The numbers 9000 and 1800 and the three repository names are literals in the test. Named constants would make the scenario easier to change.
 
 ## #18: Plain language and a Help page on the dashboard
 
