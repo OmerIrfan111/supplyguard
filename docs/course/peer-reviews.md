@@ -86,7 +86,7 @@ link under each heading goes to it.
 - "Not done" lists the missing NVD source and T6.8 instead of hiding them.
 
 **Suggestions**
-1. Silent fallback: the `llm` package has no logger. Every failure becomes UNKNOWN, so a wrong API key or a changed response format would look the same as a model that is simply unsure. Please log (without the key or prompt text) or count each fallback reason.
+1. A model failure leaves no trace. `GuardedLlmClient` already builds a reason for each failure (timeout, malformed reply, service failure, unexpected error) and returns it as `"No model verdict: <reason>"`, but nothing logs it, and `EventProcessor` audits model text only when an action is blocked, which never happens for a failed answer. A wrong API key therefore looks the same as a model that was unsure. Please log the reason (without the key or prompt text) at WARN, or add it to the audit trail.
 2. No live Gemini, Ollama or GitHub call has been made; the response bodies are written by hand from the documentation. Please run one real call for each, and keep the real responses as test fixtures.
 3. `PolicyGate` compares action types only. A model proposing "fix PR" for a different version than the policy chose is not reported as blocked. This is harmless, since proposals are only audited and never run, but a sentence in the javadoc would stop it being misread.
 4. Branch coverage is 76.2% against the 85% target. A good place to add tests is the error branches of `GuardedLlmClient`.
@@ -293,7 +293,7 @@ These are the suggestions that matter most. None of them is fixed by the review 
 | #6 | `EventQueue.renew` has no caller; the lease is 5 minutes but sandbox steps may run 10 minutes each, so a slow event can be claimed twice | Call `renew` from long handlers, or make the lease longer than the longest run |
 | #13 | `Outbox.due(100)` takes the oldest 100 messages of all channels, so 100 messages for a channel without a deliverer can starve the others | Pass the channels that have a deliverer into `due` |
 | #13 | `ReportScheduler.runDue` claims a date before `publish`; if saving or sending fails, that day's report is never retried | Release or record the claim when `publish` fails |
-| #9 | The `llm` package has no logging, so a wrong key and an unsure model look the same | Log or count each fallback reason, without secrets |
+| #9 | A failed model call's reason is built (`unknown(reason)`) but never logged or audited, so a wrong key looks like an unsure model | Log it at WARN (no key or prompt text), or add it to the audit trail |
 | #12 | Sandbox images (`node:22-alpine`, `python:3.12-slim`) are floating tags | Pin by digest, as #26 did for Semgrep |
 | #22 | No test expects the dashboard's 421 reply for a foreign `Host`, yet `docs/security-review.md` line 35 cites `DashboardServerTest` and `DashboardReposTest` as evidence | Add a test with a foreign `Host` header, or correct the evidence column |
 | #7 | GitHub Actions are referenced by tag, not by commit SHA | Pin by SHA; Dependabot keeps them current |
