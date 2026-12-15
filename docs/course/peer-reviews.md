@@ -264,3 +264,24 @@ link under each heading goes to it.
 2. The deck is a 1.2 MB binary in Git, and each rebuild adds another 1.2 MB to the history. The generator is the real source; consider publishing the `.pptx` as a release asset instead.
 3. The slide 26 "run 3" card said "running" when this PR was opened. Please check it now shows the confirmed result before the presentation.
 4. Code excerpts on the slides are copied by hand. A line in `build-slides.js` that reads them from the source files would keep them correct.
+
+## #21: Polish dashboard motion and touch details
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/21#pullrequestreview-6356862261)
+
+**Verdict:** would approve.
+
+**Checked:** description against `app.css` and `app.js`, accessibility, safety.
+
+**What is good**
+- Every claim in the description matches the code:
+  - Hover effects sit inside `@media (hover: hover) and (pointer: fine)`, so a tap never leaves a card lifted.
+  - The `prefers-reduced-motion: reduce` block sets `animation: none` on the counters, turns entrances into plain fades and keeps the colour and shadow changes, as described.
+  - Phone rules give links and buttons `min-height: 44px`, inputs use `font-size: 16px` (which also stops iOS zooming on focus) and `-webkit-tap-highlight-color: transparent` is set.
+- The CSP is untouched: no inline styles were added and the only script change toggles a body class.
+- Using one easing curve for everything that answers the pointer makes the motion feel consistent.
+
+**Suggestions**
+1. Only the overview was checked at 390 px. The Help, History and connect-a-project pages have the most text and form controls and should also be checked.
+2. The 44 px target rule for `.explain summary` and `.seg` applies only at 860 px and below. That is fine for touch phones; a tablet in landscape is wider than 860 px, uses touch, and does not get it.
+3. There is no automated check for any of this. A short manual checklist in `DESIGN.md` (what to test at which width, with and without reduced motion) would make the next polish round repeatable.
