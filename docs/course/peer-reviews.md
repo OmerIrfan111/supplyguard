@@ -136,18 +136,17 @@ link under each heading goes to it.
 
 [Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/14#pullrequestreview-6356854203)
 
-**Verdict:** would approve; the documents are useful and honest. A few already-stale details are listed below, and I am fixing them in follow-up commits.
+**Verdict:** would approve; the documents are useful and honest.
 
-**Checked:** that the documents match the repository.
-- Tags `phase-0` to `phase-8` exist (`git tag`).
-- I extracted every file path written in backticks in `concept-mapping.md`, `traceability.md`, `security-review.md`, `demo-script.md`, `README.md` and both checklists, and checked each against the tree. All exist except `config.yaml`, which is created by the user at setup.
+**Checked:** that the documents match the repository. I ran these checks on the current `main`.
+- Tags `phase-0` to `phase-8` exist and each points to the merge commit named in the `git-history.md` table; every commit hash quoted in that file exists.
+- I extracted every file path written in backticks in `concept-mapping.md`, `traceability.md`, `security-review.md`, `demo-script.md` and `README.md`, and checked each against the tree. All exist except `config.yaml`, which the user creates at setup.
 - The "Still needs the team" list is honest about open work.
 
 **Suggestions**
-1. `docs/course/git-history.md` is a snapshot from 11 December. Its PR table stops at #13, the authors list says 28 / 11 / 2 commits (now 76 / 26 / 1), and the "Honest gaps" list is out of date. Fixed in follow-up commits on my branch.
-2. `docs/FINAL-CHECKLIST.md` item 2.6 still says three bugs (BUG-1 to BUG-3); `bugs.md` now has five. Fixed in a follow-up commit.
-3. Item 2.14 names PRs #6 to #15; the open range is now #6 to #21. Updated in a follow-up commit.
-4. Counts such as test numbers appear in several files (`slides.md`, `build-slides.js`, PR texts) and will drift. Prefer one source, ideally the Surefire report.
+1. `docs/course/git-history.md` is a hand-written snapshot (captured 11 December). It was correct when this PR merged, but its PR table, author counts and "Honest gaps" go stale with every later PR. A one-line "regenerate with" command, or a note that it is a dated snapshot at the top of each table, would help. (I updated it in follow-up commits.)
+2. Counts such as test numbers appear in several files (`slides.md` and the PR texts here) and will drift. Prefer one source, ideally the Surefire report.
+3. `docs/srs-1.1-changes.md` says the SRS PDF itself still needs editing. That open item should be on the team checklist (it is, from #15 on).
 
 ## #15: Neo-brutalist dashboard and final submission checklist
 
