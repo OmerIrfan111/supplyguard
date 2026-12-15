@@ -1,6 +1,7 @@
 package io.supplyguard.agent;
 
 import io.supplyguard.store.EventQueue;
+import java.time.Duration;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.concurrent.Semaphore;
@@ -25,11 +26,15 @@ public final class RepoAgentWorker implements Runnable {
     private static final Logger LOG = LoggerFactory.getLogger(RepoAgentWorker.class);
     private static final long IDLE_WAIT_MILLIS = 20;
 
+    /** How often the lease of a running event is renewed; a lease lasts five minutes. */
+    private static final Duration RENEW_EVERY = Duration.ofMinutes(1);
+
     private final String name;
     private final EventQueue queue;
     private final EventHandler handler;
     private final AtomicBoolean stop;
     private final Semaphore wakeUp;
+    private final Duration renewEvery;
 
     /**
      * Creates a worker.
@@ -49,11 +54,23 @@ public final class RepoAgentWorker implements Runnable {
             EventHandler handler,
             AtomicBoolean stop,
             Semaphore wakeUp) {
+        this(name, queue, handler, stop, wakeUp, RENEW_EVERY);
+    }
+
+    /** Creates a worker with its own renewal interval, so tests need not wait a minute. */
+    RepoAgentWorker(
+            String name,
+            EventQueue queue,
+            EventHandler handler,
+            AtomicBoolean stop,
+            Semaphore wakeUp,
+            Duration renewEvery) {
         this.name = Objects.requireNonNull(name, "name");
         this.queue = Objects.requireNonNull(queue, "queue");
         this.handler = Objects.requireNonNull(handler, "handler");
         this.stop = Objects.requireNonNull(stop, "stop");
         this.wakeUp = Objects.requireNonNull(wakeUp, "wakeUp");
+        this.renewEvery = Objects.requireNonNull(renewEvery, "renewEvery");
     }
 
     /**

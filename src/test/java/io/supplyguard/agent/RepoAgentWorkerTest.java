@@ -1,6 +1,7 @@
 package io.supplyguard.agent;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.supplyguard.core.EventType;
@@ -25,8 +26,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * Partitions. lease when the handler ends: still held, lost to another worker (BUG-6). The clock is
- * moved by hand, so a lease of minutes ends in milliseconds.
+ * Partitions. lease when the handler ends: still held, lost to another worker (BUG-6); handler
+ * time: shorter than a lease, longer than a lease (BUG-6). The clock is moved by hand, so a lease
+ * of minutes ends in milliseconds.
  */
 @Tag("whitebox")
 class RepoAgentWorkerTest {
@@ -113,5 +115,45 @@ class RepoAgentWorkerTest {
         thread.join(Duration.ofSeconds(WAIT_SECONDS));
         assertEquals(1, queue.count(EventQueue.Status.LEASED), "the other worker keeps its event");
         assertEquals(1, queue.count(EventQueue.Status.DONE));
+    }
+
+    @Test
+    void bug6_anEventThatTakesLongerThanALeaseIsNotGivenToAnotherWorker()
+            throws InterruptedException {
+        queue.enqueue(push("me/slow"));
+        AtomicBoolean takenTwice = new AtomicBoolean();
+        CountDownLatch handled = new CountDownLatch(1);
+        start(
+                new RepoAgentWorker(
+                        "worker-0",
+                        queue,
+                        record -> {
+                            // Ten minutes of work, twice the length of a lease.
+                            for (int minute = 0; minute < 10; minute++) {
+                                pass(Duration.ofMinutes(1));
+                                pause(100);
+                                if (queue.claim("other").isPresent()) {
+                                    takenTwice.set(true);
+                                }
+                            }
+                            handled.countDown();
+                        },
+                        stop,
+                        new Semaphore(0),
+                        Duration.ofMillis(5)));
+
+        assertTrue(handled.await(WAIT_SECONDS, TimeUnit.SECONDS));
+        stop.set(true);
+        thread.join(Duration.ofSeconds(WAIT_SECONDS));
+        assertFalse(takenTwice.get(), "a second worker was given the same event");
+        assertEquals(1, queue.count(EventQueue.Status.DONE));
+    }
+
+    private static void pause(long millis) {
+        try {
+            Thread.sleep(millis);
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
     }
 }
