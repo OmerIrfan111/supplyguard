@@ -27,6 +27,13 @@ before code, and one pull request per branch. The output below was captured on
 | #19 | bugfix/bug5-checkrep-scan | main | 3022a53 | |
 | #20 | feature/slides-and-topic-checklist | main | a458828 | |
 | #21 | feature/dashboard-polish | main | f483d28 | |
+| #22 | feature/connect-repos | main | bf5cef7 | |
+| #23 | bugfix/run-without-setup | main | 7bb59aa | |
+| #24 | feature/easy-start | main | e454809 | |
+| #25 | feature/code-scan | main | b096f4b | |
+| #26 | bugfix/pin-semgrep | main | a9ecaa8 | |
+| #27 | bugfix/problems-show-code | main | 76d8e0b | |
+| #28 | feature/history-and-details | main | fa63c97 | |
 
 PRs #2 to #5 were **stacked**: each phase branch started from the previous one so work could go
 on while the earlier PR waited. They reached `main` together through #6. From phase 6 on, each
