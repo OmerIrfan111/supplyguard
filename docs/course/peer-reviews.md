@@ -177,14 +177,12 @@ link under each heading goes to it.
 **Checked:** naming, duplication, magic numbers (colours), accessibility, description against code.
 
 **What is good**
-- The new colours are named tokens in `app.css` (`--mascot-skin`, `--mascot-lid`, `--mascot-line`, defined in `oklch`) and the mascot classes (`.g-face`, `.g-eye`, `.g-lid`, `.g-smile`) use them, so there are no loose colour literals.
+- The new colours are named tokens in `app.css` (`--mascot-skin`, `--mascot-lid`, `--mascot-line`, defined in `oklch`). Both the nav logo classes (`.g-face`, `.g-eye`, `.g-lid`, `.g-smile`) and the hero classes (`.m-body`, `.m-lid`, `.m-eye`, `.m-mouth`, `.m-arm`) use them, so there are no loose colour literals in the page styles.
 - The logo SVG is `aria-hidden="true"` and its link carries `aria-label="SupplyGuard projects"`, so screen readers do not read the drawing.
 - The change is small (5 files), the screenshot in the README is refreshed, and `DESIGN.md` is updated.
 
 **Suggestions**
-1. The mascot is drawn twice, in `index.html` and in `favicon.svg`, and a style change must be made in both. A line in `DESIGN.md` saying so would help the next person.
-2. The SVG uses CSS classes for colour, but the favicon cannot share the stylesheet. If the colours ever change, the favicon will silently keep the old ones. Consider a comment in `favicon.svg` pointing to the tokens.
-3. The description lists 404 tests but does not say that no test covers the HTML or CSS. That is acceptable for a visual change, as long as the manual screenshot check stays in the description.
+1. The mascot exists in three places: the nav logo and the hero in `index.html` (styled by `--mascot-*` tokens) and `favicon.svg`, which cannot use CSS and carries its own hex colours (`#f7a9cf`, `#b3226e`, `#e872ad` and others). `DESIGN.md` names the tokens and says the logo and favicon share the face, but not that a colour change must be made by hand in the favicon too. One sentence there, or a comment inside `favicon.svg`, would stop the favicon silently keeping the old colours.
 
 ## #17: Fix BUG-4: index events so a claim no longer scans the table under the lock
 
