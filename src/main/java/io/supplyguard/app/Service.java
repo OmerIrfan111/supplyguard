@@ -1,6 +1,7 @@
 package io.supplyguard.app;
 
 import io.supplyguard.actions.Checkout;
+import io.supplyguard.actions.DockerTestRunner;
 import io.supplyguard.actions.FixPrFlow;
 import io.supplyguard.actions.GitHubActionAdapter;
 import io.supplyguard.actions.TestRunner;
@@ -489,8 +490,11 @@ public final class Service implements AutoCloseable {
     private static AppConfig.TestSettings usualTests(List<String> manifests) {
         return manifests.contains("requirements.txt")
                 ? new AppConfig.TestSettings(
-                        "python:3.12-slim", "pip install -r requirements.txt pytest", "pytest -q")
-                : new AppConfig.TestSettings("node:22", "npm ci --ignore-scripts", "npm test");
+                        DockerTestRunner.PYTHON_IMAGE,
+                        "pip install -r requirements.txt pytest",
+                        "pytest -q")
+                : new AppConfig.TestSettings(
+                        DockerTestRunner.NODE_IMAGE, "npm ci --ignore-scripts", "npm test");
     }
 
     /**

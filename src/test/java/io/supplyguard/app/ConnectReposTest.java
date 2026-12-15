@@ -6,6 +6,7 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.supplyguard.actions.Checkout;
+import io.supplyguard.actions.DockerTestRunner;
 import io.supplyguard.actions.TestResult;
 import io.supplyguard.actions.TestRunner;
 import io.supplyguard.core.Advisory;
@@ -138,7 +139,7 @@ class ConnectReposTest {
             assertTrue(s.awaitIdle(Duration.ofSeconds(30)));
             assertEquals(1, gh.pullRequests().size(), "a fix is proposed for the new repository");
             assertEquals("me/py", gh.pullRequests().get(0).repo());
-            assertEquals("python:3.12-slim", testsRun.get(0).image());
+            assertEquals(DockerTestRunner.PYTHON_IMAGE, testsRun.get(0).image());
             assertEquals("pytest -q", testsRun.get(0).run());
         }
     }
@@ -151,7 +152,7 @@ class ConnectReposTest {
             Service.Connected c = s.connect("me/web", Optional.empty());
             assertEquals("trunk", c.defaultBranch());
             assertEquals(List.of("package.json"), c.manifests());
-            assertEquals("node:22", c.test().orElseThrow().image());
+            assertEquals(DockerTestRunner.NODE_IMAGE, c.test().orElseThrow().image());
             s.disconnect("me/web");
             AppConfig.TestSettings own = new AppConfig.TestSettings("node:20", "npm ci", "npm t");
             assertEquals(Optional.of(own), s.connect("me/web", Optional.of(own)).test());
