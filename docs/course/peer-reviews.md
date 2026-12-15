@@ -295,9 +295,9 @@ These are the suggestions that matter most. None of them is fixed by the review 
 
 | PR | Finding | Suggested fix |
 | --- | --- | --- |
-| #6 | `EventQueue.renew` has no caller; the lease is 5 minutes but sandbox steps may run 10 minutes each, so a slow event can be claimed twice | Call `renew` from long handlers, or make the lease longer than the longest run |
-| #13 | `Outbox.due(100)` takes the oldest 100 messages of all channels; with no Slack webhook, the `alert(slack)` rules of `policies/default.policy` queue SLACK rows that are never sent, and after 100 of them GitHub issues stop | Pass the channels that have a deliverer into `due` |
-| #13 | `ReportScheduler.runDue` claims a date before `publish`; if `save` fails, `Service.tick` only logs it and that day's report is never retried | Release the claim, or record the failure and retry |
+| #6 | `EventQueue.renew` has no caller; the lease is 5 minutes but sandbox steps may run 10 minutes each, so a slow event can be claimed twice | Call `renew` from long handlers, or make the lease longer than the longest run (Fix proposed in #30 as BUG-9; open.) |
+| #13 | `Outbox.due(100)` takes the oldest 100 messages of all channels; with no Slack webhook, the `alert(slack)` rules of `policies/default.policy` queue SLACK rows that are never sent, and after 100 of them GitHub issues stop | Pass the channels that have a deliverer into `due` (Fixed on `bugfix/lost-reports-alerts-commits` as BUG-6; no pull request yet.) |
+| #13 | `ReportScheduler.runDue` claims a date before `publish`; if `save` fails, `Service.tick` only logs it and that day's report is never retried | Release the claim, or record the failure and retry (Fixed on `bugfix/lost-reports-alerts-commits` as BUG-7; no pull request yet.) |
 | #9 | A failed model call's reason is built (`unknown(reason)`) but never logged or audited, so a wrong key looks like an unsure model | Log it at WARN (no key or prompt text), or add it to the audit trail |
 | #12 | Sandbox images are floating tags, in `DockerTestRunner.defaults` (`node:22-alpine`, `python:3.12-slim`) and in `config.example.yaml` | Pin by digest, as #26 did for Semgrep (`SemgrepScanner.java:40`) |
 | #22 | No test expects the dashboard's 421 reply for a foreign `Host`, yet `docs/security-review.md` line 35 cites `DashboardServerTest` and `DashboardReposTest` as evidence | Add a test with a foreign `Host` header, or correct the evidence column |
