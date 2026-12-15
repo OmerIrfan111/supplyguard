@@ -131,4 +131,24 @@ public class OutboxTest {
             assertTrue(box.due(10).get(0).message().subject().contains("x"));
         }
     }
+
+    @Test
+    void bug6_aChannelWithoutADelivererDoesNotBlockTheOthers() {
+        TestClock clock = new TestClock();
+        try (Database db = Database.open(dir.resolve("b6.db"), clock)) {
+            Outbox box = new Outbox(db);
+            OutboxNotifier n = new OutboxNotifier(box);
+            for (int i = 0; i < 100; i++) {
+                n.send(Channel.GITHUB, msg("g" + i));
+            }
+            n.send(Channel.SLACK, msg("s"));
+            List<String> slack = new ArrayList<>();
+            OutboxDispatcher d =
+                    new OutboxDispatcher(
+                            box, Map.of(Channel.SLACK, (c, m) -> slack.add(m.dedupKey())), clock);
+            assertEquals(1, d.deliverDue());
+            assertEquals(List.of("s"), slack);
+            assertEquals(100, box.pendingCount(), "GitHub messages wait for a deliverer");
+        }
+    }
 }
