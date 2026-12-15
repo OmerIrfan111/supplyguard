@@ -11,7 +11,7 @@ as the findings it reports.
 | Working tree | `gitleaks dir .` | No leaks |
 | Full Git history | `gitleaks git .` | No leaks |
 | Local database and run data | `gitleaks dir data` | No leaks |
-| CI on every pull request | gitleaks job, CodeQL (Java, security-and-quality) | Passing on PR #13 |
+| CI on every pull request | gitleaks job, CodeQL (Java, security-extended) | Passing on PR #13 |
 | Dependencies | Dependabot security and version updates | Active; one open minor update (#11) |
 
 Test fixtures contain fake tokens such as `ghp_exampleSecretValue123`, made up for redaction
