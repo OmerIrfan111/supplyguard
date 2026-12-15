@@ -2,7 +2,8 @@
 
 This page shows how the repository was built: one feature branch per phase, tests committed
 before code, and one pull request per branch. The output below was captured on
-11 December 2026 from https://github.com/OmerIrfan111/supplyguard.
+11 December 2026 from https://github.com/OmerIrfan111/supplyguard. The pull request table was
+extended to #28 on 15 December 2026; the graph below still ends at #13.
 
 ## Branches and pull requests
 
