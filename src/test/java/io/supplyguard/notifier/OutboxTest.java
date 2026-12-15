@@ -18,6 +18,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -127,8 +128,9 @@ public class OutboxTest {
             new OutboxNotifier(box).send(Channel.SLACK, msg("x"));
             assertEquals(0, new OutboxDispatcher(box, Map.of(), clock).deliverDue());
             assertEquals(1, box.pendingCount());
-            assertFalse(box.due(10).isEmpty());
-            assertTrue(box.due(10).get(0).message().subject().contains("x"));
+            assertTrue(box.due(Set.of(), 10).isEmpty());
+            assertFalse(box.due(Set.of(Channel.SLACK), 10).isEmpty());
+            assertTrue(box.due(Set.of(Channel.SLACK), 10).get(0).message().subject().contains("x"));
         }
     }
 

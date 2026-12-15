@@ -51,11 +51,8 @@ public final class OutboxDispatcher {
      */
     public int deliverDue() {
         int delivered = 0;
-        for (Outbox.Pending p : outbox.due(BATCH)) {
+        for (Outbox.Pending p : outbox.due(deliverers.keySet(), BATCH)) {
             Notifier n = deliverers.get(p.channel());
-            if (n == null) {
-                continue;
-            }
             try {
                 n.send(p.channel(), p.message());
                 outbox.sent(p.id());
