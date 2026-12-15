@@ -105,9 +105,9 @@ link under each heading goes to it.
 - The GitHub clients refuse writes outside `supplyguard/` before sending anything.
 
 **Suggestions**
-1. The sandbox images (`node:22-alpine`, `python:3.12-slim`) are floating tags. #26 later pinned the Semgrep image by digest; the same should apply here, since a changed base image changes what runs your tests.
+1. The sandbox images are floating tags. The defaults in `DockerTestRunner.defaults` are `node:22-alpine` and `python:3.12-slim`, and `config.example.yaml` uses `python:3.12-slim` and `node:22`. #26 later pinned the Semgrep image by digest (`SemgrepScanner.java`, line 40); the same should apply here, since a changed base image changes what runs your tests.
 2. `--memory=2g`, `--cpus=2` and `--pids-limit=512` are hard-coded in `step`, and the webhook pool is `newFixedThreadPool(4)`. Please make them named constants or config.
-3. `MAX_BODY_BYTES` is 1 MiB. GitHub allows push payloads up to 25 MB, and GitHub does not retry a 413, so one very large push would be dropped without trace. Please log a rejected size at WARN.
+3. Minor: a body over `MAX_BODY_BYTES` (1 MiB) gets a 413 with no log line. A WARN with the size would help if a delivery is ever rejected. (As far as I know GitHub does not redeliver failed deliveries automatically; this is from the GitHub documentation, not from this repo.)
 4. `GitCheckout` has no automated test (stated in the PR). A small test with a local bare repository would cover it without network access.
 5. T7.10 (a real push through a relay) is still open and should stay on the final checklist until done.
 
@@ -294,7 +294,7 @@ These are the suggestions that matter most. None of them is fixed by the review 
 | #13 | `Outbox.due(100)` takes the oldest 100 messages of all channels, so 100 messages for a channel without a deliverer can starve the others | Pass the channels that have a deliverer into `due` |
 | #13 | `ReportScheduler.runDue` claims a date before `publish`; if saving or sending fails, that day's report is never retried | Release or record the claim when `publish` fails |
 | #9 | A failed model call's reason is built (`unknown(reason)`) but never logged or audited, so a wrong key looks like an unsure model | Log it at WARN (no key or prompt text), or add it to the audit trail |
-| #12 | Sandbox images (`node:22-alpine`, `python:3.12-slim`) are floating tags | Pin by digest, as #26 did for Semgrep |
+| #12 | Sandbox images are floating tags, in `DockerTestRunner.defaults` (`node:22-alpine`, `python:3.12-slim`) and in `config.example.yaml` | Pin by digest, as #26 did for Semgrep (`SemgrepScanner.java:40`) |
 | #22 | No test expects the dashboard's 421 reply for a foreign `Host`, yet `docs/security-review.md` line 35 cites `DashboardServerTest` and `DashboardReposTest` as evidence | Add a test with a foreign `Host` header, or correct the evidence column |
 | #7 | GitHub Actions are referenced by tag, not by commit SHA | Pin by SHA; Dependabot keeps them current |
 | #15 | `scripts/soak.ps1` runs only on Windows | Add `scripts/soak.sh` |
