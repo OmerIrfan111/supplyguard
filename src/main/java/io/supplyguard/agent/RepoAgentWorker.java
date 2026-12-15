@@ -60,7 +60,8 @@ public final class RepoAgentWorker implements Runnable {
      * Processes events until stopped or interrupted.
      *
      * @requires called by one thread only
-     * @ensures every event this worker claimed is completed or failed before return
+     * @ensures every event this worker claimed is completed or failed before return, except one
+     *     whose lease was lost or could not be given back; the queue offers that event again
      */
     @Override
     public void run() {
@@ -88,16 +89,32 @@ public final class RepoAgentWorker implements Runnable {
             handler.handle(lease.record());
             queue.complete(lease);
         } catch (RuntimeException e) {
-            boolean dead = queue.fail(lease, e.getClass().getSimpleName() + ": " + e.getMessage());
+            giveBack(lease, e);
+        } finally {
+            MDC.remove("event");
+            MDC.remove("repo");
+        }
+    }
+
+    /** Never throws a RuntimeException: one would end this worker's thread for good (BUG-6). */
+    private void giveBack(EventQueue.Lease lease, RuntimeException cause) {
+        String kind = cause.getClass().getSimpleName();
+        try {
+            boolean dead = queue.fail(lease, kind + ": " + cause.getMessage());
             LOG.warn(
                     "Event {} of {} failed ({}); {}",
                     lease.record().id(),
                     lease.record().repo(),
-                    e.getClass().getSimpleName(),
+                    kind,
                     dead ? "it is now dead" : "it will be retried");
-        } finally {
-            MDC.remove("event");
-            MDC.remove("repo");
+        } catch (RuntimeException e) {
+            LOG.error(
+                    "Event {} of {} could not be given back after {}: {}; its lease was lost or"
+                            + " will run out",
+                    lease.record().id(),
+                    lease.record().repo(),
+                    kind,
+                    e.getMessage());
         }
     }
 }
