@@ -189,3 +189,22 @@ link under each heading goes to it.
 1. The mascot is drawn twice, in `index.html` and in `favicon.svg`, and a style change must be made in both. A line in `DESIGN.md` saying so would help the next person.
 2. The SVG uses CSS classes for colour, but the favicon cannot share the stylesheet. If the colours ever change, the favicon will silently keep the old ones. Consider a comment in `favicon.svg` pointing to the tokens.
 3. The description lists 404 tests but does not say that no test covers the HTML or CSS. That is acceptable for a visual change, as long as the manual screenshot check stays in the description.
+
+## #17: Fix BUG-4: index events so a claim no longer scans the table under the lock
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/17#pullrequestreview-6356857373)
+
+**Verdict:** would approve. This is the best-documented PR in the series.
+
+**Checked:** tests first, contracts, bug write-up against the code.
+
+**What is good**
+- Test first: `bug4_claimWithNothingClaimableIsFastOnALargeTable` was committed before the fix (393b4f0) and failed with "claim took 3360 ms". The scenario (9,000 finished events, one leased event per repository, 1,800 queued) is explained in the test javadoc.
+- The fix is two indexes in `Database.open` (`events(status, id)` and `events(repo, status, id)`), created with `IF NOT EXISTS`, so existing database files get them when they are opened. The `@ensures` of `open` and the partition list in `EventQueueTest` were updated too.
+- `bugs.md` has symptom, reproduction, location, cause and fix, and says honestly that it was found by timing and thread dumps, not by an `assert`.
+
+**Suggestions**
+1. The test asserts `millis < 1000`, a wall-clock limit. It failed at 3.4 s before the fix, so the margin is good, but it can flake on a slow CI runner. A more stable check is to read `EXPLAIN QUERY PLAN` for the claim query and assert that it uses `events_by_repo_status`.
+2. The test uses fully qualified `java.sql.PreparedStatement` and `java.sql.SQLException` instead of imports. Cosmetic.
+3. The numbers 9000, 1800 and the three repository names are literals in the test. Named constants would make the scenario easier to change.
+4. The first indexes did not cover the invariant check in `checkRep`; that was found separately as BUG-5 in #19. Worth saying in this PR that other full-table paths might exist.
