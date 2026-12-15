@@ -81,8 +81,8 @@ These need people, so they cannot be done in the repository alone.
 
 | Task | Who | Notes |
 | --- | --- | --- |
-| Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md` |
-| One real commit each under their own account | Musa, Ali | For example, proofreading a course note on a `feature/*` branch |
+| Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md`. Ali: done (#6 to #21, see `docs/course/peer-reviews.md`). Musa: open |
+| One real commit each under their own account | Musa, Ali | For example, proofreading a course note on a `feature/*` branch. Ali: done on `feature/peer-reviews-ali`. Musa: open |
 | Install from the README on a clean machine (T9.1) | A teammate | Note anything unclear in the README |
 | Edit the SRS PDF to version 1.1 | Team | Changes listed in `docs/srs-1.1-changes.md` |
 | Build the slides from `docs/demo/slides.md` | Team | About 10 minutes long |
