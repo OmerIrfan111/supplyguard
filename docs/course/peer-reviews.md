@@ -292,6 +292,7 @@ These are the suggestions that matter most. None of them is fixed by the review 
 
 | PR | Finding | Suggested fix |
 | --- | --- | --- |
+| #6 | `EventQueue.renew` has no caller; the lease is 5 minutes but sandbox steps may run 10 minutes each, so a slow event can be claimed twice | Call `renew` from long handlers, or make the lease longer than the longest run |
 | #13 | `Outbox.due(100)` takes the oldest 100 messages of all channels, so 100 messages for a channel without a deliverer can starve the others | Pass the channels that have a deliverer into `due` |
 | #13 | `ReportScheduler.runDue` claims a date before `publish`; if saving or sending fails, that day's report is never retried | Release or record the claim when `publish` fails |
 | #9 | The `llm` package has no logging, so a wrong key and an unsure model look the same | Log or count each fallback reason, without secrets |
