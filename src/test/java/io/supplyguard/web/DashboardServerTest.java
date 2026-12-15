@@ -18,11 +18,15 @@ import io.supplyguard.store.Database;
 import io.supplyguard.store.Outbox;
 import io.supplyguard.store.PolicyVersions;
 import io.supplyguard.store.Reports;
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
 import java.net.InetSocketAddress;
+import java.net.Socket;
 import java.net.URI;
 import java.net.http.HttpClient;
 import java.net.http.HttpRequest;
 import java.net.http.HttpResponse;
+import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Clock;
@@ -245,6 +249,38 @@ class DashboardServerTest {
             org.junit.jupiter.api.Assertions.assertThrows(
                     IllegalArgumentException.class,
                     () -> DashboardServer.start(db, new InetSocketAddress("0.0.0.0", 0)));
+        }
+    }
+
+    @Test
+    void nfr3_onlyTheDashboardsOwnHostIsAnswered() throws Exception {
+        try (Database db = Database.open(dir.resolve("h.db"), Clock.systemUTC());
+                DashboardServer server =
+                        DashboardServer.start(db, new InetSocketAddress("127.0.0.1", 0))) {
+            int port = server.port();
+            assertEquals("HTTP/1.1 200 OK", statusFor(port, "127.0.0.1:" + port));
+            assertEquals("HTTP/1.1 200 OK", statusFor(port, "LOCALHOST:" + port));
+            for (String host : new String[] {"evil.example:" + port, "evil.example", "127.0.0.1"}) {
+                String status = statusFor(port, host);
+                assertTrue(status.startsWith("HTTP/1.1 421"), host + " gave " + status);
+            }
+        }
+    }
+
+    /** Sends a raw request, because the JDK client does not let a test choose the Host header. */
+    private static String statusFor(int port, String host) throws Exception {
+        try (Socket socket = new Socket("127.0.0.1", port)) {
+            socket.setSoTimeout(5_000);
+            socket.getOutputStream()
+                    .write(
+                            ("GET /api/summary HTTP/1.1\r\nHost: "
+                                            + host
+                                            + "\r\nConnection: close\r\n\r\n")
+                                    .getBytes(StandardCharsets.US_ASCII));
+            return new BufferedReader(
+                            new InputStreamReader(
+                                    socket.getInputStream(), StandardCharsets.US_ASCII))
+                    .readLine();
         }
     }
 }
