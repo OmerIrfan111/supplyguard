@@ -16,10 +16,15 @@ import java.util.regex.Pattern;
 /**
  * Sends alerts as issues in a private alert repository (FR-17). One issue per de-duplication key: a
  * repeat becomes a comment, found by a hidden marker. The message text is cleaned, so only the
- * configured people are mentioned. Immutable; thread-safe if the client is.
+ * configured people are mentioned and the only working links are those to a GitHub issue or pull
+ * request, such as the ticket the alert is about. Immutable; thread-safe if the client is.
  */
 public final class GitHubIssueNotifier implements Notifier {
     private static final Pattern LOGIN = Pattern.compile("[A-Za-z0-9](?:[A-Za-z0-9-]{0,38})");
+    private static final Pattern DEFANGED_TICKET =
+            Pattern.compile(
+                    "https\\[:]//(github\\.com/[A-Za-z0-9._-]+/[A-Za-z0-9._-]+/(?:issues|pull)/\\d{1,9})"
+                            + "(?![\\w/#?-])");
     private static final int MAX_BODY = 8_000;
 
     private final GitHubClient github;
@@ -60,7 +65,10 @@ public final class GitHubIssueNotifier implements Notifier {
             throw new IllegalArgumentException("GitHubIssueNotifier only sends to GITHUB");
         }
         String marker = "<!-- supplyguard:alert:" + hash(message.dedupKey()) + " -->";
-        String text = TextSanitizer.clean(message.body(), MAX_BODY);
+        String text =
+                DEFANGED_TICKET
+                        .matcher(TextSanitizer.clean(message.body(), MAX_BODY))
+                        .replaceAll("https://$1");
         Optional<String> existing = github.findByMarker(repo, marker);
         if (existing.isPresent()) {
             github.comment(existing.get(), "Again: " + text);
