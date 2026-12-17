@@ -1,6 +1,7 @@
 repos:
   - name: you/demo-python
-    test: {image: python:3.12-slim, install: "pip install -r requirements.txt pytest", run: "pytest -q"}
+    # Install and run use two containers that share only /work, so packages must be installed there.
+    test: {image: python:3.12-slim, install: "pip install --no-input --only-binary=:all: --target /work/.deps -r requirements.txt pytest", run: "PYTHONPATH=/work/.deps python -m pytest -q"}
   - name: you/demo-node
     test: {image: node:22, install: "npm ci --ignore-scripts", run: "npm test"}
 poll_interval_minutes: 15

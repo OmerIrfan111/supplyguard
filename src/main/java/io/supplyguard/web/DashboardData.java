@@ -61,7 +61,7 @@ final class DashboardData {
 
     /**
      * Every repository the agent watches or has scanned, with the problems its latest finished scan
-     * found and the pull requests and issues opened for them (FR-21).
+     * found and the pull requests and issues opened for them (FR-23).
      */
     ObjectNode repos(boolean canConnect, Optional<java.util.List<String>> alertChannels) {
         ObjectNode root = JSON.createObjectNode();
@@ -116,7 +116,7 @@ final class DashboardData {
         return root;
     }
 
-    /** One repository's latest code check (FR-22); every text in it is untrusted. */
+    /** One repository's latest code check (FR-24); every text in it is untrusted. */
     private static void addCode(ObjectNode out, String repo, CodeScans.Scan cs) {
         out.put("status", cs.status().name().toLowerCase(java.util.Locale.ROOT));
         out.put("startedAt", cs.startedAt().toString());

@@ -11,7 +11,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 
 | Weight | Criterion | Status | Evidence |
 | --- | --- | --- | --- |
-| 10% | Idea submission and brainstorming | [x] | `docs/SRS.pdf`, `docs/course/design.md` |
+| 10% | Idea submission and brainstorming | [x] | `docs/SRS.pdf` (1.0), `docs/SRS-1.1.pdf`, `docs/course/design.md` |
 | 15% | Specifications and immutability | [x] | `ContractTagsTest`, doclint, `ImmutabilityTest`, `AliasingTest`, SpotBugs `EI_EXPOSE_REP` |
 | 10% | Testing, assertions and bug localization | [x] partly | Partitions listed in all 65 test classes, `-ea` everywhere, `docs/course/bugs.md`; see 2.6 |
 | 15% | ADT design and invariants | [x] | `adt/` with AF, RI and `assert checkRep()`; `docs/course/adts.md` |
@@ -28,7 +28,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.3 Immutable DTOs (`Event`, `Finding`, `AuditRecord`, `DailyReport` and others) with defensive copies in and out.
 - [x] 2.4 Tests first, with equivalence partitions and boundary values listed in every test class. Test commits come before code commits in each phase (`docs/course/git-history.md`).
 - [x] 2.5 Recursive search (`DependencyGraph.findPath`, nested requirement files, policy tree evaluation) with base cases and a termination proof (`docs/course/recursion.md`).
-- [ ] 2.6 Bug fix sprint, localized with runtime assertions. Five real bugs are logged (BUG-1 to BUG-5), each with reproduction, location, cause and fix. **Open:** none of them was localized by a runtime `assert`; BUG-5 is a slow `checkRep` itself, not a state it caught. We will not invent one. If a real bug is caught by `checkRep` or an `assert` before the deadline, log it.
+- [ ] 2.6 Bug fix sprint, localized with runtime assertions. Eight real bugs are logged (BUG-1 to BUG-8), each with reproduction, location, cause and fix. **Open:** none of them was localized by a runtime `assert`; BUG-5 is a slow `checkRep` itself, not a state it caught. We will not invent one. If a real bug is caught by `checkRep` or an `assert` before the deadline, log it.
 
 ### Phase 2: ADTs and parsing
 - [x] 2.7 ADTs (`RepoGrid`, `RepoState`, `DependencyGraph`, `EventQueue`, `VersionRange`) document their AF and RI, and call `assert checkRep()` at the start and end of every public method.
@@ -40,7 +40,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.11 Thread safety: locks, atomics, and leases claimed inside `BEGIN IMMEDIATE` transactions; a naive race and its fix (`ClaimRaceTest`); a lock order for every shared class.
 - [x] 2.12 The DSL engine executes AST actions against the live stream (code as data).
 - [x] 2.13 `feature/*` and `bugfix/*` branches, atomic commits and phase tags `phase-0` to `phase-8`.
-- [ ] 2.14 Merged pull requests with documented peer reviews. **Done for Ali:** written reviews of the 14 merged pull requests #6 to #21 are posted on GitHub and logged in `docs/course/peer-reviews.md`, and Ali's commits are on `feature/peer-reviews-ali`. **Open, Musa:** a written review of the same pull requests and at least one commit under Musa's own account.
+- [ ] 2.14 Merged pull requests with documented peer reviews. **Done for Ali:** written reviews of the 21 merged pull requests #6 to #28 are posted on GitHub and logged in `docs/course/peer-reviews.md`, and Ali's commits are on `feature/peer-reviews-ali`. **Open, Musa:** a written review of the same pull requests and at least one commit under Musa's own account.
 
 ## 3. Dashboard (operator view)
 
@@ -81,10 +81,10 @@ These need people, so they cannot be done in the repository alone.
 
 | Task | Who | Notes |
 | --- | --- | --- |
-| Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md`. Ali: done (#6 to #21, see `docs/course/peer-reviews.md`). Musa: open |
+| Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md`. Ali: done (#6 to #28, see `docs/course/peer-reviews.md`). Musa: open |
 | One real commit each under their own account | Musa, Ali | For example, proofreading a course note on a `feature/*` branch. Ali: done on `feature/peer-reviews-ali`. Musa: open |
 | Install from the README on a clean machine (T9.1) | A teammate | Note anything unclear in the README. Ali ran the README commands on a Mac that was not clean (see `docs/install-test.md`, six unclear points); a teammate on a clean machine is still needed |
-| Edit the SRS PDF to version 1.1 | Team | Changes listed in `docs/srs-1.1-changes.md` |
+| Read SRS version 1.1 before submitting it | Team | `docs/SRS-1.1.pdf` is written; changes listed in `docs/srs-1.1-changes.md` |
 | Build the slides from `docs/demo/slides.md` | Team | About 10 minutes long |
 | Record the backup demo video | Team | Follow `docs/demo/demo-script.md` |
 | Rehearse the demo twice from reset (T9.5) | Team | `scripts/reset-demo.ps1` |

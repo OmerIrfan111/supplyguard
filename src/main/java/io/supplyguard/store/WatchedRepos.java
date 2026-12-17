@@ -18,7 +18,7 @@ import java.util.Set;
 
 /**
  * The repositories SupplyGuard watches: those listed in the configuration file and those connected
- * from the dashboard (FR-21). It also remembers, per repository, the last commit seen on the
+ * from the dashboard (FR-23). It also remembers, per repository, the last commit seen on the
  * default branch, so the service can notice new commits by asking GitHub instead of waiting for a
  * webhook.
  *

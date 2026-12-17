@@ -102,9 +102,9 @@ Both human names are the same person under two Git configurations.
 ## Honest gaps
 
 - **Peer reviews.** All merged PRs were opened and merged from one account, with no review before
-  the merge. Ali has since reviewed #6 to #21 in writing (see `peer-reviews.md`). Musa's reviews
+  the merge. Ali has since reviewed #6 to #28 in writing (see `peer-reviews.md`). Musa's reviews
   are still open. Every later PR should be reviewed before it is merged.
 - **One committer.** Ali's commits are on `feature/peer-reviews-ali`. Musa has not committed under
   their own account yet.
-- **Admin merges.** PRs #6 to #21 were merged with an admin override on the owner's instruction,
+- **Admin merges.** PRs #6 to #29 were merged with an admin override on the owner's instruction,
   which bypasses the "teammate merges" rule in `review-checklist.md`.
