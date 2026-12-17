@@ -9,8 +9,7 @@ if [ "${1:-}" = "--build" ] || [ ! -f target/supplyguard.jar ]; then
     ./mvnw -q -DskipTests package
 fi
 rm -f data/demo.db data/demo.db-wal data/demo.db-shm
-rm -rf reports
 mkdir -p data
 
 java -ea -jar target/supplyguard.jar policy validate policies/default.policy
-echo "Demo reset: data/demo.db removed, reports removed, policy valid."
+echo "Demo reset: data/demo.db removed, policy valid. Reports and other databases are kept."
