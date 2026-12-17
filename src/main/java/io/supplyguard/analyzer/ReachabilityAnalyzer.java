@@ -22,8 +22,9 @@ import java.util.TreeMap;
  * destructuring, subpath) and then looks for references to the vulnerable functions through those
  * names. Rules, in order: a reference gives REACHABLE with its location; an import with no
  * published function names gives UNKNOWN; a dynamic import, or {@code getattr} on the module, gives
- * UNKNOWN; an import whose vulnerable functions are never referenced, or no import at all, gives
- * NOT_REACHABLE.
+ * UNKNOWN; an import whose vulnerable functions are never referenced gives NOT_REACHABLE. No import
+ * at all gives NOT_REACHABLE too, but only if the package's module name is known; a Python package
+ * such as pycryptodome is imported under another name (Crypto), so a guessed name gives UNKNOWN.
  *
  * <p>NOT_REACHABLE only means "this project's own code does not call it". For a transitive
  * dependency another library may still call it; callers must treat that case as UNKNOWN.
@@ -35,16 +36,67 @@ public final class ReachabilityAnalyzer {
     /** Files larger than this are skipped, so a huge generated file cannot stall analysis. */
     static final int MAX_FILE_CHARS = 1_000_000;
 
+    /** Packages whose module has another name. */
     private static final Map<String, String> PYPI_MODULES =
-            Map.of(
-                    "pyyaml", "yaml",
-                    "beautifulsoup4", "bs4",
-                    "pillow", "PIL",
-                    "scikit-learn", "sklearn",
-                    "python-dateutil", "dateutil",
-                    "opencv-python", "cv2",
-                    "pyjwt", "jwt",
-                    "msgpack-python", "msgpack");
+            Map.ofEntries(
+                    Map.entry("pyyaml", "yaml"),
+                    Map.entry("beautifulsoup4", "bs4"),
+                    Map.entry("pillow", "PIL"),
+                    Map.entry("scikit-learn", "sklearn"),
+                    Map.entry("python-dateutil", "dateutil"),
+                    Map.entry("opencv-python", "cv2"),
+                    Map.entry("opencv-python-headless", "cv2"),
+                    Map.entry("pyjwt", "jwt"),
+                    Map.entry("msgpack-python", "msgpack"),
+                    Map.entry("pycryptodome", "Crypto"),
+                    Map.entry("pycrypto", "Crypto"),
+                    Map.entry("pycryptodomex", "Cryptodome"),
+                    Map.entry("python-jose", "jose"),
+                    Map.entry("pyopenssl", "OpenSSL"),
+                    Map.entry("mysqlclient", "MySQLdb"),
+                    Map.entry("psycopg2-binary", "psycopg2"),
+                    Map.entry("djangorestframework", "rest_framework"),
+                    Map.entry("gitpython", "git"));
+
+    /**
+     * Common packages whose module is known to have the package's own name. For any other package
+     * the module name is a guess, so finding no import of it does not show that it is unused.
+     */
+    private static final Set<String> PYPI_SAME_NAME =
+            Set.of(
+                    "aiohttp",
+                    "babel",
+                    "boto3",
+                    "botocore",
+                    "certifi",
+                    "click",
+                    "cryptography",
+                    "django",
+                    "fastapi",
+                    "flask",
+                    "httpx",
+                    "idna",
+                    "jinja2",
+                    "lxml",
+                    "mako",
+                    "markdown",
+                    "markupsafe",
+                    "numpy",
+                    "pandas",
+                    "paramiko",
+                    "pydantic",
+                    "pygments",
+                    "pymysql",
+                    "requests",
+                    "rsa",
+                    "scipy",
+                    "simplejson",
+                    "sqlalchemy",
+                    "starlette",
+                    "tornado",
+                    "ujson",
+                    "urllib3",
+                    "werkzeug");
 
     private ReachabilityAnalyzer() {}
 
@@ -100,7 +152,8 @@ public final class ReachabilityAnalyzer {
         Objects.requireNonNull(ecosystem, "ecosystem");
         Objects.requireNonNull(packageName, "packageName");
         Objects.requireNonNull(functions, "functions");
-        Scan scan = new Scan(Set.copyOf(functions));
+        Scan scan =
+                new Scan(Set.copyOf(functions), ecosystem == Ecosystem.NPM || known(packageName));
         for (var file : new TreeMap<>(files).entrySet()) {
             String path = file.getKey();
             String text = file.getValue();
@@ -132,21 +185,32 @@ public final class ReachabilityAnalyzer {
                 || p.endsWith(".tsx");
     }
 
+    private static String pypiKey(String packageName) {
+        return packageName.toLowerCase(Locale.ROOT).replace('_', '-');
+    }
+
+    private static boolean known(String packageName) {
+        String key = pypiKey(packageName);
+        return PYPI_MODULES.containsKey(key) || PYPI_SAME_NAME.contains(key);
+    }
+
     static String pythonModule(String packageName) {
-        String key = packageName.toLowerCase(Locale.ROOT).replace('_', '-');
+        String key = pypiKey(packageName);
         return PYPI_MODULES.getOrDefault(key, key.replace('-', '_').replace('.', '_'));
     }
 
     /** Accumulates bindings and references over all files. */
     private static final class Scan {
         private final Set<String> functions;
+        private final boolean moduleKnown;
         private boolean imported;
         private Optional<Evidence> reference = Optional.empty();
         private Optional<Evidence> dynamic = Optional.empty();
         private boolean reflective;
 
-        Scan(Set<String> functions) {
+        Scan(Set<String> functions, boolean moduleKnown) {
             this.functions = functions;
+            this.moduleKnown = moduleKnown;
         }
 
         void python(String path, List<Token> tokens, String module) {
@@ -467,6 +531,13 @@ public final class ReachabilityAnalyzer {
                         List.of(),
                         "The package is imported but its vulnerable functions are never referenced",
                         true);
+            }
+            if (!moduleKnown) {
+                return new Result(
+                        Reachability.UNKNOWN,
+                        List.of(),
+                        "No import was found, but the package may be imported under another name",
+                        false);
             }
             return new Result(
                     Reachability.NOT_REACHABLE,
