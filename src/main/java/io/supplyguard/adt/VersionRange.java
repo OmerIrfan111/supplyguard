@@ -231,7 +231,9 @@ public final class VersionRange {
      */
     public Ecosystem ecosystem() {
         assert checkRep();
-        return ecosystem;
+        Ecosystem result = ecosystem;
+        assert checkRep();
+        return result;
     }
 
     /**
@@ -244,7 +246,9 @@ public final class VersionRange {
     @Override
     public String toString() {
         assert checkRep();
-        return text;
+        String result = text;
+        assert checkRep();
+        return result;
     }
 
     private boolean checkRep() {

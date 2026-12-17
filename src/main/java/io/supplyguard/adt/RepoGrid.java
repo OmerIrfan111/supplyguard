@@ -78,7 +78,9 @@ public final class RepoGrid {
         lock.lock();
         try {
             assert checkRep();
-            return states.containsKey(name);
+            boolean known = states.containsKey(name);
+            assert checkRep();
+            return known;
         } finally {
             lock.unlock();
         }
@@ -97,6 +99,7 @@ public final class RepoGrid {
             assert checkRep();
             List<String> names = new ArrayList<>(states.keySet());
             names.sort(null);
+            assert checkRep();
             return List.copyOf(names);
         } finally {
             lock.unlock();
@@ -114,7 +117,9 @@ public final class RepoGrid {
         lock.lock();
         try {
             assert checkRep();
-            return states.size();
+            int size = states.size();
+            assert checkRep();
+            return size;
         } finally {
             lock.unlock();
         }
@@ -133,7 +138,9 @@ public final class RepoGrid {
         lock.lock();
         try {
             assert checkRep();
-            return state(name).snapshot();
+            RepoSnapshot snapshot = state(name).snapshot();
+            assert checkRep();
+            return snapshot;
         } finally {
             lock.unlock();
         }

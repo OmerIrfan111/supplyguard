@@ -151,7 +151,9 @@ public final class Version implements Comparable<Version> {
      */
     public Ecosystem ecosystem() {
         assert checkRep();
-        return ecosystem;
+        Ecosystem result = ecosystem;
+        assert checkRep();
+        return result;
     }
 
     /**
@@ -163,7 +165,9 @@ public final class Version implements Comparable<Version> {
      */
     public List<Long> release() {
         assert checkRep();
-        return release;
+        List<Long> result = release;
+        assert checkRep();
+        return result;
     }
 
     /**
@@ -185,10 +189,9 @@ public final class Version implements Comparable<Version> {
             throw new IllegalArgumentException("Cannot compare versions of different ecosystems");
         }
         int result = compareRelease(key, other.key);
-        if (result != 0) {
-            return result;
+        if (result == 0) {
+            result = ecosystem == Ecosystem.PYPI ? comparePypiTail(other) : compareIds(other);
         }
-        result = ecosystem == Ecosystem.PYPI ? comparePypiTail(other) : compareIds(other);
         assert checkRep();
         return result;
     }
@@ -265,7 +268,10 @@ public final class Version implements Comparable<Version> {
      */
     @Override
     public boolean equals(Object o) {
-        return o instanceof Version v && v.ecosystem == ecosystem && compareTo(v) == 0;
+        assert checkRep();
+        boolean same = o instanceof Version v && v.ecosystem == ecosystem && compareTo(v) == 0;
+        assert checkRep();
+        return same;
     }
 
     /**
@@ -278,7 +284,9 @@ public final class Version implements Comparable<Version> {
     @Override
     public int hashCode() {
         assert checkRep();
-        return Objects.hash(ecosystem, key, rank(), preNum, post, dev, ids);
+        int hash = Objects.hash(ecosystem, key, rank(), preNum, post, dev, ids);
+        assert checkRep();
+        return hash;
     }
 
     /**
@@ -291,7 +299,9 @@ public final class Version implements Comparable<Version> {
     @Override
     public String toString() {
         assert checkRep();
-        return text;
+        String result = text;
+        assert checkRep();
+        return result;
     }
 
     private boolean checkRep() {

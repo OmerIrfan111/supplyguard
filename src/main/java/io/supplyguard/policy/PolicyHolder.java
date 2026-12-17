@@ -103,6 +103,7 @@ public final class PolicyHolder {
         assert checkRep();
         ParseResult result = PolicyCompiler.compile(text);
         if (result.policy().isEmpty()) {
+            assert checkRep();
             return new ReloadResult(false, result.errors());
         }
         Policy policy = result.policy().get();
