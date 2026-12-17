@@ -63,11 +63,11 @@
           <p class="connect-help" id="connect-help">Python (requirements.txt) and npm (package.json) projects. Your GitHub token must be allowed to read it.</p>
           <details class="connect-more">
             <summary>Test settings (optional)</summary>
-            <p>Before a fix becomes a pull request, your tests run in Docker. Leave these empty for the usual ones: <code>pytest -q</code> for Python, <code>npm test</code> for npm.</p>
+            <p>Before a fix becomes a pull request, your tests run in Docker. Leave these empty for the usual ones: <code>pytest</code> for Python, <code>npm test</code> for npm. Installing and testing use separate containers that share only <code>/work</code>, so install Python packages there.</p>
             <div class="connect-grid">
               <label>Docker image<input name="image" autocomplete="off" spellcheck="false" placeholder="python:3.12-slim"></label>
-              <label>Install<input name="install" autocomplete="off" spellcheck="false" placeholder="pip install -r requirements.txt pytest"></label>
-              <label>Run tests<input name="run" autocomplete="off" spellcheck="false" placeholder="pytest -q"></label>
+              <label>Install<input name="install" autocomplete="off" spellcheck="false" placeholder="pip install --target /work/.deps -r requirements.txt pytest"></label>
+              <label>Run tests<input name="run" autocomplete="off" spellcheck="false" placeholder="PYTHONPATH=/work/.deps python -m pytest -q"></label>
             </div>
           </details>
           <p class="connect-msg" id="connect-msg" role="status" aria-live="polite"></p>

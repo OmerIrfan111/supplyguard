@@ -46,7 +46,9 @@ class AppConfigTest {
     void srs24_exampleFileInTheRepositoryIsValid() {
         AppConfig config = AppConfig.load(Path.of("config.example.yaml"));
         assertEquals(2, config.repos().size());
-        assertEquals("pytest -q", config.repos().get(0).test().orElseThrow().run());
+        assertEquals(
+                "PYTHONPATH=/work/.deps python -m pytest -q",
+                config.repos().get(0).test().orElseThrow().run());
         assertEquals(List.of("your-github-username"), config.alerts().mention());
     }
 
@@ -75,7 +77,7 @@ class AppConfigTest {
     }
 
     @Test
-    void fr21_theDefaultsNeedOnlyTheGitHubToken() {
+    void fr23_theDefaultsNeedOnlyTheGitHubToken() {
         AppConfig d = AppConfig.defaults();
         assertEquals(List.of(), d.repos());
         assertEquals("none", d.llm().provider());
@@ -85,8 +87,8 @@ class AppConfigTest {
     }
 
     @Test
-    void fr21_aFileWithNoRepositoriesIsAccepted() {
-        // FR-21: repositories can be connected from the dashboard instead.
+    void fr23_aFileWithNoRepositoriesIsAccepted() {
+        // FR-23: repositories can be connected from the dashboard instead.
         assertEquals(List.of(), AppConfig.parse("repos: []\n").repos());
         assertEquals(List.of(), AppConfig.parse("workers: 2\n").repos());
     }

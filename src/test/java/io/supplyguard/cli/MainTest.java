@@ -36,7 +36,7 @@ class MainTest {
     }
 
     @Test
-    void fr21_runWithoutAConfigFileUsesTheDefaults() {
+    void fr23_runWithoutAConfigFileUsesTheDefaults() {
         assumeTrue(Files.notExists(Path.of("config.yaml")), "a developer config.yaml is present");
         int code =
                 execute(
@@ -50,7 +50,7 @@ class MainTest {
     }
 
     @Test
-    void fr21_runWithoutATokenSaysHowToMakeOne() throws IOException {
+    void fr23_runWithoutATokenSaysHowToMakeOne() throws IOException {
         int code =
                 execute(
                         Map.of(),

@@ -86,7 +86,7 @@ public final class WebhookServer implements AutoCloseable {
 
     /**
      * Starts the receiver with a changing set of repositories, such as those watched from the
-     * dashboard (FR-21).
+     * dashboard (FR-23).
      *
      * @param address where to listen; use loopback behind a webhook relay
      * @param secret the shared webhook secret; never logged

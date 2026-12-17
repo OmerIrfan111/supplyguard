@@ -133,6 +133,90 @@ cause and fix.
     minute) from the first ten minutes to the last.
   - Memory stayed flat: median 255 MB, 95th percentile 287 MB, over 106 samples.
 
+## BUG-6: alerts for an unconfigured channel blocked the other channels (phase 8 code)
+
+- **Symptom:** with 100 GitHub alerts waiting and no alert repository set, a Slack alert was never
+  delivered. That setup is the default one plus a Slack address.
+- **Reproduction:** `OutboxTest.bug6_aChannelWithoutADelivererDoesNotBlockTheOthers` (commit
+  ad8de0e, on `bugfix/lost-alerts-and-scans`, before the fix). It failed with "expected: <1> but was: <0>".
+- **Location:** `Outbox.due`, found by reading the code in Ali's review of #13, not by an assertion.
+- **Cause:** `due(100)` took the oldest 100 messages of every channel. The dispatcher skipped those
+  without a deliverer, but they stayed at the front and filled the batch every time.
+- **Fix:** the dispatcher passes the channels it can deliver to, and the query reads only those
+  (commit adb9708).
+
+## BUG-7: a daily report that failed was never made (phase 8 code)
+
+- **Symptom:** if the report file could not be written, that date's report was lost for good.
+- **Reproduction:** `DailyReportTest.bug7_aReportThatFailsIsMadeOnTheNextCall` (commit
+  34b8054, on `bugfix/lost-alerts-and-scans`, before the fix). It failed with "expected: <[2026-12-09]> but was: <[]>".
+- **Location:** `ReportScheduler.runDue`, found by reading the code in Ali's review of #13, not by
+  an assertion.
+- **Cause:** the date is claimed before the report is made, so two processes cannot both make it.
+  Nothing gave the claim back when making the report failed.
+- **Fix:** on failure the claim is released and the next call tries again (commit 712140b).
+  Messages already stored are not stored twice, because their keys repeat.
+- **Still open:** a process killed between the claim and the report still loses that date. The
+  `report now` command can make it by hand.
+
+## BUG-8: a new commit could be recorded as seen without being queued (phase 9 code)
+
+- **Symptom:** if storing the event failed, or the program stopped at that moment, the commit was
+  not scanned until a newer commit arrived or someone pressed Scan now.
+- **Reproduction:** `ConnectReposTest.bug8_aCommitThatCouldNotBeQueuedIsQueuedAtTheNextCheck`
+  (commit cfdefaa, on `bugfix/lost-alerts-and-scans`, before the fix). It makes the database refuse events once.
+- **Location:** `Service.check` and `Service.scanNow`, found by reading the code of #22, not by an
+  assertion.
+- **Cause:** `recordCheck` saved the commit before `enqueue` stored the event.
+- **Fix:** the event is queued first (commit aaa49eb). If the program stops in between, the
+  commit is queued again and dropped as a repeat.
+
+## BUG-9: work longer than a lease was started twice and ended the worker (phase 5 code, found in phase 9)
+- **Symptom:** none seen in a real run. An event is leased for 5 minutes, but one fix may take
+  up to 40 (two versions, each with up to 10 minutes to install and 10 to test). After 5
+  minutes another worker could take the same event. When the first worker finished, its thread
+  ended with "The lease is no longer held" and was never restarted. With every worker gone,
+  library checks would stop while the dashboard still answered.
+- **Reproduction:** two tests in `RepoAgentWorkerTest`, each committed before its fix on
+  `bugfix/lease-renewal`. They move the clock by hand.
+  - `bug9_aWorkerThatLostItsLeaseGoesOnWithTheNextEvent` failed with "the worker stopped after
+    it lost a lease".
+  - `bug9_anEventThatTakesLongerThanALeaseIsNotGivenToAnotherWorker` failed with "a second
+    worker was given the same event".
+- **Location:** `RepoAgentWorker.process`. It was found by reading the code, not by an `assert`:
+  Ali reported, from the review of #6, that nothing called `EventQueue.renew`. Following what
+  happens to a lost lease then showed that the worker's thread ends.
+- **Cause:**
+  - `concurrency.md` listed the missing renewal as a known limit, to be closed in phase 6. It
+    was not.
+  - `complete` throws when the lease is lost. The `catch` block then called `fail`, which
+    throws for the same reason, and that exception left `run`.
+- **Fix:** while the handler runs, a helper thread renews the lease every minute. It ends before
+  the event is marked. An error while giving an event back is logged and the worker goes on.
+- **Lesson:** a known limit that a later phase must close needs a failing test or an open task,
+  not only a sentence.
+
+## BUG-10: no fix could pass its tests in a Python project connected from the dashboard (dashboard code, found while preparing the demo)
+
+- **Symptom:** the demo repository got ten issues but no fix pull request. Its critical issue
+  said "No upgrade could be opened: 2026.10.18: tests failed in 32 s", yet the same tests
+  passed by hand.
+- **Reproduction:** running the two commands in Docker the way SupplyGuard does gave
+  `pytest: not found` (exit 127). In the code:
+  `ConnectReposTest.bug10_whatTheUsualPythonTestsInstallIsStillThereForTheTestRun`, committed
+  before the fix (`d8138ea`).
+- **Location:** `Service.usualTests`. It was found by reading the issue on GitHub and running
+  the commands by hand, not by an `assert`.
+- **Cause:** installing and testing run in two containers that share only `/work`.
+  `pip install` put the packages in the first container, which was deleted before the tests
+  started. The test runner had correct Python settings of its own, but connecting a repository
+  used a second, different copy. npm was not affected, because `node_modules` is in `/work`.
+- **Fix:** connecting a Python repository now uses the test runner's own settings. The example
+  configuration file and the hints on the connect form had the same mistake and are corrected.
+  Repositories connected earlier keep their old settings, so disconnect and connect them again.
+- **Lesson:** keep one copy of a default, and run it once for real. The tests fake Docker, so
+  none of them could see that the commands did not work.
+
 ## BUG-11: rows of the check history could be deleted (dashboard code, found in peer review)
 
 - **Symptom:** none seen in use. The check history is described as append-only, but
@@ -150,6 +234,6 @@ cause and fix.
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
 assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions
-(JUnit), BUG-4 and BUG-5 by timing and thread dumps, not by a `checkRep()` or `assert` firing
+(JUnit), BUG-4 and BUG-5 by timing and thread dumps, BUG-6 to BUG-9 by reading the code, not by a `checkRep()` or `assert` firing
 at run time. BUG-5 was inside a `checkRep`, but it was a cost problem, not a failed assertion. We do not invent more: if a
 `checkRep()` assertion catches a real bug before submission, record it here.

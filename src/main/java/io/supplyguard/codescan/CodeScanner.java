@@ -3,7 +3,7 @@ package io.supplyguard.codescan;
 import java.nio.file.Path;
 import java.util.List;
 
-/** Reads a checked-out repository's own code and reports risky places (FR-22). */
+/** Reads a checked-out repository's own code and reports risky places (FR-24). */
 public interface CodeScanner {
     /**
      * Scans the code in a workspace. The code is only read, never run.

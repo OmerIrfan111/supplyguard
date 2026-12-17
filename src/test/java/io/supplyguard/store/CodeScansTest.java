@@ -16,7 +16,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * FR-22: the store of each repository's latest code check.
+ * FR-24: the store of each repository's latest code check.
  *
  * <p>Partitions. start: first time, while running, after done, after a lost check. finish and fail:
  * running, not running. Texts: short, over the limit. Paths: inside, outside the repository.
@@ -37,7 +37,7 @@ class CodeScansTest {
     }
 
     @Test
-    void fr22_aCheckRunsThenStoresItsFindings() {
+    void fr24_aCheckRunsThenStoresItsFindings() {
         try (Database db = Database.open(dir.resolve("a.db"), clock)) {
             CodeScans s = new CodeScans(db);
             assertTrue(s.get("me/app").isEmpty());
@@ -54,7 +54,7 @@ class CodeScansTest {
     }
 
     @Test
-    void fr22_aNewCheckReplacesTheOldFindingsAndAFailureKeepsItsReason() {
+    void fr24_aNewCheckReplacesTheOldFindingsAndAFailureKeepsItsReason() {
         try (Database db = Database.open(dir.resolve("b.db"), clock)) {
             CodeScans s = new CodeScans(db);
             s.start("me/app", "abc1234");
@@ -75,7 +75,7 @@ class CodeScansTest {
     }
 
     @Test
-    void fr22_aLostCheckIsReplacedAfterHalfAnHour() {
+    void fr24_aLostCheckIsReplacedAfterHalfAnHour() {
         try (Database db = Database.open(dir.resolve("c.db"), clock)) {
             CodeScans s = new CodeScans(db);
             assertTrue(s.start("me/app", "abc1234"));
@@ -87,7 +87,7 @@ class CodeScansTest {
     }
 
     @Test
-    void fr22_findingsStayInsideTheRepositoryAndTextsAreShortened() {
+    void fr24_findingsStayInsideTheRepositoryAndTextsAreShortened() {
         for (String bad :
                 new String[] {"../x.py", "/etc/passwd", "a//b.py", "C:/x.py", "a\\b.py", ""}) {
             assertThrows(

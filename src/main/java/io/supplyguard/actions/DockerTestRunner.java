@@ -21,6 +21,23 @@ import java.util.UUID;
  * name.
  */
 public final class DockerTestRunner implements TestRunner {
+    /**
+     * The default images, pinned by digest so every run uses the same content; Docker refuses an
+     * image with any other. Change the tag and digest together.
+     */
+    public static final String PYTHON_IMAGE =
+            "python:3.12-slim"
+                    + "@sha256:5b5fe805d367f8f5a359ded6ab2652b7f9a206453ee6ee789c0045ba6ec15016";
+
+    /** The Node.js image used when an npm repository is connected without test settings. */
+    public static final String NODE_IMAGE =
+            "node:22@sha256:a9d1a8d55c021ed343f07bf360b214da01a663c00e1ea1ab925e64b296611a31";
+
+    /** The smaller Node.js image used when a repository has no stored test settings. */
+    public static final String NODE_ALPINE_IMAGE =
+            "node:22-alpine"
+                    + "@sha256:2dcba0c1231f6aeb65339ab6c76a46f4c1e5f697de5a48243abdcbf50edbc498";
+
     private static final int OUTPUT_CHARS = 4_000;
 
     private final Processes processes;
@@ -62,12 +79,12 @@ public final class DockerTestRunner implements TestRunner {
         return switch (ecosystem) {
             case NPM ->
                     new AppConfig.TestSettings(
-                            "node:22-alpine",
+                            NODE_ALPINE_IMAGE,
                             "npm install --ignore-scripts --no-audit --no-fund",
                             "npm test");
             case PYPI ->
                     new AppConfig.TestSettings(
-                            "python:3.12-slim",
+                            PYTHON_IMAGE,
                             "pip install --no-input --only-binary=:all: --target /work/.deps -r requirements.txt pytest",
                             "PYTHONPATH=/work/.deps python -m pytest -q");
         };

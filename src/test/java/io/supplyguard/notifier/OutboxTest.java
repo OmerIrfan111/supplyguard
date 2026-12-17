@@ -18,6 +18,7 @@ import java.time.ZoneOffset;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -25,7 +26,8 @@ import org.junit.jupiter.api.io.TempDir;
 /**
  * T8.3, T8.4, NFR-5. Alerts are stored first and delivered later, so a chat outage never stops the
  * pipeline. Partitions. message: new, repeated key; delivery: succeeds, fails then succeeds,
- * channel without a deliverer; time: before and after the retry time.
+ * channel without a deliverer, alone and ahead of a channel with one; time: before and after the
+ * retry time.
  */
 @Tag("blackbox")
 public class OutboxTest {
@@ -127,8 +129,29 @@ public class OutboxTest {
             new OutboxNotifier(box).send(Channel.SLACK, msg("x"));
             assertEquals(0, new OutboxDispatcher(box, Map.of(), clock).deliverDue());
             assertEquals(1, box.pendingCount());
-            assertFalse(box.due(10).isEmpty());
-            assertTrue(box.due(10).get(0).message().subject().contains("x"));
+            assertTrue(box.due(Set.of(), 10).isEmpty());
+            assertFalse(box.due(Set.of(Channel.SLACK), 10).isEmpty());
+            assertTrue(box.due(Set.of(Channel.SLACK), 10).get(0).message().subject().contains("x"));
+        }
+    }
+
+    @Test
+    void bug6_aChannelWithoutADelivererDoesNotBlockTheOthers() {
+        TestClock clock = new TestClock();
+        try (Database db = Database.open(dir.resolve("b6.db"), clock)) {
+            Outbox box = new Outbox(db);
+            OutboxNotifier n = new OutboxNotifier(box);
+            for (int i = 0; i < 100; i++) {
+                n.send(Channel.GITHUB, msg("g" + i));
+            }
+            n.send(Channel.SLACK, msg("s"));
+            List<String> slack = new ArrayList<>();
+            OutboxDispatcher d =
+                    new OutboxDispatcher(
+                            box, Map.of(Channel.SLACK, (c, m) -> slack.add(m.dedupKey())), clock);
+            assertEquals(1, d.deliverDue());
+            assertEquals(List.of("s"), slack);
+            assertEquals(100, box.pendingCount(), "GitHub messages wait for a deliverer");
         }
     }
 }

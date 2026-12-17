@@ -14,7 +14,7 @@ import java.util.Objects;
 import java.util.TreeMap;
 
 /**
- * Read-only queries for the repositories view of the dashboard (FR-21): which event was each
+ * Read-only queries for the repositories view of the dashboard (FR-23): which event was each
  * repository's latest finished scan, what that scan decided, and how much work still waits.
  *
  * <p>A repository's current problems are the findings of its latest finished scan. Every scan
