@@ -380,7 +380,7 @@
     } else {
       steps.append(
         el("li", null, "Create a fine-grained GitHub token that may read your projects, and put it in SUPPLYGUARD_GITHUB_TOKEN."),
-        el("li", null, "Start SupplyGuard with: java -jar supplyguard.jar run --dashboard 8080"),
+        el("li", null, "Start SupplyGuard with: java -ea -jar supplyguard.jar run --dashboard 8080"),
         el("li", null, "Open that page and connect a project with the form above."));
     }
     box.append(steps);
@@ -752,7 +752,7 @@
       const empty = el("div", "empty");
       empty.append(el("strong", null, "No security problems found yet"));
       empty.append("Problems appear here as soon as a project is checked. To try it with made-up projects, run: ");
-      empty.append(el("code", null, "java -jar target/supplyguard.jar simulate --rate 10 --dashboard 8080"));
+      empty.append(el("code", null, "java -ea -jar target/supplyguard.jar simulate --rate 10 --dashboard 8080"));
       box.append(empty);
       return;
     }
