@@ -83,7 +83,7 @@ These need people, so they cannot be done in the repository alone.
 | --- | --- | --- |
 | Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md`. Ali: done (#6 to #28, see `docs/course/peer-reviews.md`). Musa: open |
 | One real commit each under their own account | Musa, Ali | For example, proofreading a course note on a `feature/*` branch. Ali: done on `feature/peer-reviews-ali`. Musa: open |
-| Install from the README on a clean machine (T9.1) | A teammate | Note anything unclear in the README |
+| Install from the README on a clean machine (T9.1) | A teammate | Note anything unclear in the README. Ali ran the README commands on a Mac that was not clean (see `docs/install-test.md`, six unclear points); a teammate on a clean machine is still needed |
 | Read SRS version 1.1 before submitting it | Team | `docs/SRS-1.1.pdf` is written; changes listed in `docs/srs-1.1-changes.md` |
 | Build the slides from `docs/demo/slides.md` | Team | About 10 minutes long |
 | Record the backup demo video | Team | Follow `docs/demo/demo-script.md` |
