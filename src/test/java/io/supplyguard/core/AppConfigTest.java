@@ -46,7 +46,9 @@ class AppConfigTest {
     void srs24_exampleFileInTheRepositoryIsValid() {
         AppConfig config = AppConfig.load(Path.of("config.example.yaml"));
         assertEquals(2, config.repos().size());
-        assertEquals("pytest -q", config.repos().get(0).test().orElseThrow().run());
+        assertEquals(
+                "PYTHONPATH=/work/.deps python -m pytest -q",
+                config.repos().get(0).test().orElseThrow().run());
         assertEquals(List.of("your-github-username"), config.alerts().mention());
     }
 

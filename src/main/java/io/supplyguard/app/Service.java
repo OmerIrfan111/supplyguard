@@ -20,6 +20,7 @@ import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.Channel;
 import io.supplyguard.core.Checks;
 import io.supplyguard.core.ConfigException;
+import io.supplyguard.core.Ecosystem;
 import io.supplyguard.core.EventType;
 import io.supplyguard.core.Finding;
 import io.supplyguard.core.RateLimitedException;
@@ -488,10 +489,7 @@ public final class Service implements AutoCloseable {
 
     private static AppConfig.TestSettings usualTests(List<String> manifests) {
         return manifests.contains("requirements.txt")
-                ? new AppConfig.TestSettings(
-                        DockerTestRunner.PYTHON_IMAGE,
-                        "pip install -r requirements.txt pytest",
-                        "pytest -q")
+                ? DockerTestRunner.defaults(Ecosystem.PYPI)
                 : new AppConfig.TestSettings(
                         DockerTestRunner.NODE_IMAGE, "npm ci --ignore-scripts", "npm test");
     }
