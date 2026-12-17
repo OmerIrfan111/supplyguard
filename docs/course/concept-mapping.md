@@ -66,7 +66,7 @@ Paths below are relative to `src/main/java/io/supplyguard/` (code) and
 - **Test-first:** in every phase the tests were committed before the code that passes them; the
   Git history shows pairs such as "Add phase 8 tests ..." followed by "Wire the service ...".
 - **Black-box and white-box** tests are tagged `@Tag("blackbox")` (61 classes) and
-  `@Tag("whitebox")` (11 classes: corrupted-representation `checkRep` tests and race tests). White-box tests were guided by
+  `@Tag("whitebox")` (12 classes: corrupted-representation `checkRep` tests and race tests). White-box tests were guided by
   the JaCoCo branch report.
 - **Why:** writing the partitions first forced us to decide behaviour at the edges (an empty
   manifest, a score of exactly 7.0, a report time that fires twice) before code existed, which is
@@ -109,9 +109,10 @@ Paths below are relative to `src/main/java/io/supplyguard/` (code) and
   cause and fix. BUG-4 and BUG-5 were found by the soak runs (`scripts/soak.ps1`); each has a
   failing test committed before its fix on a `bugfix/*` branch (`EventQueueTest.bug4_...`,
   `bug5_...`).
-- **Gap:** the brief asks for bugs localized *with runtime assertions*. Our seventeen bugs were caught
-  by failing tests, a timing harness, thread dumps, live runs, code reading and peer review, not by an assertion firing.
-  We did not invent one.
+- **With runtime assertions:** BUG-6 and BUG-8 were reproduced and localized by an `assert` that
+  states the rule they broke, run on the old code. This was done after the fixes: all seventeen
+  bugs were first caught by failing tests, a timing harness, thread dumps, live runs, code reading
+  or peer review, not by an assertion firing.
 
 ---
 
@@ -123,16 +124,19 @@ Paths below are relative to `src/main/java/io/supplyguard/` (code) and
   `adt/RepoGrid`, plus `policy/PolicyHolder` and `core/Redactor`. Each class comment states the
   **abstraction function**, the **rep invariant**, **safety from rep exposure** and **thread
   safety**. The store classes (`EventQueue`, `ActionLedger`, `AuditStore`, `Outbox`, `Reports`)
-  document AF and RI over their database tables.
+  document AF and RI over their database tables; `Outbox` and `Reports` leave the checking to the
+  table's own constraints and have no `checkRep()`.
 - **Example (`RepoGrid`):** AF(states) = the set of monitored repositories, each with what is known
   about it (inventory, open findings, last analysed commit). RI: every key equals the name of the
   state it maps to; each `RepoState` has its own RI over its inventory and findings.
 - **checkRep catching corruption:** `store/EventQueueRepTest` corrupts the table directly (two
   leased events for one repository, a lease without an owner) and shows `checkRep` trips; the
   ADT white-box tests do the same by reflection (see the next section).
-- **checkRep():** each of those classes has a private `checkRep()` called as `assert checkRep()`
-  at the start and end of every public method. Tests and the service run with `-ea`
-  (Surefire `enableAssertions`, and the README starts the jar with `java -ea`).
+- **checkRep():** each of those classes, except `Outbox` and `Reports`, calls its private
+  `checkRep()` as `assert checkRep()` at the start and end of every public method
+  (`quality/CheckRepTest` enforces it for `adt/`). The one method without it is
+  `PolicyHolder.current()`, a single atomic read that takes no lock. Tests and the service run with
+  `-ea` (Surefire `enableAssertions`, and the README starts the jar with `java -ea`).
 - **An invariant instead of a precondition:** an invalid `VersionRange` cannot be constructed, so
   no method needs the precondition "range is valid".
 - **Why:** the grid is shared by all workers. Writing its invariant down told us exactly what the
@@ -271,8 +275,8 @@ The brief asks for an agentic AI system. SupplyGuard's agency is bounded on purp
 | --- | --- |
 | Peer code reviews on merged PRs | Written for #6 to #28, but after the merge; of the later ones only #30, #31 and #36 were approved first |
 | Each member commits under their own account | Yes, but Ali and Musa only from the last week on |
-| Bugs localized with runtime assertions | 17 real bugs logged, none caught by an assertion |
+| Bugs localized with runtime assertions | BUG-6 and BUG-8, but only after they were fixed; no assertion found a bug first |
 | NVD feed (SRS FR-2) | Not built; only GitHub advisories |
 | Live tests T7.10, T8.9, T6.8 | Not run in full. The live agent did open real tickets and a real, tested fix pull request (supplyguard-demo #11) |
-| Branch coverage | 76.0% overall, below the 85% target |
+| Branch coverage | 75.4% overall, below the 85% target |
 | Ecosystems | Python and JavaScript only |

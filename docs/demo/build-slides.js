@@ -180,7 +180,7 @@ const TOPICS = [
   ["1", "Behaviour diagrams", "Sequence diagram of UC-1, activity diagram of FixPrFlow and state diagram of an event, drawn in phase 9 from the finished code (docs/uml/behaviour.md)", "LATER"],
   ["2", "Static checking", "pom.xml fails the build on compiler warnings (-Xlint), SpotBugs and doclint. Real catch in phase 8: DailyReport getters returned their own fields (EI_EXPOSE_REP), fixed with copies", "START"],
   ["2", "Test design", "Each test class lists partitions and boundaries, e.g. SeverityCalculatorTest (6.9, 7.0, 8.9, 9.0); @Tag blackbox and whitebox; tests committed before code. 4 classes got their partition comments later, in phase 9", "START"],
-  ["3", "Unit tests, review", "All 468 tests run offline against mocks: MockGitHub, MockLlmClient, RecordingAdapter. Docker tests are opt-in. docs/course/review-checklist.md", "START"],
+  ["3", "Unit tests, review", "All 471 tests run offline against mocks: MockGitHub, MockLlmClient, RecordingAdapter. Docker tests are opt-in. docs/course/review-checklist.md", "START"],
   ["3", "Version control", "Feature and bugfix branches with small commits from the start. The phase tags phase-0 to phase-8 were added afterwards, in phase 9", "LATER"],
   ["3", "Teammate reviews", "Ali and Musa reviewed #6 to #28 in writing, with AI-written drafts, but after the merge. Of the later ones only #30, #31 and #36 were approved first", "PART"],
   ["4", "Specifications", "@param, @return, @throws, @requires and @ensures on every public method; ContractTagsTest fails the build if one is missing. VersionRange.contains is specified declaratively", "START"],
@@ -189,7 +189,7 @@ const TOPICS = [
   ["7", "Recursion", "DependencyGraph.findPath with recursive helper search (visited set, depth limit); RequirementsParser.read follows nested -r files with cycle detection; ExprOps.evaluate walks the policy tree", "START"],
   ["8", "Bug log", "docs/course/bugs.md from BUG-1 (phase 2) to BUG-17 (phase 9), each with symptom, reproduction, location, cause and fix", "START"],
   ["8", "Failing test before fix", "Done from BUG-4 on, on bugfix branches. Not for BUG-1 and BUG-3 (caught before their code was first committed) or BUG-16 (a script with no automated test)", "PART"],
-  ["8", "Bugs found by asserts", "No real bug has made an assert fail: all 17 were found by tests, timing, thread dumps, live runs and code review. We did not make one up to tick the box", "NO"],
+  ["8", "Bugs and assertions", "BUG-6 and BUG-8 were localized by an assert that states the broken rule, run on the old code. Added after the fixes: no assert found a bug first, and we did not pretend one did", "LATER"],
   ["10", "Abstract data types", "Version, VersionRange, DependencyGraph, RepoState, RepoGrid and EventQueue each list creators, producers, observers and mutators; clients use only those operations", "START"],
   ["11", "AF, RI, rep exposure", "Each ADT documents AF and RI; private checkRep asserted on entry and exit; RepoGrid.snapshot returns copies; RepoStateRepTest corrupts the rep and checkRep trips", "START"],
   ["12", "Recursive types, regex", "Expr = Not | And | Or | Compare, with ExprOps evaluate, toText and fieldsUsed; parse(toText(t)) = t in PolicyLanguageTest; AdvisoryExtractor regexes use named groups", "START"],
@@ -265,13 +265,13 @@ const TOPIC_SLIDES = [
     file: "decider/SeverityCalculatorTest.java",
     code: ["/**", " * Partitions. score band: below 4, 4 to 6.9,", " * 7 to 8.9, 9 to 10; reachability: reachable,", " * unknown, not reachable; score source:",
       " * advisory, NVD, label, none. Boundary values:", " * 0, 3.9, 4.0, 6.9, 7.0, 8.9, 9.0, 10.", " */", "@Tag(\"blackbox\")", "class SeverityCalculatorTest {"],
-    where: ["src/test/java/io/supplyguard: 72 test classes, each with partitions", "@Tag(\"blackbox\") and @Tag(\"whitebox\") on every class", "docs/course/validation.md: verification and validation, separately"],
+    where: ["src/test/java/io/supplyguard: 73 test classes, each with partitions", "@Tag(\"blackbox\") and @Tag(\"whitebox\") on every class", "docs/course/validation.md: verification and validation, separately"],
   },
   {
     week: "3", title: "Unit testing", chips: [["START", "From the start"]],
     simple: "Test each small piece on its own, quickly and repeatably, without the internet or real accounts.",
     how: [
-      "468 tests run on every build, on Linux and Windows.",
+      "471 tests run on every build, on Linux and Windows.",
       "Fake services stand in for real ones: MockGitHub, MockLlmClient and RecordingAdapter.",
       "No test calls real GitHub, Slack or an AI model. The Docker tests run only when asked.",
     ],
@@ -354,13 +354,13 @@ const TOPIC_SLIDES = [
     where: ["adt/DependencyGraph.findPath and its helper search; recursion.md", "analyzer/RequirementsParser.read (nested files, cycle check)", "policy/ExprOps.evaluate (walks the policy tree)", "DependencyGraphTest: cycle, diamond, 5,000-deep chain"],
   },
   {
-    week: "8", title: "Debugging", chips: [["START", "Bug log: from the start"], ["PART", "Test before fix: partly"], ["NO", "Found by an assert: not implemented"]],
+    week: "8", title: "Debugging", chips: [["START", "Bug log: from the start"], ["PART", "Test before fix: partly"], ["LATER", "Located by an assert: added later"]],
     simple: "When something goes wrong: reproduce it, find where it happens, understand why, fix it, and keep a test so it never comes back.",
     how: [
       "bugs.md records 17 real bugs, each with symptom, reproduction, location, cause and fix.",
       "BUG-4 and BUG-5 came from a 2-hour test run that slowed down. Thread dumps showed which database query held the lock.",
       "From BUG-4 on, a failing test came first, then the fix, on a bugfix branch (except BUG-16, a script).",
-      "Not implemented: no real bug ever made an assert fail, and we did not invent one.",
+      "Added later: asserts for the rules BUG-6 and BUG-8 broke. On the old code they stop at the faulty line.",
     ],
     file: "store/Database.java (the BUG-5 fix)",
     code: ["// BUG-5: EventQueue.checkRep runs before and", "// after every queue call; with this index its", "// attempts check looks up two ranges instead", "// of reading every stored event.",
@@ -545,9 +545,9 @@ TOPIC_SLIDES.forEach((t) => {
   const s = pres.addSlide({ masterName: "PINK" });
   frame(s, "Quality evidence");
   const stats = [
-    [K.teal, "468", "tests, all passing"],
+    [K.teal, "471", "tests, all passing"],
     [K.yellow, "90.0%", "line coverage"],
-    [K.purple, "76.0%", "branch coverage"],
+    [K.purple, "75.4%", "branch coverage"],
     [K.green, "~1 s", "to decide on 200 dependencies"],
   ];
   stats.forEach(([c, big, lab], i) => {
@@ -613,7 +613,7 @@ TOPIC_SLIDES.forEach((t) => {
     r("Javalin web server", "The JDK's built-in HttpServer", "Two small servers do not justify a dependency"),
     r("NVD advisory feed", "Not built: GitHub advisories only", "Deferred; GitHub advisories already carry CVSS scores"),
     r("Live GitHub and real alerts", "A real, tested fix pull request was opened; real alerts not sent yet", "Alerts need an alert repository or a Slack address"),
-    r("85% branch coverage", "76.0%", "Lowest in the GitHub and Docker error paths"),
+    r("85% branch coverage", "75.4%", "Lowest in the GitHub and Docker error paths"),
   ];
   s.addTable(rows, {
     x: 0.85, y: 1.65, w: 11.6, colW: [3.0, 3.9, 4.7],
