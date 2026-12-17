@@ -396,6 +396,25 @@ link under each heading goes to it.
 2. `docs/demo/demo-script.md` depends on two public repositories (`anxolerd/dvpwa`, `snyk-labs/nodejs-goof`) staying as they are, and on a rule set that is not pinned (see the review of #25). Please say in the script to check both projects the day before the demo.
 3. The PR bundles two fixes and a rewritten script. They are small, but separate PRs would have made each easier to review.
 
+## #28: History lists every check; problems explained in plain words
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/28#pullrequestreview-6386704546)
+
+**Verdict:** would approve. One claim in the PR is only half true.
+
+**Checked:** contracts, safety, tests, description against code.
+
+**What is good**
+- Every library check and code check is logged, including a check that found nothing or could not run, so History is no longer empty for a clean project. The list is limited (`CheckLog.MAX_LIMIT` is 200) and the limit is checked.
+- `CheckLogTest` covers order, filtering by project, clipping of long text and invalid input.
+
+**Issue**
+1. **"Append-only" is enforced only for updates.** `Database.java` creates `check_log_no_update` (lines 99 and 100) but no delete trigger, while the `audit` table has both `audit_no_update` and `audit_no_delete` (lines 68 to 72). A `DELETE FROM check_log` succeeds, although the PR and the error message call the table append-only. `CheckLogTest.history_invalidChecksAreRefusedAndRowsCannotBeChanged` only tries an `UPDATE`. Please add `check_log_no_delete` and a test for it.
+
+**Suggestions**
+2. The table has no retention. One row per check is small, but it grows for as long as the database exists. A note in the README, or a limit on age, would show it was considered.
+3. The click-through of the plain-language explanations was checked by hand against sample data. A test that every rule name and CWE group has an explanation (and the general fallback) would keep the table complete when new rules appear.
+
 ## Open follow-ups from the reviews
 
 These are the suggestions that matter most. None of them is fixed by the review commits.
