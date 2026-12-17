@@ -154,4 +154,13 @@ class GitHubActionAdapterTest {
         assertEquals(1, alerts.size());
         assertTrue(alerts.get(0).body().contains("rule"));
     }
+
+    @Test
+    void bug17_anAlertIsRecordedAsWaitingForDeliveryNotAsSent() {
+        Finding f = finding(Severity.HIGH);
+        SendAlert alert = new SendAlert(f.id(), Channel.SLACK);
+        ActionResult r =
+                adapter(repo(), true, new ArrayList<>()).perform(alert, f, decision(f, alert));
+        assertEquals("alert stored for delivery to SLACK", r.detail());
+    }
 }
