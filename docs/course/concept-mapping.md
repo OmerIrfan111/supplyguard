@@ -65,7 +65,7 @@ Paths below are relative to `src/main/java/io/supplyguard/` (code) and
   requirement id (`fr18_...`, `t85_...`).
 - **Test-first:** in every phase the tests were committed before the code that passes them; the
   Git history shows pairs such as "Add phase 8 tests ..." followed by "Wire the service ...".
-- **Black-box and white-box** tests are tagged `@Tag("blackbox")` (61 classes) and
+- **Black-box and white-box** tests are tagged `@Tag("blackbox")` (62 classes) and
   `@Tag("whitebox")` (12 classes: corrupted-representation `checkRep` tests and race tests). White-box tests were guided by
   the JaCoCo branch report.
 - **Why:** writing the partitions first forced us to decide behaviour at the edges (an empty
@@ -105,12 +105,12 @@ Paths below are relative to `src/main/java/io/supplyguard/` (code) and
 
 ### Bug fix sprint
 
-- **Where:** `docs/course/bugs.md` records seventeen real bugs with symptom, reproduction, location,
+- **Where:** `docs/course/bugs.md` records eighteen real bugs with symptom, reproduction, location,
   cause and fix. BUG-4 and BUG-5 were found by the soak runs (`scripts/soak.ps1`); each has a
   failing test committed before its fix on a `bugfix/*` branch (`EventQueueTest.bug4_...`,
   `bug5_...`).
 - **With runtime assertions:** BUG-6 and BUG-8 were reproduced and localized by an `assert` that
-  states the rule they broke, run on the old code. This was done after the fixes: all seventeen
+  states the rule they broke, run on the old code. This was done after the fixes: all eighteen
   bugs were first caught by failing tests, a timing harness, thread dumps, live runs, code reading
   or peer review, not by an assertion firing.
 

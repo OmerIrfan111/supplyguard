@@ -12,7 +12,7 @@ Tick an item only when its evidence exists in the repository. P means build phas
 **Week 2: static checking, validation and test design**
 - [x] P0: compiler warnings and SpotBugs fail the build; note one real error they caught. (Phase 8: SpotBugs EI_EXPOSE_REP failed the build because DailyReport getters returned their fields; fixed by returning copies.)
 - [x] P1 to P8: failing tests are committed before the code that passes them. (Tests commit then code commit in each phase; see git-history.md.)
-- [x] P1 to P8: each test class lists equivalence partitions and boundary values. (73 of 73 test classes.)
+- [x] P1 to P8: each test class lists equivalence partitions and boundary values. (74 of 74 test classes.)
 - [x] P2 onward: black-box and white-box tests are tagged separately; white-box tests use the JaCoCo branch report.
 - [x] P9: docs/course/validation.md separates verification from validation against the use cases.
 
@@ -48,8 +48,8 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [x] P4: the policy tree is evaluated recursively.
 
 **Week 8: debugging (bug fix sprint)**
-- [x] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix. (BUG-1 to BUG-17; BUG-4 and BUG-5 were found by the soak runs in phase 9, BUG-6 to BUG-9 by reading the code, BUG-10 and BUG-17 while preparing the demo, BUG-11 to BUG-16 in peer review.)
-- [ ] P2 onward: a failing test is committed before each fix, on a bugfix/\* branch. **Reason:** done for BUG-6 to BUG-15 and BUG-17, for BUG-4 (393b4f0, then 71b7ea4, on bugfix/claim-scan-holds-db-lock) and BUG-5 (9281519, then b1153d6, on bugfix/bug5-checkrep-scan). BUG-2's failing test was committed before its fix (8622740, then 1e6b012), but on the phase 8 feature branch; BUG-1 and BUG-3 were caught before their code was first committed, and BUG-16 is in the demo scripts, which have no automated test.
+- [x] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix. (BUG-1 to BUG-18; BUG-4 and BUG-5 were found by the soak runs in phase 9, BUG-6 to BUG-9 by reading the code, BUG-10, BUG-17 and BUG-18 while preparing the demo, BUG-11 to BUG-16 in peer review.)
+- [ ] P2 onward: a failing test is committed before each fix, on a bugfix/\* branch. **Reason:** done for BUG-6 to BUG-15, BUG-17 and BUG-18, for BUG-4 (393b4f0, then 71b7ea4, on bugfix/claim-scan-holds-db-lock) and BUG-5 (9281519, then b1153d6, on bugfix/bug5-checkrep-scan). BUG-2's failing test was committed before its fix (8622740, then 1e6b012), but on the phase 8 feature branch; BUG-1 and BUG-3 were caught before their code was first committed, and BUG-16 is in the demo scripts, which have no automated test.
 - [x] By P8: at least two non-trivial real bugs are localized with runtime assertions. (BUG-6 and BUG-8, on the old code. Done in phase 9, after they had been found by reading and fixed; no assertion found a bug first. See the last section of bugs.md.)
 
 **Week 10: abstraction and abstract data types**
@@ -93,6 +93,6 @@ Tick an item only when its evidence exists in the repository. P means build phas
 
 **Week 17: revision and presentation**
 - [x] P9: docs/course/concept-mapping.md gives the reasoning behind every concept.
-- [ ] P9: slides, live agent demo and backup video are ready. **Reason:** the slides and the demo script are in docs/demo/, the offline demo was run once, and the live agent opened a real fix pull request on the demo repository on 17 December. The rehearsals and the backup video need the team.
+- [ ] P9: slides, live agent demo and backup video are ready. **Reason:** the slides and the demo script are in docs/demo/, the offline demo was run once, and the live agent opened a real fix pull request on the demo repository on 17 December. A captioned backup video is recorded. The rehearsals need the team.
 - [ ] P9: each member can answer viva questions on every week. **Reason:** the question bank is in docs/demo/viva-questions.md; practice (T9.6) has not happened yet.
 - [x] P9: every unticked item has a written reason.

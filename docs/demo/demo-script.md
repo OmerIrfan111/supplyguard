@@ -13,7 +13,13 @@ video afterwards.
 3. **Connect the example projects now, not on stage.** A first check takes a minute or more.
    Under "Connect a project", add:
    - `anxolerd/dvpwa`: its libraries are up to date, but its own code has an SQL injection.
-   - `snyk-labs/nodejs-goof`: it pins old npm libraries with known holes.
+   - `OmerIrfan111/supplyguard-demo`: our own demo project with old libraries and unsafe code. It
+     already has a fix pull request (#11) that SupplyGuard opened. Do not merge or close it before
+     the demo: SupplyGuard does not open the same fix twice.
+
+   Do not connect a project of someone else with vulnerable libraries: the rules would try to open
+   issues and pull requests there.
+
    Wait until both cards show their results (no "Checking" badge).
 4. Reset the offline demo database and open two terminals in the repository folder with a large
    font:
@@ -35,8 +41,10 @@ that loop and leaves the final decision to a person.
 
 On the **Projects** page:
 
-- **`snyk-labs/nodejs-goof`**: red card with library problems such as lodash and moment. Each
-  shows how serious it is and the first safe version.
+- **`OmerIrfan111/supplyguard-demo`**: library problems, worst first, each with the first safe version.
+  Click **Review fix** next to certifi. GitHub opens pull request #11: why, the one-line change, the
+  rule that chose it and the result of the project's tests in Docker. Say: *"The agent found it,
+  decided by our rule, changed it and tested it. It never merges; a person does."*
 - **`anxolerd/dvpwa`**: its libraries are safe, but under **Code** there is a **High** finding,
   SQL built from user input in `sqli/dao/student.py`, line 45. Click the link: GitHub opens at
   that exact line.
@@ -96,10 +104,8 @@ request.
 
 ## Still to prepare
 
-- **A fix pull request live** needs a repository you own (for example
-  `OmerIrfan111/supplyguard-demo` with `pyyaml==5.3` and `yaml.load(...)` in a Python file). On
-  other people's public projects SupplyGuard can only read and report.
-- **Backup video:** record parts 2 to 5 once with OBS Studio (free) after a good rehearsal.
+- **Backup video:** recorded on 17 December 2026 from the real program, with captions and no voice.
+  Keep a copy on a USB stick and on the laptop. Talk over it if you have to use it.
 - **Rehearse twice**, each teammate presenting one part.
 
 ## If something goes wrong
