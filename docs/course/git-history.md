@@ -108,5 +108,3 @@ Both human names are the same person under two Git configurations.
   their own account yet.
 - **Admin merges.** PRs #6 to #21 were merged with an admin override on the owner's instruction,
   which bypasses the "teammate merges" rule in `review-checklist.md`.
-- **Later merges.** GitHub shows no review on PRs #22 to #29, all merged by the owner. Whether each
-  of them used the admin override is not recorded here and has to be confirmed with Omer.
