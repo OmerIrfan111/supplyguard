@@ -19,7 +19,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * FR-21. Partitions. add: new name, repeated name, name already from config, invalid name, blank
+ * FR-23. Partitions. add: new name, repeated name, name already from config, invalid name, blank
  * test part; remove: dashboard repo, config repo, unknown repo; syncConfig: new config repo, config
  * repo dropped from the file, dashboard repo now listed in the file, changed test settings;
  * recordCheck: success, failure after a success (head kept), unwatched name, both or neither of
@@ -49,13 +49,13 @@ class WatchedReposTest {
     }
 
     @Test
-    void fr21_anEmptyStoreWatchesNothing() {
+    void fr23_anEmptyStoreWatchesNothing() {
         assertEquals(List.of(), repos.list());
         assertFalse(repos.contains("me/demo"));
     }
 
     @Test
-    void fr21_aConnectedRepositoryIsStoredOnce() {
+    void fr23_aConnectedRepositoryIsStoredOnce() {
         assertTrue(repos.add("me/demo", Optional.of(PY)));
         assertFalse(repos.add("me/demo", Optional.empty()));
         WatchedRepos.Watched w = repos.get("me/demo").orElseThrow();
@@ -67,7 +67,7 @@ class WatchedReposTest {
     }
 
     @Test
-    void fr21_invalidInputIsRefusedBeforeAnythingIsStored() {
+    void fr23_invalidInputIsRefusedBeforeAnythingIsStored() {
         assertThrows(
                 IllegalArgumentException.class, () -> repos.add("not a repo", Optional.empty()));
         assertThrows(
@@ -82,7 +82,7 @@ class WatchedReposTest {
     }
 
     @Test
-    void fr21_onlyDashboardRepositoriesCanBeRemoved() {
+    void fr23_onlyDashboardRepositoriesCanBeRemoved() {
         repos.syncConfig(List.of(new AppConfig.Repo("me/config", Optional.empty())));
         repos.add("me/dash", Optional.empty());
         assertFalse(repos.remove("me/config"), "edit the file to stop watching a config repo");
@@ -95,7 +95,7 @@ class WatchedReposTest {
     }
 
     @Test
-    void fr21_syncConfigFollowsTheFileAndKeepsDashboardRepositories() {
+    void fr23_syncConfigFollowsTheFileAndKeepsDashboardRepositories() {
         repos.syncConfig(
                 List.of(
                         new AppConfig.Repo("me/a", Optional.empty()),
@@ -117,7 +117,7 @@ class WatchedReposTest {
     }
 
     @Test
-    void fr21_aFailedCheckKeepsTheLastCommitSeen() {
+    void fr23_aFailedCheckKeepsTheLastCommitSeen() {
         repos.add("me/demo", Optional.empty());
         repos.recordCheck("me/demo", Optional.of("abc1234"), Optional.empty());
         WatchedRepos.Watched ok = repos.get("me/demo").orElseThrow();
@@ -135,7 +135,7 @@ class WatchedReposTest {
     }
 
     @Test
-    void fr21_recordCheckNeedsExactlyOneOfCommitAndError() {
+    void fr23_recordCheckNeedsExactlyOneOfCommitAndError() {
         repos.add("me/demo", Optional.empty());
         assertThrows(
                 IllegalArgumentException.class,

@@ -596,7 +596,7 @@ TOPIC_SLIDES.forEach((t) => {
     "Live: refreshes every 2 seconds",
     "Runs on your computer only; rules change in the policy file",
   ], 15), { x: 7.95, y: 1.9, w: 4.5, h: 4.4 });
-  s.addNotes("FR-21: start.cmd opens this page. Show connecting a project, then the Rules page, where each line shows how many decisions it made.");
+  s.addNotes("FR-23: start.cmd opens this page. Show connecting a project, then the Rules page, where each line shows how many decisions it made.");
 }
 
 

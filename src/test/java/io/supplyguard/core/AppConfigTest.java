@@ -75,7 +75,7 @@ class AppConfigTest {
     }
 
     @Test
-    void fr21_theDefaultsNeedOnlyTheGitHubToken() {
+    void fr23_theDefaultsNeedOnlyTheGitHubToken() {
         AppConfig d = AppConfig.defaults();
         assertEquals(List.of(), d.repos());
         assertEquals("none", d.llm().provider());
@@ -85,8 +85,8 @@ class AppConfigTest {
     }
 
     @Test
-    void fr21_aFileWithNoRepositoriesIsAccepted() {
-        // FR-21: repositories can be connected from the dashboard instead.
+    void fr23_aFileWithNoRepositoriesIsAccepted() {
+        // FR-23: repositories can be connected from the dashboard instead.
         assertEquals(List.of(), AppConfig.parse("repos: []\n").repos());
         assertEquals(List.of(), AppConfig.parse("workers: 2\n").repos());
     }

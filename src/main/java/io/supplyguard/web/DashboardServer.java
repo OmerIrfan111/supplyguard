@@ -32,7 +32,7 @@ import org.slf4j.LoggerFactory;
 /**
  * A small web dashboard over the database (FR-20): the watched repositories and their problems,
  * queue state, actions, findings and the audit trail. When the running service passes a {@link
- * RepoControl}, it can also connect, scan and disconnect repositories (FR-21); otherwise it is
+ * RepoControl}, it can also connect, scan and disconnect repositories (FR-23); otherwise it is
  * read-only.
  *
  * <p>Security: it listens on the loopback interface only and answers only requests whose Host is
@@ -106,7 +106,7 @@ public final class DashboardServer implements AutoCloseable {
     }
 
     /**
-     * Starts serving, able to connect, scan and disconnect repositories through control (FR-21).
+     * Starts serving, able to connect, scan and disconnect repositories through control (FR-23).
      *
      * @param db the database to read
      * @param address where to listen; port 0 picks a free port

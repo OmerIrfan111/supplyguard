@@ -39,7 +39,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * FR-21: the repositories view and the three changes the dashboard may make.
+ * FR-23: the repositories view and the three changes the dashboard may make.
  *
  * <p>Partitions. GET /api/repos: empty, watched but never scanned, latest scan with problems,
  * latest scan with none (an earlier scan had some), repository only in history; POST guard: no
@@ -143,7 +143,7 @@ class DashboardReposTest {
     }
 
     @Test
-    void fr21_theRepositoriesViewShowsTheLatestScanOnly() throws Exception {
+    void fr23_theRepositoriesViewShowsTheLatestScanOnly() throws Exception {
         try (Database db = Database.open(dir.resolve("v.db"), Clock.systemUTC());
                 DashboardServer s = start(db, null)) {
             assertEquals(0, repos(s).path("repos").size());
@@ -176,7 +176,7 @@ class DashboardReposTest {
     }
 
     @Test
-    void fr22_eachRepositoryShowsItsLatestCodeCheckWithLinksToTheLines() throws Exception {
+    void fr24_eachRepositoryShowsItsLatestCodeCheckWithLinksToTheLines() throws Exception {
         try (Database db = Database.open(dir.resolve("code.db"), Clock.systemUTC());
                 DashboardServer s = start(db, null)) {
             new WatchedRepos(db).add("me/app", Optional.empty());
@@ -272,7 +272,7 @@ class DashboardReposTest {
     }
 
     @Test
-    void fr22_aLineLinkIsOnlyBuiltFromACommitIdAndASafePath() {
+    void fr24_aLineLinkIsOnlyBuiltFromACommitIdAndASafePath() {
         CodeFinding f = new CodeFinding("r", "a.py", 1, Severity.LOW, "m", Optional.empty());
         assertEquals(
                 Optional.of("https://github.com/me/x/blob/abcdef1/a.py#L1"),
@@ -282,7 +282,7 @@ class DashboardReposTest {
     }
 
     @Test
-    void fr21_onlyGitHubAddressesAtTheEndOfADetailBecomeLinks() {
+    void fr23_onlyGitHubAddressesAtTheEndOfADetailBecomeLinks() {
         assertEquals(
                 Optional.of("https://github.com/me/x/pull/1"),
                 DashboardData.githubUrl("fix: ok https://github.com/me/x/pull/1"));
@@ -292,7 +292,7 @@ class DashboardReposTest {
     }
 
     @Test
-    void fr21_changesNeedThePagesOwnOriginAndAJsonBody() throws Exception {
+    void fr23_changesNeedThePagesOwnOriginAndAJsonBody() throws Exception {
         FakeControl control = new FakeControl();
         try (Database db = Database.open(dir.resolve("g.db"), Clock.systemUTC());
                 DashboardServer s = start(db, control)) {
@@ -325,7 +325,7 @@ class DashboardReposTest {
     }
 
     @Test
-    void fr21_aReadOnlyDashboardRefusesChangesAndSaysHowToEnableThem() throws Exception {
+    void fr23_aReadOnlyDashboardRefusesChangesAndSaysHowToEnableThem() throws Exception {
         try (Database db = Database.open(dir.resolve("r.db"), Clock.systemUTC());
                 DashboardServer s = start(db, null)) {
             HttpResponse<String> r =
@@ -336,7 +336,7 @@ class DashboardReposTest {
     }
 
     @Test
-    void fr21_connectAcceptsPastedAddressesAndReportsWhatItFound() throws Exception {
+    void fr23_connectAcceptsPastedAddressesAndReportsWhatItFound() throws Exception {
         FakeControl control = new FakeControl();
         try (Database db = Database.open(dir.resolve("c.db"), Clock.systemUTC());
                 DashboardServer s = start(db, control)) {
@@ -383,7 +383,7 @@ class DashboardReposTest {
     }
 
     @Test
-    void fr21_disconnectExplainsWhyAConfigRepositoryStays() throws Exception {
+    void fr23_disconnectExplainsWhyAConfigRepositoryStays() throws Exception {
         FakeControl control = new FakeControl();
         try (Database db = Database.open(dir.resolve("d.db"), Clock.systemUTC());
                 DashboardServer s = start(db, control)) {
@@ -399,7 +399,7 @@ class DashboardReposTest {
     }
 
     @Test
-    void fr21_typedNamesAreNormalised() {
+    void fr23_typedNamesAreNormalised() {
         assertEquals("o/r", DashboardServer.repoName("o/r"));
         assertEquals("o/r", DashboardServer.repoName("github.com/o/r"));
         assertEquals("o/r", DashboardServer.repoName("https://github.com/o/r/tree/main/src"));

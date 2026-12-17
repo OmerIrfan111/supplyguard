@@ -5,7 +5,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * One risky place in a repository's own code (FR-22). Every text comes from the scanner and so,
+ * One risky place in a repository's own code (FR-24). Every text comes from the scanner and so,
  * indirectly, from the scanned repository: it is untrusted and is shown as plain text only.
  *
  * @param rule the scanner's rule id
