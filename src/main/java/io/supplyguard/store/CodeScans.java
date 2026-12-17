@@ -152,6 +152,26 @@ public final class CodeScans {
     }
 
     /**
+     * Forgets checks that were running when SupplyGuard stopped, so they are done again.
+     *
+     * @return how many were forgotten
+     * @requires no check is running, as when the service starts
+     * @ensures no check is running; finished and failed checks are unchanged
+     */
+    public int forgetInterrupted() {
+        return db.inTransaction(
+                c -> {
+                    int n;
+                    try (PreparedStatement ps =
+                            c.prepareStatement("DELETE FROM code_scans WHERE status='running'")) {
+                        n = ps.executeUpdate();
+                    }
+                    assert checkRep(c);
+                    return n;
+                });
+    }
+
+    /**
      * Stores a finished check's findings.
      *
      * @param repo owner/name

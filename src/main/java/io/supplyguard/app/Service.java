@@ -178,6 +178,7 @@ public final class Service implements AutoCloseable {
         this.watched = new WatchedRepos(db);
         watched.syncConfig(config.repos());
         this.codeScans = new CodeScans(db);
+        codeScans.forgetInterrupted();
         CheckLog checks = new CheckLog(db);
         this.code = parts.code().map(s -> new CodeScanFlow(parts.checkout(), s, codeScans, checks));
         Outbox outbox = new Outbox(db);

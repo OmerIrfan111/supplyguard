@@ -35,6 +35,7 @@ final class CodeScanFlow implements AutoCloseable {
     private final CodeScans store;
     private final CheckLog log;
     private final ExecutorService worker;
+    private volatile boolean closing;
 
     CodeScanFlow(Checkout checkout, CodeScanner scanner, CodeScans store, CheckLog log) {
         this.checkout = Objects.requireNonNull(checkout, "checkout");
@@ -96,6 +97,10 @@ final class CodeScanFlow implements AutoCloseable {
     }
 
     private void failed(String repo, String head, String why) {
+        if (closing) {
+            // Interrupted by the stop, not a real failure: the next start does the check again.
+            return;
+        }
         store.fail(repo, why);
         log.record(repo, CheckLog.Kind.CODE, Optional.of(head), false, 0, why);
     }
@@ -114,6 +119,7 @@ final class CodeScanFlow implements AutoCloseable {
 
     @Override
     public void close() {
+        closing = true;
         worker.shutdownNow();
     }
 
