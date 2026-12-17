@@ -253,15 +253,27 @@ public final class Service implements AutoCloseable {
         return s;
     }
 
-    /** Records each finished library check in the History page's list of checks. */
+    /** Records each library check, finished or failed, in the History page's list of checks. */
     private static EventHandler logged(EventHandler processor, CheckLog checks) {
         return record -> {
-            processor.handle(record);
+            Optional<String> commit = Optional.ofNullable(record.attributes().get("sha"));
+            try {
+                processor.handle(record);
+            } catch (RuntimeException e) {
+                String why =
+                        e instanceof RateLimitedException
+                                ? readError(record.repo(), e)
+                                : "The library check could not be finished. SupplyGuard tries up to "
+                                        + EventQueue.MAX_ATTEMPTS
+                                        + " times.";
+                checks.record(record.repo(), CheckLog.Kind.LIBRARY, commit, false, 0, why);
+                throw e;
+            }
             int problems = checks.problemsDecidedFor(record.id());
             checks.record(
                     record.repo(),
                     CheckLog.Kind.LIBRARY,
-                    Optional.ofNullable(record.attributes().get("sha")),
+                    commit,
                     true,
                     problems,
                     problems == 0
