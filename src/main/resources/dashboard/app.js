@@ -10,7 +10,7 @@
   const ACTION_NAME = {
     OPEN_FIX_PR: "Fix proposed",
     OPEN_TICKET: "Issue opened",
-    SEND_ALERT: "Alert sent",
+    SEND_ALERT: "Alert raised",
     WRITE_LOG: "Noted",
   };
   const OUTCOME_NAME = {
