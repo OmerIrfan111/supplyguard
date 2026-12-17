@@ -21,7 +21,7 @@ the commands in Ali's terminal and wrote the notes; Ali did not type them.
 | `git clone` | Worked, 7 s. |
 | `./mvnw verify` | `BUILD SUCCESS`, 453 tests, 0 failures, 31 s (warm cache). Built `target/supplyguard.jar` (17.8 MB). |
 | `java -ea -jar target/supplyguard.jar doctor` | Exit 0. Java 21, git, Docker, the Docker daemon and Node.js all `OK`; the rest are `WARN` (see below). |
-| `simulate --seed 42 --events 400 --rate 15 --dashboard 8080` | Worked. The dashboard answered HTTP 200 after about 3 s. `/api/summary` showed 148 events done and 388 decisions. The run printed its summary and kept the dashboard open. |
+| `simulate --seed 42 --events 400 --rate 15 --dashboard 8080` | Worked. The dashboard answered HTTP 200 after about 3 s. `/api/summary`, read partway through the run, showed 148 events done and 388 decisions. The run printed its summary and kept the dashboard open. |
 | `audit list --db data/simulator.db` | Worked (newest decision first). |
 | `audit show 1 --db data/simulator.db` | Worked (input, rule line, policy hash, outcome). |
 | `report now --db data/simulator.db --zone UTC` | Worked: wrote `reports/2026-12-16.md`. |
@@ -43,14 +43,15 @@ version that works.
    command in the same list uses port 8080 too, the port the simulator is still holding.
 3. **`doctor` warns about things that are optional.** It prints `WARN config: Copy
    config.example.yaml to config.yaml`, although the README says `config.yaml` is optional. It
-   also warns about `SUPPLYGUARD_NVD_API_KEY`, although SRS 1.1 says the NVD feed is not used, and
+   also warns about `SUPPLYGUARD_NVD_API_KEY`, although `docs/srs-1.1-changes.md` (row C5) says the NVD feed is not built, and
    about the webhook secret, Gemini key and Slack address, which the README says are optional. On
    a fresh install every line but five is a warning, which looks like a failed install.
 4. **`run --check` needs a token.** The README comment says "settings only", and a reader may expect
    it to pass on a fresh install. Without `SUPPLYGUARD_GITHUB_TOKEN` it exits with status 2. The
    message is clear, but the README does not say it is expected.
-5. **Java version.** The README says "Needs JDK 21 (Temurin)". SRS 1.1 and `start.cmd` say "21 or
-   newer", and Java 27 built the project. The README should say which is meant.
+5. **Java version.** The README says "Needs JDK 21 (Temurin)", and the Windows starter looks for
+   Java 21 or newer (see `scripts/start.ps1`). Java 27 built the project and passed all tests, so the
+   README should say whether "21 or newer" is meant.
 6. **`reports/` and `data/` are created in the current folder.** After `report now`, a `reports/`
    folder appeared next to `data/`. This is fine, but the README does not say where files go (see
    the review of #23: starting from another folder gives another database).
