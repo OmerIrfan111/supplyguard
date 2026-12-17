@@ -307,10 +307,48 @@ cause and fix.
 - **Fix:** the audit row now says "alert stored for delivery to SLACK". Rows written earlier keep the
   old text, because the audit trail cannot be changed.
 
-## Still needed
-The course plan wants at least two non-trivial real bugs localized with **runtime
-assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions
-(JUnit), BUG-4 and BUG-5 by timing and thread dumps, BUG-6 to BUG-17 by
-reading the code, a real run or peer review, not by a `checkRep()` or `assert` firing
-at run time. BUG-5 was inside a `checkRep`, but it was a cost problem, not a failed assertion. We do not invent more: if a
-`checkRep()` assertion catches a real bug before submission, record it here.
+## Localizing two of these bugs with runtime assertions
+
+The brief asks for at least two real bugs to be reproduced, localized and resolved with runtime
+assertions. No `assert` found a bug first: all were found by timing, tests, a real run or reading.
+So on 17 December 2026, after the fixes, we asked a narrower question: would an assertion have led
+us to the faulty line? We wrote down the rule each bug broke as an `assert`, put the same assertion
+into the old code from just before the fix, and ran the existing tests with `-ea`.
+
+### BUG-8 with an assertion
+
+- **Rule:** a new commit may be recorded as seen only if its event is in the queue.
+- **Assertion**, just before `watched.recordCheck` in `Service.check`:
+  `assert head.equals(r.lastHead()) || queue.knows(push(r.name(), head.get()))`.
+- **Reproduced** on commit 712140b (the code before the fix aaa49eb) with `ConnectReposTest`. Seven of
+  its nine tests stopped, including ordinary ones that passed before:
+  ```text
+  java.lang.AssertionError: A commit of me/demo would be recorded as seen without being queued
+      at io.supplyguard.app.Service.check(Service.java:378)
+      at io.supplyguard.app.Service.checkRepos(Service.java:347)
+  ```
+- **Localized:** the stack trace names the line before `recordCheck`, where the two steps were in the
+  wrong order. The JUnit test for BUG-8 had to make the database fail to show the bug; the
+  assertion shows it on every new commit.
+- **Resolved:** with the fix the event is queued first and the assertion holds.
+
+### BUG-6 with an assertion
+
+- **Rule:** every message the outbox hands to the dispatcher has a deliverer.
+- **Assertion**, in the loop of `OutboxDispatcher.deliverDue`: `assert n != null`.
+- **Reproduced** on commit cfdefaa (the code before the fix adb9708) with `OutboxTest`:
+  ```text
+  java.lang.AssertionError: No deliverer for GITHUB: it would fill the batch
+      at io.supplyguard.notifier.OutboxDispatcher.deliverDue(OutboxDispatcher.java:56)
+  ```
+- **Localized:** it stops at the line where the old code skipped such a message with `continue`, which
+  hid that it still took a place in the batch.
+- **Resolved:** with the fix the query reads only channels with a deliverer and the assertion holds.
+
+Both assertions are now in `main` and run in every test and in the service (`java -ea`).
+
+To repeat: check out the old commit in a separate worktree, add the assertion (for BUG-8 also
+`EventQueue.knows`), and run `./mvnw test -Dtest=ConnectReposTest` or `-Dtest=OutboxTest`.
+
+**Lesson:** the bugs passed the tests because nothing stated the rule. An assertion at the point where a
+rule must hold finds the mistake in normal runs, not only in the failure case someone thought of.

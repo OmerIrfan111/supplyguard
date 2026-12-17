@@ -135,6 +135,7 @@ public final class AuditStore {
         long b = to.toEpochMilli();
         return db.locked(
                 c -> {
+                    assert checkRep(c);
                     List<AuditRecord> rows = new ArrayList<>();
                     try (PreparedStatement ps =
                             c.prepareStatement(
@@ -147,6 +148,7 @@ public final class AuditStore {
                             }
                         }
                     }
+                    assert checkRep(c);
                     return List.copyOf(rows);
                 });
     }

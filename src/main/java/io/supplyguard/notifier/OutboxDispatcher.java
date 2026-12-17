@@ -53,6 +53,7 @@ public final class OutboxDispatcher {
         int delivered = 0;
         for (Outbox.Pending p : outbox.due(deliverers.keySet(), BATCH)) {
             Notifier n = deliverers.get(p.channel());
+            assert n != null : "No deliverer for " + p.channel() + ": it would fill the batch";
             try {
                 n.send(p.channel(), p.message());
                 outbox.sent(p.id());

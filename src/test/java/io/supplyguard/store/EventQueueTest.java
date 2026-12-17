@@ -59,6 +59,16 @@ class EventQueueTest {
     }
 
     @Test
+    void t34_aStoredEventIsKnownUnderItsKeyAndOthersAreNot() {
+        assertFalse(queue.knows(push("a", "me/x", "abc")));
+        queue.enqueue(push("a", "me/x", "abc"));
+        assertTrue(queue.knows(push("another id", "me/x", "abc")));
+        assertFalse(queue.knows(push("a", "me/x", "def")));
+        queue.complete(queue.claim("w1").orElseThrow());
+        assertTrue(queue.knows(push("a", "me/x", "abc")));
+    }
+
+    @Test
     void fr4_dedupKeysFollowTheEventKind() {
         assertEquals("me/x|push|abc", EventQueue.dedupKey(push("a", "me/x", "abc")));
         assertEquals(

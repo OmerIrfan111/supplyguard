@@ -57,7 +57,9 @@ public final class RepoState {
      */
     public String name() {
         assert checkRep();
-        return name;
+        String result = name;
+        assert checkRep();
+        return result;
     }
 
     /**
@@ -69,7 +71,9 @@ public final class RepoState {
      */
     public List<Dependency> inventory() {
         assert checkRep();
-        return List.copyOf(inventory);
+        List<Dependency> copy = List.copyOf(inventory);
+        assert checkRep();
+        return copy;
     }
 
     /**
@@ -81,7 +85,9 @@ public final class RepoState {
      */
     public List<Finding> openFindings() {
         assert checkRep();
-        return List.copyOf(findings.values());
+        List<Finding> copy = List.copyOf(findings.values());
+        assert checkRep();
+        return copy;
     }
 
     /**
@@ -93,7 +99,9 @@ public final class RepoState {
      */
     public Optional<String> lastAnalysedSha() {
         assert checkRep();
-        return Optional.ofNullable(lastSha);
+        Optional<String> sha = Optional.ofNullable(lastSha);
+        assert checkRep();
+        return sha;
     }
 
     /**
@@ -183,7 +191,10 @@ public final class RepoState {
      */
     public RepoSnapshot snapshot() {
         assert checkRep();
-        return new RepoSnapshot(name, inventory(), openFindings(), lastAnalysedSha());
+        RepoSnapshot snapshot =
+                new RepoSnapshot(name, inventory(), openFindings(), lastAnalysedSha());
+        assert checkRep();
+        return snapshot;
     }
 
     private boolean checkRep() {

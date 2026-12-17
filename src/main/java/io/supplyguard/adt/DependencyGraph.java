@@ -97,7 +97,9 @@ public final class DependencyGraph {
      */
     public synchronized int size() {
         assert checkRep();
-        return nodes.size();
+        int size = nodes.size();
+        assert checkRep();
+        return size;
     }
 
     /**
@@ -109,7 +111,9 @@ public final class DependencyGraph {
      */
     public synchronized List<Dependency> nodes() {
         assert checkRep();
-        return List.copyOf(nodes.values());
+        List<Dependency> copy = List.copyOf(nodes.values());
+        assert checkRep();
+        return copy;
     }
 
     /**
@@ -121,7 +125,9 @@ public final class DependencyGraph {
      */
     public synchronized List<Dependency> roots() {
         assert checkRep();
-        return nodes.values().stream().filter(Dependency::direct).toList();
+        List<Dependency> direct = nodes.values().stream().filter(Dependency::direct).toList();
+        assert checkRep();
+        return direct;
     }
 
     /**
@@ -141,7 +147,9 @@ public final class DependencyGraph {
         if (keys == null) {
             throw new IllegalArgumentException("Unknown package " + key(parent));
         }
-        return keys.stream().map(nodes::get).toList();
+        List<Dependency> result = keys.stream().map(nodes::get).toList();
+        assert checkRep();
+        return result;
     }
 
     /**

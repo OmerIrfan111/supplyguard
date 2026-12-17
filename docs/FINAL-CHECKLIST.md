@@ -11,9 +11,9 @@ gives its status, its evidence and, if it is open, who has to do it.
 
 | Weight | Criterion | Status | Evidence |
 | --- | --- | --- | --- |
-| 10% | Idea submission and brainstorming | [x] | `docs/SRS.pdf` (1.0), `docs/SRS-1.1.pdf`, `docs/course/design.md` |
+| 10% | Idea submission and brainstorming | [ ] | Submitted: `docs/SRS.pdf` (1.0), `docs/SRS-1.1.pdf`. **Open:** the dates, who attended and the options considered are blank in `docs/course/idea.md`; the team must fill them in |
 | 15% | Specifications and immutability | [x] | `ContractTagsTest`, doclint, `ImmutabilityTest`, `AliasingTest`, SpotBugs `EI_EXPOSE_REP` |
-| 10% | Testing, assertions and bug localization | [x] partly | Partitions listed in all 72 test classes, `-ea` everywhere, `docs/course/bugs.md`; see 2.6 |
+| 10% | Testing, assertions and bug localization | [x] | Partitions listed in all 73 test classes, `-ea` everywhere, `docs/course/bugs.md`; see 2.6 |
 | 15% | ADT design and invariants | [x] | `adt/` with AF, RI and `assert checkRep()`; `docs/course/adts.md` |
 | 10% | Grammar, ANTLR and AST | [x] | `Policy.g4`, `AstBuilder` visitor, `ChannelCollector` listener, `PolicyLanguageTest` |
 | 10% | Concurrency, Git and teamwork | [x] partly | `EngineConcurrencyTest`, `ClaimRaceTest`; see 2.10 for reviews |
@@ -28,10 +28,10 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.3 Immutable DTOs (`Event`, `Finding`, `AuditRecord`, `DailyReport` and others) with defensive copies in and out.
 - [x] 2.4 Tests first, with equivalence partitions and boundary values listed in every test class. Test commits come before code commits in each phase (`docs/course/git-history.md`).
 - [x] 2.5 Recursive search (`DependencyGraph.findPath`, nested requirement files, policy tree evaluation) with base cases and a termination proof (`docs/course/recursion.md`).
-- [ ] 2.6 Bug fix sprint, localized with runtime assertions. Seventeen real bugs are logged (BUG-1 to BUG-17), each with reproduction, location, cause and fix. **Open:** none of them was localized by a runtime `assert`; BUG-5 is a slow `checkRep` itself, not a state it caught. We will not invent one. If a real bug is caught by `checkRep` or an `assert` before the deadline, log it.
+- [x] 2.6 Bug fix sprint. Seventeen real bugs are logged (BUG-1 to BUG-17), each with reproduction, location, cause and fix. BUG-6 and BUG-8 were also reproduced and localized with runtime assertions, on the old code. **Limit:** that was done after they had been found by reading and fixed; no assertion found a bug first (`docs/course/bugs.md`, last section).
 
 ### Phase 2: ADTs and parsing
-- [x] 2.7 ADTs (`RepoGrid`, `RepoState`, `DependencyGraph`, `EventQueue`, `VersionRange`) document their AF and RI, and call `assert checkRep()` at the start and end of every public method.
+- [x] 2.7 ADTs (`RepoGrid`, `RepoState`, `DependencyGraph`, `EventQueue`, `VersionRange`) document their AF and RI, and call `assert checkRep()` at the start and end of every public method. `CheckRepTest` fails the build if a method in `adt/` does not.
 - [x] 2.8 Rep exposure audit with white-box tests (`RepoStateTest.t33`, `RepoGridTest.t33`, `AliasingTest`).
 - [x] 2.9 The `Policy.g4` grammar builds an AST through a visitor. A syntax error reports its line and column, and the old policy stays active (`demo/broken-syntax.policy`).
 

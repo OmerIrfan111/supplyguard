@@ -380,6 +380,32 @@ public final class EventQueue {
                 });
     }
 
+    /**
+     * Tells whether an event, or an equal earlier one, was stored.
+     *
+     * @param record the event
+     * @return true if its de-duplication key is in the queue, whatever its status
+     * @throws NullPointerException if record is null
+     * @requires true
+     * @ensures nothing is mutated; true after {@link #enqueue} of the same event
+     */
+    public boolean knows(TelemetryRecord record) {
+        Objects.requireNonNull(record, "record");
+        return db.locked(
+                c -> {
+                    assert checkRep(c);
+                    try (PreparedStatement ps =
+                            c.prepareStatement("SELECT 1 FROM events WHERE dedup_key=?")) {
+                        ps.setString(1, dedupKey(record));
+                        try (ResultSet rs = ps.executeQuery()) {
+                            boolean known = rs.next();
+                            assert checkRep(c);
+                            return known;
+                        }
+                    }
+                });
+    }
+
     private <T> T write(Database.SqlWork<T> work) {
         return db.inTransaction(
                 c -> {

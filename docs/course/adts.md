@@ -10,13 +10,14 @@ only the operations, so the representation can change without breaking them.
 | DependencyGraph | constructor | | nodes, roots, children, size, findPath | add, link |
 | RepoState | constructor | snapshot | name, inventory, openFindings, lastAnalysedSha | setInventory, openFinding, closeFinding, recordAnalysed |
 | RepoGrid | constructor | snapshot | names, contains, size | register, setInventory, openFinding, closeFinding, recordAnalysed |
-| EventQueue | constructor | claim (produces a Lease) | count | enqueue, claim, renew, complete, fail |
+| EventQueue | constructor | claim (produces a Lease) | count, knows | enqueue, claim, renew, complete, fail |
 | ActionLedger | constructor | | state, url, unfinished | tryRecord, markDone |
 | AuditStore | constructor | | get, list | append (append-only) |
 
 Each class documents its abstraction function (AF), representation invariant (RI), safety
 from rep exposure and thread safety in its Javadoc, and calls `assert checkRep()` at the start
-and end of every public method (end only in constructors).
+and end of every public method (end only in constructors; `quality/CheckRepTest` enforces it for
+`adt/`). Static methods such as `parse` have no object to check; the constructor they call checks it.
 
 Why each hides its representation:
 - Version, VersionRange: PyPI and npm order versions differently; callers just compare.
