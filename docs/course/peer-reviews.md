@@ -343,6 +343,24 @@ link under each heading goes to it.
 1. `-ExecutionPolicy Bypass` switches off PowerShell's script policy for this run. That is usual for a double-click starter, but the README should say it, so a user is not surprised.
 2. It exists for Windows only. macOS and Linux users have no equivalent (`reset-demo` has both a `.ps1` and a `.sh`). A `start.sh` that checks for Java 21, asks for the token without echo and opens the page would let any teammate start the app the same way.
 
+## #25: Check each project's own code with Semgrep (FR-22)
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/25#pullrequestreview-6386702602)
+
+**Verdict:** would approve, with the follow-ups below.
+
+**Checked:** safety (untrusted code, secrets), duplication, tests (from the description).
+
+**What is good**
+- The scanner container is locked down as described (`SemgrepScanner.java`, lines 119 to 144): `--cap-drop=ALL`, `no-new-privileges`, memory, CPU and pid limits, the checkout mounted read-only (`:ro`), results written to a separate `/out` folder, and `--metrics=off` and `--disable-version-check` so the scanner sends nothing about the scanned project.
+- The token does not reach the scanner. `GitCheckout` passes it to git through environment variables (`GIT_CONFIG_KEY_n` for `http.https://github.com/.extraheader`), so it is not written into the `.git/config` of the checkout that is mounted. The clone is deleted after each check (`CodeScanFlow.deleteQuietly`).
+- It runs one check at a time on its own thread, so dependency analysis never waits for it, and the limits of untrusted output (dropped paths, shortened texts, text-only display) are listed.
+
+**Suggestions**
+1. The image was `semgrep/semgrep:latest` when this PR merged. #26 pinned it, so this is resolved.
+2. The rule set is fetched when a scan runs (`RULES = "p/default"`, and `docs/security-review.md` says the container has network "only to download rules"). So a pinned image still gives different results when the rule set changes. For a repeatable demo, consider a rules file kept in the repo.
+3. The limits `--memory=2g`, `--cpus=2` and `--pids-limit=512` are written out here and again in `DockerTestRunner`. A shared constant would keep the two sandboxes in step.
+
 ## Open follow-ups from the reviews
 
 These are the suggestions that matter most. None of them is fixed by the review commits.
