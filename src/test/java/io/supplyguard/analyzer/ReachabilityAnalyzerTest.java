@@ -154,4 +154,24 @@ class ReachabilityAnalyzerTest {
         assertEquals(Reachability.NOT_REACHABLE, r.reachability());
         assertTrue(r.reason().length() > 0);
     }
+
+    @Test
+    void bug12_aPackageImportedUnderAnotherNameIsNotCalledUnused() {
+        Map<String, String> code = Map.of("app.py", "from Crypto.Cipher import AES\nAES.new(k)\n");
+        assertEquals(
+                Reachability.UNKNOWN,
+                ReachabilityAnalyzer.analyze(Ecosystem.PYPI, "pycryptodome", Set.of(), code)
+                        .reachability(),
+                "Crypto is the module of pycryptodome");
+        assertEquals(
+                Reachability.UNKNOWN,
+                ReachabilityAnalyzer.analyze(Ecosystem.PYPI, "some-rare-package", Set.of(), code)
+                        .reachability(),
+                "the module name is only a guess, so no import of it proves nothing");
+        assertEquals(
+                Reachability.NOT_REACHABLE,
+                ReachabilityAnalyzer.analyze(Ecosystem.PYPI, "requests", Set.of(), code)
+                        .reachability(),
+                "the module of requests is known");
+    }
 }
