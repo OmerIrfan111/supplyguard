@@ -97,6 +97,8 @@ public final class Database implements AutoCloseable {
                             + " detail TEXT NOT NULL)",
                     "CREATE INDEX IF NOT EXISTS check_log_by_repo ON check_log(repo, id)",
                     "CREATE TRIGGER IF NOT EXISTS check_log_no_update BEFORE UPDATE ON check_log"
+                            + " BEGIN SELECT RAISE(ABORT, 'check_log rows are append-only'); END",
+                    "CREATE TRIGGER IF NOT EXISTS check_log_no_delete BEFORE DELETE ON check_log"
                             + " BEGIN SELECT RAISE(ABORT, 'check_log rows are append-only'); END");
 
     private final Connection connection;
@@ -117,8 +119,8 @@ public final class Database implements AutoCloseable {
      * @throws NullPointerException if an argument is null
      * @throws ServiceException if the file cannot be opened or the tables cannot be created
      * @requires the folder of file exists
-     * @ensures the tables and the event indexes exist and the audit table refuses updates and
-     *     deletes
+     * @ensures the tables and the event indexes exist, and the audit table and the check history
+     *     refuse updates and deletes
      */
     public static Database open(Path file, Clock clock) {
         Objects.requireNonNull(file, "file");
