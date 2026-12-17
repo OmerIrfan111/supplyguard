@@ -1,14 +1,14 @@
 # Traceability audit (T9.4)
 
 Every SRS requirement and brief item, the evidence that it is met, and its status on
-11 December 2026 (end of phase 8). **Pass** means the named automated tests pass in CI on Linux
+17 December 2026. **Pass** means the named automated tests pass in CI on Linux
 and Windows. **Partial** means part is proven and the rest is stated. **Gap** means not met.
 
 ## SRS requirements
 
 | ID | Requirement | Evidence | Status |
 | --- | --- | --- | --- |
-| FR-1 | Signed push webhooks | `WebhookServerTest` (T7.1, T7.2) | Partial: real relay push (T7.10) not run |
+| FR-1 | Signed push webhooks | `WebhookServerTest` (T7.1, T7.2) | Partial: the demo repository's commits were checked live; T7.10 (a push that itself leads to a fix pull request) not run |
 | FR-2 | Poll advisory feeds, default 15 minutes | `FeedPollerAgentTest` (T6.5), `GitHubAdvisorySourceTest`, `Service.pollFeed` | Partial: GitHub advisories only, no NVD |
 | FR-3 | Queue and process without manual start | `EventQueueTest`, `EngineConcurrencyTest` (T5.1) | Pass |
 | FR-4 | Ignore duplicate events | `EventQueueTest` (T3.4), `WebhookServerTest` (T7.2) | Pass |
@@ -25,13 +25,13 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | FR-15 | Try another version, then report | `FixPrFlowTest`, `EndToEndTest.t82_uc3` | Pass |
 | FR-16 | Ticket for medium findings | `GitHubActionAdapterTest`, `EndToEndTest.t82_uc2` | Pass |
 | FR-17 | Log only for low or unreachable | `DefaultPolicyTest`, `EndToEndTest.t82_uc4` | Pass |
-| FR-18 | Alerts by GitHub and Slack | `NotifierTest`, `OutboxTest`, `EndToEndTest.t81`, `t83`, `t84` | Partial: real delivery (T8.9) not run |
+| FR-18 | Alerts by GitHub and Slack | `NotifierTest`, `OutboxTest`, `EndToEndTest.t81`, `t83`, `t84` | Partial: alerts are stored and retried; real delivery (T8.9) not run. Real tickets were opened (supplyguard-demo #1 to #10) |
 | FR-19 | Daily report | `DailyReportTest` (T8.5, T8.6), `EndToEndTest.t82_uc4` | Pass |
 | FR-20 | Audit record per decision | `AuditAndLedgerTest` (T3.6), `AuditCommandTest` (T8.7) | Pass |
 | FR-21 | Repositories in parallel | `EngineConcurrencyTest` (T5.4) | Pass |
 | FR-22 | No lost or duplicated actions | `EngineConcurrencyTest`, `ClaimRaceTest`, `FixPrFlowTest` (T7.6) | Pass |
-| FR-23 | Connect, scan and disconnect repositories from the dashboard; find new commits without a webhook (UC-6, added in 1.1) | `WatchedReposTest`, `ConnectReposTest`, `DashboardReposTest`, `AppConfigTest.fr23_*` | Pass with GitHub mocked; not yet run against real GitHub |
-| FR-24 | Check each watched repository's own code for risky patterns and show the findings with links to the lines (added in 1.1) | `SemgrepScannerTest`, `CodeScansTest`, `CodeChecksTest`, `DashboardReposTest.fr24_*` | Pass with Docker and GitHub faked; not yet run with real Docker |
+| FR-23 | Connect, scan and disconnect repositories from the dashboard; find new commits without a webhook (UC-6, added in 1.1) | `WatchedReposTest`, `ConnectReposTest`, `DashboardReposTest`, `AppConfigTest.fr23_*` | Pass; also run against real GitHub with supplyguard-demo (12 to 17 December) |
+| FR-24 | Check each watched repository's own code for risky patterns and show the findings with links to the lines (added in 1.1) | `SemgrepScannerTest`, `CodeScansTest`, `CodeChecksTest`, `DashboardReposTest.fr24_*` | Pass; also run with real Docker on supplyguard-demo (5 risky places found) |
 | DSL-1, DSL-2 | Operators and actions | `PolicyLanguageTest` | Pass |
 | DSL-3 | First match unless CONTINUE | `PolicyLanguageTest` (T4.6) | Pass |
 | DSL-4 | Reject invalid policy, keep previous | `PolicyHolderTest`, `EndToEndTest.t82_uc4` | Pass |
@@ -57,7 +57,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | Partitioning, boundaries, test-first | Partition comments in every test class; tests-then-code commits | Pass |
 | Immutability, defensive copying | `ImmutabilityTest`, `AliasingTest` | Pass |
 | Recursive search with termination | `DependencyGraph.findPath`, `docs/course/recursion.md` | Pass |
-| Bug fix sprint with runtime assertions | `docs/course/bugs.md` (8 real bugs) | Partial: none localized by a runtime assertion |
+| Bug fix sprint with runtime assertions | `docs/course/bugs.md` (17 real bugs) | Partial: none localized by a runtime assertion |
 | ADTs with AF, RI, `checkRep` | `adt/`, `PolicyHolder`, `Redactor` | Pass |
 | Rep exposure audit | `RepoStateTest.t33_...`, `RepoGridTest.t33_...`, `AliasingTest`, SpotBugs | Pass |
 | ANTLR grammar | `Policy.g4`, built by Maven | Pass |
@@ -66,7 +66,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | Thread safety, race proofs | `docs/course/concurrency.md`, `ClaimRaceTest` | Pass |
 | DSL execution engine | `EventProcessor`, `PolicyEvaluator` | Pass |
 | Feature branches, atomic commits | `docs/course/git-history.md` | Pass |
-| Merged PRs with peer reviews | `docs/course/peer-reviews.md`: Ali reviewed #6 to #21 after they were merged | Partial: Musa's reviews and #22 to #29 are open |
+| Merged PRs with peer reviews | `docs/course/peer-reviews.md`, `docs/course/git-history.md`: Ali and Musa reviewed #6 to #28 on GitHub | Partial: reviewed after the merge; of the later PRs only #30, #31 and #36 were approved first |
 | Concept mapping with reasoning | `docs/course/concept-mapping.md` | Pass |
 | Demonstration and viva | `docs/demo/` | Prepared; rehearsal (T9.5, T9.6) not done |
 
@@ -74,7 +74,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 
 | Test | Status |
 | --- | --- |
-| T9.1 Teammate installs from the README on a clean machine | Not done; needs a teammate |
+| T9.1 Teammate installs from the README on a clean machine | Partial: the README commands worked for Ali (`docs/install-test.md`), but not on a clean machine |
 | T9.2 Build on Linux and Windows | Pass (CI) |
 | T9.3 Secret scan of code, history, logs and database | Pass (`docs/security-review.md`) |
 | T9.4 Traceability audit | This page; gaps listed |

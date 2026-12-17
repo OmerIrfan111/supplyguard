@@ -41,7 +41,7 @@ words, how SupplyGuard uses it, a short excerpt of our real code, and where it l
 **The product and its evidence**
 
 24. **A safe agent.** The model only proposes; the policy decides; no merge operation exists.
-25. **Quality evidence.** 406 tests, 89.7% lines and 75.6% branches, CI on Linux and Windows.
+25. **Quality evidence.** 468 tests, 90.0% lines and 76.0% branches, CI on Linux and Windows.
 26. **What the long runs found.** Run 1 found BUG-4, run 2 found BUG-5, run 3 on the fixed build.
 27. **The operator view.** Dashboard screenshot; the six pages and the plain-language help.
 28. **Changed from the requirements.** Planned, what we did, why (`docs/srs-1.1-changes.md`).

@@ -25,7 +25,7 @@ Team: Omer Irfan (@OmerIrfan111), Musa Nadeem (@MusaNadeem), Ali Abdullah (@nowa
 
 ## Install
 
-Needs **JDK 21** (Temurin) and Git. Docker is needed only for real fix pull requests (tests run
+Needs **JDK 21 or newer** (Temurin 21 is what CI uses) and Git. Docker is needed only for real fix pull requests (tests run
 in a container). No paid service is required.
 
 ```
@@ -35,11 +35,15 @@ cd supplyguard
 .\mvnw.cmd verify      # Windows
 ```
 
-This builds `target/supplyguard.jar` and runs all tests (no network needed). Check the machine:
+This builds `target/supplyguard.jar` and runs all tests. The first build needs the internet to download
+Maven and the libraries; the tests themselves use no network. Check the machine:
 
 ```
 java -ea -jar target/supplyguard.jar doctor
 ```
+
+`WARN` lines for `config.yaml`, the NVD key, the webhook secret, Gemini and Slack are normal: those
+are optional.
 
 ## Try it offline (no keys, no network)
 
@@ -51,7 +55,8 @@ Open http://127.0.0.1:8080/ to watch the live state of the run: the queue, findi
 lines that fired, actions, alerts and reports, and the audit trail. It works offline (the font
 is bundled). Seeded
 events go through the real queue, worker threads and policy; actions are printed instead of
-performed. Then:
+performed. When the run is over, press Ctrl+C: only one process may use a database file at a time.
+Then:
 
 ```
 java -ea -jar target/supplyguard.jar audit list --db data/simulator.db
@@ -59,6 +64,8 @@ java -ea -jar target/supplyguard.jar audit show 1 --db data/simulator.db
 java -ea -jar target/supplyguard.jar report now --db data/simulator.db --zone UTC
 java -ea -jar target/supplyguard.jar dashboard --db data/simulator.db --port 8080
 ```
+
+Databases go to `data/` and daily reports to `reports/`, both in the folder you run from.
 
 ## Run it for real
 
@@ -89,7 +96,7 @@ the same by hand.
    `http://127.0.0.1:8081/webhook`.
 
 ```
-java -ea -jar target/supplyguard.jar run --check            # settings only
+java -ea -jar target/supplyguard.jar run --check            # settings only; needs the token
 java -ea -jar target/supplyguard.jar run --dashboard 8080
 ```
 
@@ -152,8 +159,9 @@ audited.
   internet access to download the rules.
 - Docker isolates tests but is not a perfect security boundary; the install step needs network.
 - One process per database file.
-- Not yet validated against live services: real push to pull request (T7.10), real GitHub and
-  Slack alerts (T8.9), an overnight run (T8.10), live Gemini or Ollama answers.
+- Not yet validated live: a push that itself leads to a fix pull request (T7.10), real GitHub and
+  Slack alerts (T8.9), an overnight run (T8.10), Gemini or Ollama answers. The running agent did open
+  a real, tested fix: [supplyguard-demo #11](https://github.com/OmerIrfan111/supplyguard-demo/pull/11).
 
 ## Documentation
 

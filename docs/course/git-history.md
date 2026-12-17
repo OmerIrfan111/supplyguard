@@ -3,7 +3,7 @@
 This page shows how the repository was built: one feature branch per phase, tests committed
 before code, and one pull request per branch. The output below was captured on
 11 December 2026 from https://github.com/OmerIrfan111/supplyguard. The pull request table was
-extended to #28 on 15 December 2026; the graph below still ends at #13.
+extended to #39 on 17 December 2026; the graph below still ends at #13.
 
 ## Branches and pull requests
 
@@ -35,6 +35,17 @@ extended to #28 on 15 December 2026; the graph below still ends at #13.
 | #26 | bugfix/pin-semgrep | main | a9ecaa8 | |
 | #27 | bugfix/problems-show-code | main | 76d8e0b | |
 | #28 | feature/history-and-details | main | fa63c97 | |
+| #29 | feature/peer-reviews-ali | main | 67a700f | |
+| #30 | bugfix/lease-renewal | main | f0c23c2 | |
+| #31 | docs/admin-merge-range | main | fdaebc8 | |
+| #32 | feature/peer-reviews-corrections | main | 632ef81 | |
+| #33 | bugfix/lost-alerts-and-scans | main | c29fb9f | |
+| #34 | feature/hardening | main | eec04e9 | |
+| #35 | docs/editable-srs | main | 13acb84 | |
+| #36 | bugfix/python-test-settings | main | 6e6123d | |
+| #37 | bugfix/check-log-no-delete | main | 93ccc96 | |
+| #38 | docs/install-test-ali | main | 7ccb123 | |
+| #39 | bugfix/review-findings | main | ce0f139 | |
 
 PRs #2 to #5 were **stacked**: each phase branch started from the previous one so work could go
 on while the earlier PR waited. They reached `main` together through #6. From phase 6 on, each
@@ -89,22 +100,28 @@ assumption "paths are never secret" entered the code (see `bugs.md`).
 
 ## Authors
 
-`git shortlog -sn --all` on 15 December 2026, before the peer review branch:
+Commits on `main` without merges, on 17 December 2026 (`git shortlog -sn --no-merges main`):
 
 ```text
-    76  Omer Irfan
-    26  Muhammad Omer Irfan
-     1  dependabot[bot]
+   100  Omer Irfan
+    58  Ali Abdullah
+    33  Muhammad Omer Irfan
+    13  MusaNadeem
 ```
 
-Both human names are the same person under two Git configurations.
+"Omer Irfan" and "Muhammad Omer Irfan" are the same person under two Git configurations.
 
 ## Honest gaps
 
-- **Peer reviews.** All merged PRs were opened and merged from one account, with no review before
-  the merge. Ali has since reviewed #6 to #28 in writing (see `peer-reviews.md`). Musa's reviews
-  are still open. Every later PR should be reviewed before it is merged.
-- **One committer.** Ali's commits are on `feature/peer-reviews-ali`. Musa has not committed under
-  their own account yet.
-- **Admin merges.** PRs #6 to #29 were merged with an admin override on the owner's instruction,
-  which bypasses the "teammate merges" rule in `review-checklist.md`.
+- **Reviews after the merge.** PRs #6 to #28 were merged with no review. Ali and Musa later reviewed
+  all of them in writing on GitHub (#10 was closed and #11 is a Dependabot update, so neither has a
+  review). An AI assistant wrote the drafts of both sets; `peer-reviews.md` describes Ali's.
+  The reviews found real bugs: BUG-11 to BUG-16 in `bugs.md`.
+- **Late commits.** Ali and Musa first committed under their own accounts in the last week.
+- **Admin merges.** PRs #6 to #39 were merged with an admin override on the owner's instruction,
+  which bypasses the "teammate merges" rule in `review-checklist.md`. Of #30 to #39, merged on
+  17 December:
+  - approved by a teammate before the merge: #30 and #31 (Ali), #36 (Musa);
+  - changes requested by Musa and made, but not reviewed again: #35;
+  - no review: #32, #33, #34, #37, #38 and #39. #29 had none either.
+- Pull requests after #39 were also merged by the owner without a review.
