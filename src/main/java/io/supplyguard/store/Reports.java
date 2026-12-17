@@ -56,6 +56,27 @@ public final class Reports {
     }
 
     /**
+     * Gives a claimed date back, because its report could not be made.
+     *
+     * @param date the report date
+     * @throws NullPointerException if date is null
+     * @requires the caller claimed date
+     * @ensures the date can be claimed again; committed before return
+     */
+    public void release(LocalDate date) {
+        Objects.requireNonNull(date, "date");
+        db.inTransaction(
+                c -> {
+                    try (PreparedStatement ps =
+                            c.prepareStatement("DELETE FROM reports WHERE report_date=?")) {
+                        ps.setString(1, date.toString());
+                        ps.executeUpdate();
+                    }
+                    return null;
+                });
+    }
+
+    /**
      * Gives the latest reported date.
      *
      * @return the latest date, if any report was made

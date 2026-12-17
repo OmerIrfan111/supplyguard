@@ -57,7 +57,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | Partitioning, boundaries, test-first | Partition comments in every test class; tests-then-code commits | Pass |
 | Immutability, defensive copying | `ImmutabilityTest`, `AliasingTest` | Pass |
 | Recursive search with termination | `DependencyGraph.findPath`, `docs/course/recursion.md` | Pass |
-| Bug fix sprint with runtime assertions | `docs/course/bugs.md` (3 real bugs) | Partial: none localized by a runtime assertion |
+| Bug fix sprint with runtime assertions | `docs/course/bugs.md` (8 real bugs) | Partial: none localized by a runtime assertion |
 | ADTs with AF, RI, `checkRep` | `adt/`, `PolicyHolder`, `Redactor` | Pass |
 | Rep exposure audit | `RepoStateTest.t33_...`, `RepoGridTest.t33_...`, `AliasingTest`, SpotBugs | Pass |
 | ANTLR grammar | `Policy.g4`, built by Maven | Pass |
@@ -66,7 +66,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | Thread safety, race proofs | `docs/course/concurrency.md`, `ClaimRaceTest` | Pass |
 | DSL execution engine | `EventProcessor`, `PolicyEvaluator` | Pass |
 | Feature branches, atomic commits | `docs/course/git-history.md` | Pass |
-| Merged PRs with peer reviews | 13 PRs, 0 reviews | **Gap**: teammates must review |
+| Merged PRs with peer reviews | `docs/course/peer-reviews.md`: Ali reviewed #6 to #21 after they were merged | Partial: Musa's reviews and #22 to #29 are open |
 | Concept mapping with reasoning | `docs/course/concept-mapping.md` | Pass |
 | Demonstration and viva | `docs/demo/` | Prepared; rehearsal (T9.5, T9.6) not done |
 
