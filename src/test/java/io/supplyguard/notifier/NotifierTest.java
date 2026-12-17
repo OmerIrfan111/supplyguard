@@ -91,4 +91,26 @@ class NotifierTest {
                 IllegalArgumentException.class,
                 () -> new GitHubIssueNotifier(new MockGitHub(), "", List.of()));
     }
+
+    @Test
+    void bug13_linksToOurOwnTicketsAndPullRequestsWorkInGitHubAlerts() {
+        MockGitHub gh = new MockGitHub();
+        gh.addRepo("me/alerts", "main", Map.of());
+        new GitHubIssueNotifier(gh, "me/alerts", List.of())
+                .send(
+                        Channel.GITHUB,
+                        new Message(
+                                "k",
+                                Severity.HIGH,
+                                "Fix failed",
+                                "Ticket: https://github.com/me/app/issues/7\n"
+                                        + "See https://github.com/me/app/pull/8.\n"
+                                        + "Not https://github.com/evil/x/issues/1/../../y"
+                                        + " or https://evil.example/me/app/issues/7"));
+        String body = gh.issueBody(gh.issues().get(0));
+        assertTrue(body.contains("Ticket: https://github.com/me/app/issues/7\n"), body);
+        assertTrue(body.contains("See https://github.com/me/app/pull/8."), body);
+        assertFalse(body.contains("https://github.com/evil"), body);
+        assertFalse(body.contains("https://evil"), body);
+    }
 }
