@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * FR-21, UC-6: connecting repositories from the dashboard, and finding new commits without a
+ * FR-23, UC-6: connecting repositories from the dashboard, and finding new commits without a
  * webhook. The service runs with the GitHub mock; nothing leaves the machine.
  *
  * <p>Partitions. connect: Python repository, npm repository, with and without test settings,
@@ -207,7 +207,7 @@ class ConnectReposTest {
     }
 
     @Test
-    void fr21_checkReposQueuesARepositoryOncePerNewCommit() throws Exception {
+    void fr23_checkReposQueuesARepositoryOncePerNewCommit() throws Exception {
         MockGitHub gh = world();
         try (Database db = Database.open(dir.resolve("k.db"), clock);
                 Service s = service(db, gh)) {
@@ -222,7 +222,7 @@ class ConnectReposTest {
     }
 
     @Test
-    void fr21_anUnreadableRepositoryRecordsWhyAndKeepsItsLastCommit() {
+    void fr23_anUnreadableRepositoryRecordsWhyAndKeepsItsLastCommit() {
         MockGitHub gh = world();
         try (Database db = Database.open(dir.resolve("u.db"), clock);
                 Service s = service(db, gh)) {
@@ -239,7 +239,7 @@ class ConnectReposTest {
     }
 
     @Test
-    void fr21_scanNowQueuesAFreshScanEvenOfTheSameCommit() throws Exception {
+    void fr23_scanNowQueuesAFreshScanEvenOfTheSameCommit() throws Exception {
         MockGitHub gh = world();
         try (Database db = Database.open(dir.resolve("s.db"), clock);
                 Service s = service(db, gh)) {
@@ -255,7 +255,7 @@ class ConnectReposTest {
     }
 
     @Test
-    void fr21_aRefusedTokenIsNamedAsTheCause() {
+    void fr23_aRefusedTokenIsNamedAsTheCause() {
         String bad =
                 Service.readError(
                         "me/x",
@@ -271,7 +271,7 @@ class ConnectReposTest {
     }
 
     @Test
-    void fr21_onlyDashboardRepositoriesCanBeDisconnected() {
+    void fr23_onlyDashboardRepositoriesCanBeDisconnected() {
         MockGitHub gh = world();
         try (Database db = Database.open(dir.resolve("d.db"), clock);
                 Service s = service(db, gh)) {

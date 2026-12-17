@@ -22,7 +22,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 
 /**
- * Runs code checks one at a time on a background thread (FR-22), so a slow check never holds up the
+ * Runs code checks one at a time on a background thread (FR-24), so a slow check never holds up the
  * dependency analysis. Each check clones the default branch, scans it and deletes the clone.
  *
  * <p>Thread safety: thread-safe; {@link #request} may be called from any thread.

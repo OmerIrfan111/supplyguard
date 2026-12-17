@@ -7,7 +7,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * What the dashboard may change (FR-21): connect a repository, scan one now, or disconnect one.
+ * What the dashboard may change (FR-23): connect a repository, scan one now, or disconnect one.
  * Only the running service offers it; a dashboard over a database file alone is read-only.
  *
  * <p>Implementations must be thread-safe: requests run on many threads.

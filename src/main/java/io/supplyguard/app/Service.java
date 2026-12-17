@@ -85,7 +85,7 @@ public final class Service implements AutoCloseable {
      * @param tests runs a repository's tests
      * @param deliverers send messages to each channel
      * @param reportsDir where daily reports are saved
-     * @param code checks each repository's own code, if set up (FR-22)
+     * @param code checks each repository's own code, if set up (FR-24)
      */
     public record Parts(
             GitHubClient github,
@@ -334,7 +334,7 @@ public final class Service implements AutoCloseable {
 
     /**
      * Asks GitHub for the latest commit on each watched repository's default branch and queues the
-     * ones that changed since the last check (FR-21). This is how new commits are found when no
+     * ones that changed since the last check (FR-23). This is how new commits are found when no
      * webhook is set up; with a webhook, the same commit is queued under the same key, so it is
      * analysed once.
      *
@@ -439,7 +439,7 @@ public final class Service implements AutoCloseable {
             List.of("requirements.txt", "package.json", "package-lock.json");
 
     /**
-     * Starts watching a repository and queues its first scan (FR-21, UC-6). It checks first that
+     * Starts watching a repository and queues its first scan (FR-23, UC-6). It checks first that
      * the token can read the repository and that it has a dependency file SupplyGuard reads. When
      * no test settings are given, the usual ones for the repository's language are used.
      *
