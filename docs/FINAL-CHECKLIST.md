@@ -13,7 +13,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 | --- | --- | --- | --- |
 | 10% | Idea submission and brainstorming | [x] | `docs/SRS.pdf` (1.0), `docs/SRS-1.1.pdf`, `docs/course/design.md` |
 | 15% | Specifications and immutability | [x] | `ContractTagsTest`, doclint, `ImmutabilityTest`, `AliasingTest`, SpotBugs `EI_EXPOSE_REP` |
-| 10% | Testing, assertions and bug localization | [x] partly | Partitions listed in all 65 test classes, `-ea` everywhere, `docs/course/bugs.md`; see 2.6 |
+| 10% | Testing, assertions and bug localization | [x] partly | Partitions listed in all 72 test classes, `-ea` everywhere, `docs/course/bugs.md`; see 2.6 |
 | 15% | ADT design and invariants | [x] | `adt/` with AF, RI and `assert checkRep()`; `docs/course/adts.md` |
 | 10% | Grammar, ANTLR and AST | [x] | `Policy.g4`, `AstBuilder` visitor, `ChannelCollector` listener, `PolicyLanguageTest` |
 | 10% | Concurrency, Git and teamwork | [x] partly | `EngineConcurrencyTest`, `ClaimRaceTest`; see 2.10 for reviews |
@@ -28,7 +28,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.3 Immutable DTOs (`Event`, `Finding`, `AuditRecord`, `DailyReport` and others) with defensive copies in and out.
 - [x] 2.4 Tests first, with equivalence partitions and boundary values listed in every test class. Test commits come before code commits in each phase (`docs/course/git-history.md`).
 - [x] 2.5 Recursive search (`DependencyGraph.findPath`, nested requirement files, policy tree evaluation) with base cases and a termination proof (`docs/course/recursion.md`).
-- [ ] 2.6 Bug fix sprint, localized with runtime assertions. Eight real bugs are logged (BUG-1 to BUG-8), each with reproduction, location, cause and fix. **Open:** none of them was localized by a runtime `assert`; BUG-5 is a slow `checkRep` itself, not a state it caught. We will not invent one. If a real bug is caught by `checkRep` or an `assert` before the deadline, log it.
+- [ ] 2.6 Bug fix sprint, localized with runtime assertions. Seventeen real bugs are logged (BUG-1 to BUG-17), each with reproduction, location, cause and fix. **Open:** none of them was localized by a runtime `assert`; BUG-5 is a slow `checkRep` itself, not a state it caught. We will not invent one. If a real bug is caught by `checkRep` or an `assert` before the deadline, log it.
 
 ### Phase 2: ADTs and parsing
 - [x] 2.7 ADTs (`RepoGrid`, `RepoState`, `DependencyGraph`, `EventQueue`, `VersionRange`) document their AF and RI, and call `assert checkRep()` at the start and end of every public method.
@@ -40,7 +40,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.11 Thread safety: locks, atomics, and leases claimed inside `BEGIN IMMEDIATE` transactions; a naive race and its fix (`ClaimRaceTest`); a lock order for every shared class.
 - [x] 2.12 The DSL engine executes AST actions against the live stream (code as data).
 - [x] 2.13 `feature/*` and `bugfix/*` branches, atomic commits and phase tags `phase-0` to `phase-8`.
-- [ ] 2.14 Merged pull requests with documented peer reviews. **Done for Ali:** written reviews of the 21 merged pull requests #6 to #28 are posted on GitHub and logged in `docs/course/peer-reviews.md`, and Ali's commits are on `feature/peer-reviews-ali`. **Open, Musa:** a written review of the same pull requests and at least one commit under Musa's own account.
+- [x] 2.14 Merged pull requests with documented peer reviews. Ali and Musa each reviewed #6 to #9 and #12 to #28 in writing on GitHub, after the merge, with drafts written by an AI assistant (Ali's are logged in `docs/course/peer-reviews.md`). Both have commits on `main`. **Limit:** of the later pull requests only #30, #31 and #36 were approved before the merge; see "Honest gaps" in `docs/course/git-history.md`.
 
 ## 3. Dashboard (operator view)
 
@@ -81,15 +81,14 @@ These need people, so they cannot be done in the repository alone.
 
 | Task | Who | Notes |
 | --- | --- | --- |
-| Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md`. Ali: done (#6 to #28, see `docs/course/peer-reviews.md`). Musa: open |
-| One real commit each under their own account | Musa, Ali | For example, proofreading a course note on a `feature/*` branch. Ali: done on `feature/peer-reviews-ali`. Musa: open |
+| Read the AI-written reviews posted under your name | Ali, Musa | You may be asked about them in the viva. Ali: also update the note on how AI was used in `docs/course/peer-reviews.md` |
 | Install from the README on a clean machine (T9.1) | A teammate | Note anything unclear in the README. Ali ran the README commands on a Mac that was not clean (see `docs/install-test.md`, six unclear points); a teammate on a clean machine is still needed |
 | Read SRS version 1.1 before submitting it | Team | `docs/SRS-1.1.pdf` is written; changes listed in `docs/srs-1.1-changes.md` |
-| Build the slides from `docs/demo/slides.md` | Team | About 10 minutes long |
+| Read through the slides | Team | `docs/demo/SupplyGuard-slides.pptx`, with speaker notes; 29 slides and an appendix, about 20 minutes plus the demo. Cut slides if the slot is shorter |
 | Record the backup demo video | Team | Follow `docs/demo/demo-script.md` |
 | Rehearse the demo twice from reset (T9.5) | Team | `scripts/reset-demo.ps1` |
 | Viva practice (T9.6) | Team | `docs/demo/viva-questions.md` |
-| Optional live checks: relay push (T7.10), real Slack and GitHub alerts (T8.9) | Owner | Needs real tokens in environment variables only |
+| Optional live check: a real Slack or GitHub alert (T8.9) | Owner | Needs an alert repository in `config.yaml` or a Slack address in an environment variable. A real fix pull request was already opened on 17 December: [supplyguard-demo #11](https://github.com/OmerIrfan111/supplyguard-demo/pull/11) |
 
 ## 6. Long-running check
 

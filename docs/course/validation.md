@@ -42,7 +42,9 @@ Tests with mocks verify our side of each interface. They cannot show that GitHub
 behave the way our mocks assume. These validation steps need real accounts and are **not done
 yet**:
 
-- T7.10: a real push to a demo repository produces a real pull request.
+- T7.10: a real push to a demo repository produces a real pull request. **Partly done:** on
+  17 December 2026 the running agent opened a real pull request whose tests passed in Docker
+  (https://github.com/OmerIrfan111/supplyguard-demo/pull/11). An advisory check started it, not a push.
 - T8.9: a real alert arrives in GitHub and Slack and is readable by the team.
 - T8.10: an overnight run shows no crash and no steady memory growth. **Partly done:** three
   soak runs of 85 to 112 minutes (`scripts/soak.ps1`, seed 7, rate 20, 4 workers). The first

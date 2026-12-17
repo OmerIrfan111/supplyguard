@@ -12,14 +12,14 @@ Tick an item only when its evidence exists in the repository. P means build phas
 **Week 2: static checking, validation and test design**
 - [x] P0: compiler warnings and SpotBugs fail the build; note one real error they caught. (Phase 8: SpotBugs EI_EXPOSE_REP failed the build because DailyReport getters returned their fields; fixed by returning copies.)
 - [x] P1 to P8: failing tests are committed before the code that passes them. (Tests commit then code commit in each phase; see git-history.md.)
-- [x] P1 to P8: each test class lists equivalence partitions and boundary values. (65 of 65 test classes.)
+- [x] P1 to P8: each test class lists equivalence partitions and boundary values. (72 of 72 test classes.)
 - [x] P2 onward: black-box and white-box tests are tagged separately; white-box tests use the JaCoCo branch report.
 - [x] P9: docs/course/validation.md separates verification from validation against the use cases.
 
 **Week 3: unit testing, code review and version control**
 - [x] P1 onward: unit tests run without network access. (DockerSandboxIT is opt-in via SUPPLYGUARD_DOCKER_TESTS=1.)
 - [x] P0: docs/course/review-checklist.md covers naming, duplication, magic numbers, failing fast, contracts and tests.
-- [ ] Every phase: feature/\* or bugfix/\* branch, merged by pull request with a teammate's written review. **Reason:** branches and PRs exist for every phase, but no PR has a written teammate review; PRs #6 to #13 were merged by the owner with an admin override. Musa and Ali must review before submission.
+- [ ] Every phase: feature/\* or bugfix/\* branch, merged by pull request with a teammate's written review. **Reason:** every phase has a branch and a PR, and Ali and Musa reviewed all of them (#6 to #28) in writing, but only after the owner had merged them with an admin override. Of the later PRs, #30, #31 and #36 were approved before the merge. See git-history.md.
 - [x] Every phase: atomic commits with clear messages and a phase tag. (Tags phase-0 to phase-8 on the merge commits.)
 - [x] P9: docs/course/version-control.md compares SVN with Git.
 
@@ -48,9 +48,9 @@ Tick an item only when its evidence exists in the repository. P means build phas
 - [x] P4: the policy tree is evaluated recursively.
 
 **Week 8: debugging (bug fix sprint)**
-- [x] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix. (BUG-1 to BUG-8; BUG-4 and BUG-5 were found by the soak runs in phase 9, BUG-6 to BUG-8 by reading the code.)
-- [ ] P2 onward: a failing test is committed before each fix, on a bugfix/\* branch. **Reason:** done for BUG-4 (393b4f0, then 71b7ea4, on bugfix/claim-scan-holds-db-lock) and BUG-5 (9281519, then b1153d6, on bugfix/bug5-checkrep-scan). BUG-2's failing test was committed before its fix (8622740, then 1e6b012), but on the phase 8 feature branch; BUG-1 and BUG-3 were caught before their code was first committed.
-- [ ] By P8: at least two non-trivial real bugs are localized with runtime assertions. **Reason:** eight real bugs are logged, but they were localized by a timing harness, failing JUnit assertions, thread dumps and code reading, not by a runtime assert or checkRep firing. BUG-5 was inside a checkRep, but as a cost problem, not a failed assertion. We did not invent any.
+- [x] P2 onward: docs/course/bugs.md records symptom, reproduction, location, cause and fix. (BUG-1 to BUG-17; BUG-4 and BUG-5 were found by the soak runs in phase 9, BUG-6 to BUG-9 by reading the code, BUG-10 and BUG-17 while preparing the demo, BUG-11 to BUG-16 in peer review.)
+- [ ] P2 onward: a failing test is committed before each fix, on a bugfix/\* branch. **Reason:** done for BUG-6 to BUG-15 and BUG-17, for BUG-4 (393b4f0, then 71b7ea4, on bugfix/claim-scan-holds-db-lock) and BUG-5 (9281519, then b1153d6, on bugfix/bug5-checkrep-scan). BUG-2's failing test was committed before its fix (8622740, then 1e6b012), but on the phase 8 feature branch; BUG-1 and BUG-3 were caught before their code was first committed, and BUG-16 is in the demo scripts, which have no automated test.
+- [ ] By P8: at least two non-trivial real bugs are localized with runtime assertions. **Reason:** seventeen real bugs are logged, but they were localized by a timing harness, failing JUnit assertions, thread dumps and code reading, not by a runtime assert or checkRep firing. BUG-5 was inside a checkRep, but as a cost problem, not a failed assertion. We did not invent any.
 
 **Week 10: abstraction and abstract data types**
 - [x] P2 and P3: each ADT lists its creators, producers, observers and mutators.
@@ -88,11 +88,11 @@ Tick an item only when its evidence exists in the repository. P means build phas
 **Week 16: little languages and team version control**
 - [x] P4: docs/course/little-language.md explains why the policy language exists, its syntax and meaning.
 - [x] P5: the engine executes syntax tree actions against the live stream (code as data).
-- [ ] Every phase: each member commits under their own account and reviews others. **Reason:** all commits so far are from the owner's account; the other members have not committed or reviewed yet.
+- [ ] Every phase: each member commits under their own account and reviews others. **Reason:** all three members have commits on main and Ali and Musa have reviewed the others' work, but only from the last week on, not in every phase.
 - [x] P9: docs/course/git-history.md shows git log --graph, git blame and the merged pull requests.
 
 **Week 17: revision and presentation**
 - [x] P9: docs/course/concept-mapping.md gives the reasoning behind every concept.
-- [ ] P9: slides, live agent demo and backup video are ready. **Reason:** slide outline and demo script are in docs/demo/ and the offline demo was run once; the slides themselves, the live (Part B) rehearsal and the backup video need the team.
+- [ ] P9: slides, live agent demo and backup video are ready. **Reason:** the slides and the demo script are in docs/demo/, the offline demo was run once, and the live agent opened a real fix pull request on the demo repository on 17 December. The rehearsals and the backup video need the team.
 - [ ] P9: each member can answer viva questions on every week. **Reason:** the question bank is in docs/demo/viva-questions.md; practice (T9.6) has not happened yet.
 - [x] P9: every unticked item has a written reason.

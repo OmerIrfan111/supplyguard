@@ -180,16 +180,16 @@ const TOPICS = [
   ["1", "Behaviour diagrams", "Sequence diagram of UC-1, activity diagram of FixPrFlow and state diagram of an event, drawn in phase 9 from the finished code (docs/uml/behaviour.md)", "LATER"],
   ["2", "Static checking", "pom.xml fails the build on compiler warnings (-Xlint), SpotBugs and doclint. Real catch in phase 8: DailyReport getters returned their own fields (EI_EXPOSE_REP), fixed with copies", "START"],
   ["2", "Test design", "Each test class lists partitions and boundaries, e.g. SeverityCalculatorTest (6.9, 7.0, 8.9, 9.0); @Tag blackbox and whitebox; tests committed before code. 4 classes got their partition comments later, in phase 9", "START"],
-  ["3", "Unit tests, review", "All 406 tests run offline against mocks: MockGitHub, MockLlmClient, RecordingAdapter. Docker tests are opt-in. docs/course/review-checklist.md", "START"],
+  ["3", "Unit tests, review", "All 468 tests run offline against mocks: MockGitHub, MockLlmClient, RecordingAdapter. Docker tests are opt-in. docs/course/review-checklist.md", "START"],
   ["3", "Version control", "Feature and bugfix branches with small commits from the start. The phase tags phase-0 to phase-8 were added afterwards, in phase 9", "LATER"],
-  ["3", "Teammate reviews", "Every phase has a pull request, but none has a written review by Musa or Ali yet. They must review before submission", "TEAM"],
+  ["3", "Teammate reviews", "Ali and Musa reviewed #6 to #28 in writing, with AI-written drafts, but after the merge. Of the later ones only #30, #31 and #36 were approved first", "PART"],
   ["4", "Specifications", "@param, @return, @throws, @requires and @ensures on every public method; ContractTagsTest fails the build if one is missing. VersionRange.contains is specified declaratively", "START"],
   ["5", "Assertions", "assert checkRep() for invariants; Checks throws on bad outside input; tests and service run with -ea; event, repository and finding IDs in the log context", "START"],
   ["6", "Mutability", "Records such as TelemetryRecord and Finding copy lists in their constructors and return unmodifiable views; ImmutabilityTest tries to change them; AliasingTest shows a leak, then the fix", "START"],
   ["7", "Recursion", "DependencyGraph.findPath with recursive helper search (visited set, depth limit); RequirementsParser.read follows nested -r files with cycle detection; ExprOps.evaluate walks the policy tree", "START"],
-  ["8", "Bug log", "docs/course/bugs.md from BUG-1 (phase 2) to BUG-5 (phase 9), each with symptom, reproduction, location, cause and fix", "START"],
-  ["8", "Failing test before fix", "EventQueueTest.bug4_... and bug5_... were committed before their fixes, on bugfix branches. Not for earlier bugs: BUG-1 and BUG-3 were caught before their code was first committed", "PART"],
-  ["8", "Bugs found by asserts", "No real bug has made an assert fail: all five were found by tests, timing and thread dumps. We did not make one up to tick the box", "NO"],
+  ["8", "Bug log", "docs/course/bugs.md from BUG-1 (phase 2) to BUG-17 (phase 9), each with symptom, reproduction, location, cause and fix", "START"],
+  ["8", "Failing test before fix", "Done from BUG-4 on, on bugfix branches. Not for BUG-1 and BUG-3 (caught before their code was first committed) or BUG-16 (a script with no automated test)", "PART"],
+  ["8", "Bugs found by asserts", "No real bug has made an assert fail: all 17 were found by tests, timing, thread dumps, live runs and code review. We did not make one up to tick the box", "NO"],
   ["10", "Abstract data types", "Version, VersionRange, DependencyGraph, RepoState, RepoGrid and EventQueue each list creators, producers, observers and mutators; clients use only those operations", "START"],
   ["11", "AF, RI, rep exposure", "Each ADT documents AF and RI; private checkRep asserted on entry and exit; RepoGrid.snapshot returns copies; RepoStateRepTest corrupts the rep and checkRep trips", "START"],
   ["12", "Recursive types, regex", "Expr = Not | And | Or | Compare, with ExprOps evaluate, toText and fieldsUsed; parse(toText(t)) = t in PolicyLanguageTest; AdvisoryExtractor regexes use named groups", "START"],
@@ -197,9 +197,9 @@ const TOPICS = [
   ["14", "Parse trees, errors", "AstBuilder (a visitor) builds Expr; ChannelCollector (a listener) collects channels; PolicyCompiler reports line and column; PolicyHolder.reload keeps the old policy on error", "START"],
   ["15", "Concurrency", "Engine inbox (LinkedBlockingQueue) and Dispatcher pass messages; EventQueue.claim under one lock; RepoGrid fair lock; PolicyHolder AtomicReference; ClaimRaceTest, EngineConcurrencyTest", "START"],
   ["16", "Little language", "EventProcessor.handle reads the policy once per event; PolicyEvaluator walks its tree; CommandExecutor runs the chosen commands; Service.reloadPolicy swaps rules without a restart", "START"],
-  ["16", "Team version control", "git-history.md shows the graph, blame and pull requests, but every commit is from Omer's account. Musa and Ali must commit their own work", "TEAM"],
+  ["16", "Team version control", "git-history.md shows the graph, blame and pull requests. All three members have commits on main; Ali and Musa only from the last week on", "LATER"],
   ["17", "Concept mapping", "docs/course/concept-mapping.md, written in phase 9 after the code, maps each topic to its classes and tests and gives the reasons", "LATER"],
-  ["17", "Slides, demo, video", "This deck and the offline demo (simulate with the dashboard) are ready. The live GitHub demo and the backup video still need the team", "PART"],
+  ["17", "Slides, demo, video", "This deck and the offline demo (simulate with the dashboard) are ready. The live agent opened a real fix pull request (supplyguard-demo #11). Rehearsals and the backup video still need the team", "PART"],
   ["17", "Viva practice", "The question bank is in docs/demo/viva-questions.md; each member still has to practise", "TEAM"],
 ];
 {
@@ -215,7 +215,7 @@ const TOPICS = [
     text(s, label, { x: x + 0.18, y: 2.8, w: 1.8, h: 0.45, fontSize: 15, bold: true });
     text(s, meaning, { x: x + 0.18, y: 3.25, w: 1.8, h: 1.3, fontSize: 13 });
   });
-  text(s, TOPICS.length + " topics from weeks 1 to 17. We wrote all the code ourselves, so \"from the start\" and \"added later\" refer to our own code.",
+  text(s, TOPICS.length + " topics from weeks 1 to 17. Here \"from the start\" and \"added later\" say when each part joined the code.",
     { x: 0.85, y: 5.0, w: 11.6, h: 0.75, fontSize: 15, bold: true });
   text(s, "Next: one slide per topic, in simple words, with where it lives in our code. The full table of all " + TOPICS.length + " rows is at the end of the deck.",
     { x: 0.85, y: 5.8, w: 11.6, h: 0.7, fontSize: 14 });
@@ -265,13 +265,13 @@ const TOPIC_SLIDES = [
     file: "decider/SeverityCalculatorTest.java",
     code: ["/**", " * Partitions. score band: below 4, 4 to 6.9,", " * 7 to 8.9, 9 to 10; reachability: reachable,", " * unknown, not reachable; score source:",
       " * advisory, NVD, label, none. Boundary values:", " * 0, 3.9, 4.0, 6.9, 7.0, 8.9, 9.0, 10.", " */", "@Tag(\"blackbox\")", "class SeverityCalculatorTest {"],
-    where: ["src/test/java/io/supplyguard: 65 test classes, each with partitions", "@Tag(\"blackbox\") and @Tag(\"whitebox\") on every class", "docs/course/validation.md: verification and validation, separately"],
+    where: ["src/test/java/io/supplyguard: 72 test classes, each with partitions", "@Tag(\"blackbox\") and @Tag(\"whitebox\") on every class", "docs/course/validation.md: verification and validation, separately"],
   },
   {
     week: "3", title: "Unit testing", chips: [["START", "From the start"]],
     simple: "Test each small piece on its own, quickly and repeatably, without the internet or real accounts.",
     how: [
-      "406 tests run on every build, on Linux and Windows.",
+      "468 tests run on every build, on Linux and Windows.",
       "Fake services stand in for real ones: MockGitHub, MockLlmClient and RecordingAdapter.",
       "No test calls real GitHub, Slack or an AI model. The Docker tests run only when asked.",
     ],
@@ -283,13 +283,13 @@ const TOPIC_SLIDES = [
   },
   {
     week: "3, 16", title: "Version control and reviews", size: 30,
-    chips: [["START", "Branches and PRs: from the start"], ["LATER", "Phase tags: added later"], ["TEAM", "Reviews: not yet"]],
+    chips: [["START", "Branches and PRs: from the start"], ["LATER", "Phase tags: added later"], ["PART", "Reviews: after the merge"]],
     simple: "Git keeps every version of the code. Each change goes on its own branch and a teammate checks it before it joins the main code.",
     how: [
       "One branch per phase or fix (feature/..., bugfix/...), with small commits and a pull request each.",
-      "CI builds and tests every pull request. For BUG-4 and BUG-5 the history shows the test committed before the fix.",
+      "CI builds and tests every pull request. For almost every bug the history shows the test committed before the fix.",
       "Added later: the tags phase-0 to phase-8, in phase 9.",
-      "Not yet: written reviews by Musa and Ali, and commits from their own accounts.",
+      "Ali and Musa reviewed the merged pull requests afterwards, which found six more bugs (BUG-11 to BUG-16).",
     ],
     file: "git log --oneline --graph (main)",
     code: ["*   1b11baa Merge pull request #17 from ...", "|\\", "| * 01a38ac docs: log BUG-4 with reproduction...", "| * 71b7ea4 fix(store): index events so a claim...",
@@ -357,15 +357,15 @@ const TOPIC_SLIDES = [
     week: "8", title: "Debugging", chips: [["START", "Bug log: from the start"], ["PART", "Test before fix: partly"], ["NO", "Found by an assert: not implemented"]],
     simple: "When something goes wrong: reproduce it, find where it happens, understand why, fix it, and keep a test so it never comes back.",
     how: [
-      "bugs.md records five real bugs, each with symptom, reproduction, location, cause and fix.",
+      "bugs.md records 17 real bugs, each with symptom, reproduction, location, cause and fix.",
       "BUG-4 and BUG-5 came from a 2-hour test run that slowed down. Thread dumps showed which database query held the lock.",
-      "For both, a failing test was committed first, then the fix, on a bugfix branch. Earlier bugs did not get that.",
+      "From BUG-4 on, a failing test came first, then the fix, on a bugfix branch (except BUG-16, a script).",
       "Not implemented: no real bug ever made an assert fail, and we did not invent one.",
     ],
     file: "store/Database.java (the BUG-5 fix)",
     code: ["// BUG-5: EventQueue.checkRep runs before and", "// after every queue call; with this index its", "// attempts check looks up two ranges instead", "// of reading every stored event.",
       "\"CREATE INDEX IF NOT EXISTS events_by_attempts\"", "    + \" ON events(attempts)\"", "", "// before: 45 ms per check (SCAN events)", "// after:  0.23 ms (MULTI-INDEX OR)"],
-    where: ["docs/course/bugs.md: BUG-1 to BUG-5", "store/EventQueueTest: bug4_... and bug5_... (tests written first)", "scripts/soak.ps1: the long test run that found BUG-4 and BUG-5"],
+    where: ["docs/course/bugs.md: BUG-1 to BUG-17", "store/EventQueueTest: bug4_... and bug5_... (tests written first)", "scripts/soak.ps1: the long test run that found BUG-4 and BUG-5"],
   },
   {
     week: "10", title: "Abstract data types", chips: [["START", "From the start"]],
@@ -545,9 +545,9 @@ TOPIC_SLIDES.forEach((t) => {
   const s = pres.addSlide({ masterName: "PINK" });
   frame(s, "Quality evidence");
   const stats = [
-    [K.teal, "406", "tests, all passing"],
-    [K.yellow, "89.7%", "line coverage"],
-    [K.purple, "75.6%", "branch coverage"],
+    [K.teal, "468", "tests, all passing"],
+    [K.yellow, "90.0%", "line coverage"],
+    [K.purple, "76.0%", "branch coverage"],
     [K.green, "~1 s", "to decide on 200 dependencies"],
   ];
   stats.forEach(([c, big, lab], i) => {
@@ -558,7 +558,7 @@ TOPIC_SLIDES.forEach((t) => {
   });
   const extra = ["CI on Linux and Windows for every pull request", "SpotBugs, compiler warnings as errors, CodeQL, secret scans", "No real GitHub, LLM or Slack call in any test"];
   text(s, bullets(extra, 15), { x: 0.85, y: 4.55, w: 11.6, h: 2.2 });
-  s.addNotes("Numbers from mvnw verify and JaCoCo on 12 December 2026.");
+  s.addNotes("Numbers from mvnw verify and JaCoCo on 17 December 2026.");
 }
 
 // ---- Long runs -------------------------------------------------------------
@@ -612,8 +612,8 @@ TOPIC_SLIDES.forEach((t) => {
     r("tree-sitter parsing", "Our own source lexer for reachability", "Its Java bindings need native code; a lexer finds imports and calls and is fully testable"),
     r("Javalin web server", "The JDK's built-in HttpServer", "Two small servers do not justify a dependency"),
     r("NVD advisory feed", "Not built: GitHub advisories only", "Deferred; GitHub advisories already carry CVSS scores"),
-    r("Live push and real alerts", "Not run yet; every test uses mocks", "Needs a real token and a demo repository"),
-    r("85% branch coverage", "75.6%", "Lowest in the GitHub and Docker error paths"),
+    r("Live GitHub and real alerts", "A real, tested fix pull request was opened; real alerts not sent yet", "Alerts need an alert repository or a Slack address"),
+    r("85% branch coverage", "76.0%", "Lowest in the GitHub and Docker error paths"),
   ];
   s.addTable(rows, {
     x: 0.85, y: 1.65, w: 11.6, colW: [3.0, 3.9, 4.7],
