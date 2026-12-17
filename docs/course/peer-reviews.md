@@ -428,5 +428,8 @@ These are the suggestions that matter most. None of them is fixed by the review 
 | #12 | Sandbox images are floating tags, in `DockerTestRunner.defaults` (`node:22-alpine`, `python:3.12-slim`) and in `config.example.yaml` | Pin by digest, as #26 did for Semgrep (`SemgrepScanner.java:40`) |
 | #22 | No test expects the dashboard's 421 reply for a foreign `Host`, yet `docs/security-review.md` line 35 cites `DashboardServerTest` and `DashboardReposTest` as evidence | Add a test with a foreign `Host` header, or correct the evidence column |
 | #7 | GitHub Actions are referenced by tag, not by commit SHA | Pin by SHA; Dependabot keeps them current |
+| #28 | `check_log` blocks UPDATE but not DELETE, although it is called append-only (`audit` has both triggers) | Add `check_log_no_delete` and a test |
+| #27 | Code findings on every page has no test; only the alert-channel fix has one | Add a `DashboardReposTest` case for a project with code findings and no library problems |
+| #23 | The database and reports folder are relative to the current folder, so another folder gives an empty dashboard | Document it, or use one fixed folder |
 | #15 | `scripts/soak.ps1` runs only on Windows | Add `scripts/soak.sh` |
 | #20 | Test counts and coverage are typed into the slides by hand | Read them from the Surefire report |
