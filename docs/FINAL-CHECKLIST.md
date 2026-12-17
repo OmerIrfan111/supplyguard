@@ -40,7 +40,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.11 Thread safety: locks, atomics, and leases claimed inside `BEGIN IMMEDIATE` transactions; a naive race and its fix (`ClaimRaceTest`); a lock order for every shared class.
 - [x] 2.12 The DSL engine executes AST actions against the live stream (code as data).
 - [x] 2.13 `feature/*` and `bugfix/*` branches, atomic commits and phase tags `phase-0` to `phase-8`.
-- [ ] 2.14 Merged pull requests with documented peer reviews. **Done for Ali:** written reviews of the 14 merged pull requests #6 to #21 are posted on GitHub and logged in `docs/course/peer-reviews.md`, and Ali's commits are on `feature/peer-reviews-ali`. **Open, Musa:** a written review of the same pull requests and at least one commit under Musa's own account.
+- [ ] 2.14 Merged pull requests with documented peer reviews. **Done for Ali:** written reviews of the 21 merged pull requests #6 to #28 are posted on GitHub and logged in `docs/course/peer-reviews.md`, and Ali's commits are on `feature/peer-reviews-ali`. **Open, Musa:** a written review of the same pull requests and at least one commit under Musa's own account.
 
 ## 3. Dashboard (operator view)
 
@@ -81,7 +81,7 @@ These need people, so they cannot be done in the repository alone.
 
 | Task | Who | Notes |
 | --- | --- | --- |
-| Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md`. Ali: done (#6 to #21, see `docs/course/peer-reviews.md`). Musa: open |
+| Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md`. Ali: done (#6 to #28, see `docs/course/peer-reviews.md`). Musa: open |
 | One real commit each under their own account | Musa, Ali | For example, proofreading a course note on a `feature/*` branch. Ali: done on `feature/peer-reviews-ali`. Musa: open |
 | Install from the README on a clean machine (T9.1) | A teammate | Note anything unclear in the README |
 | Edit the SRS PDF to version 1.1 | Team | Changes listed in `docs/srs-1.1-changes.md` |
