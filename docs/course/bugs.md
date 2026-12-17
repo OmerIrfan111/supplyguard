@@ -294,9 +294,23 @@ cause and fix.
 - **Cause:** the scripts assumed that only the demo writes reports.
 - **Fix:** they delete only `data/demo.db`, which is all the demo needs.
 
+## BUG-17: the audit said an alert was sent when it was only stored (phase 8 code, found while testing the demo)
+
+- **Symptom:** the audit trail said "alert sent to SLACK" although no Slack address was set up and no
+  alert had left the computer. The overview counted ten alerts as still waiting.
+- **Reproduction:** `GitHubActionAdapterTest.bug17_anAlertIsRecordedAsWaitingForDeliveryNotAsSent`, which
+  fails before the fix (`f4b6f65`).
+- **Location:** `GitHubActionAdapter.perform`. Found by comparing the audit rows with the alert
+  counts on the dashboard after a real run, not by an `assert`.
+- **Cause:** the text was written before the outbox existed. Since phase 8 the adapter only stores the
+  alert; `OutboxDispatcher` delivers it later.
+- **Fix:** the audit row now says "alert stored for delivery to SLACK". Rows written earlier keep the
+  old text, because the audit trail cannot be changed.
+
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
 assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions
-(JUnit), BUG-4 and BUG-5 by timing and thread dumps, BUG-6 to BUG-9 by reading the code, not by a `checkRep()` or `assert` firing
+(JUnit), BUG-4 and BUG-5 by timing and thread dumps, BUG-6 to BUG-17 by
+reading the code, a real run or peer review, not by a `checkRep()` or `assert` firing
 at run time. BUG-5 was inside a `checkRep`, but it was a cost problem, not a failed assertion. We do not invent more: if a
 `checkRep()` assertion catches a real bug before submission, record it here.
