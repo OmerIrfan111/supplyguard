@@ -133,6 +133,20 @@ cause and fix.
     minute) from the first ten minutes to the last.
   - Memory stayed flat: median 255 MB, 95th percentile 287 MB, over 106 samples.
 
+## BUG-11: rows of the check history could be deleted (dashboard code, found in peer review)
+
+- **Symptom:** none seen in use. The check history is described as append-only, but
+  `DELETE FROM check_log` succeeded. No SupplyGuard code deletes from it.
+- **Reproduction:** `CheckLogTest.bug11_rowsCannotBeDeleted`, committed before the fix
+  (`412df41`). It failed because nothing was thrown.
+- **Location:** the table definitions in `Database`. It was found in Ali's review of #28, not by an
+  `assert`.
+- **Cause:** the `audit` table has one trigger against updates and one against deletes. Only the
+  first was copied for `check_log`, and its test tried only an update.
+- **Fix:** a second trigger refuses deletes. It is also added to existing databases when they are
+  opened.
+- **Lesson:** when a class promises two things, test both.
+
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
 assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions
