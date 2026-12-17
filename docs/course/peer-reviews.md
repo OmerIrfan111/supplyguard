@@ -379,6 +379,23 @@ link under each heading goes to it.
 2. A digest written in a Java string is not seen by Dependabot: `.github/dependabot.yml` watches the `docker` ecosystem in `/`, which reads the `Dockerfile` and compose file only. The scanner will therefore not be updated automatically. A line in the README ("bump the version and digest together, when") would help.
 3. The test checks that a digest is present, not that it is the digest of version 1.188.0. That is fine, since Docker refuses a wrong pair at run time, but a real run is the only proof.
 
+## #27: Show code findings on every page, explain kept alerts, new demo script
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/27#pullrequestreview-6386703895)
+
+**Verdict:** would approve, with one test missing.
+
+**Checked:** tests, description against code, the demo script.
+
+**What is good**
+- `/api/repos` now reports `alertChannels`, and `fr18_thePageIsToldWhichAlertChannelsAreSetUp` checks the three cases: read-only dashboard (null), no channel set up (empty list) and Slack set up.
+- Explaining why alerts are kept when no channel exists removes a real source of confusion, and the demo script is rewritten for the app as it is, with a troubleshooting table and the simulator on port 8090 so it does not clash with the real app on 8080.
+
+**Suggestions**
+1. The main fix, code findings counted on every page (Problems page, tile and the "N security problems in M projects" line), has no new test. The only test added in this PR is the alert-channel one. A project with code findings and no library problems is exactly the case that was wrong; one `DashboardReposTest` case would stop it coming back.
+2. `docs/demo/demo-script.md` depends on two public repositories (`anxolerd/dvpwa`, `snyk-labs/nodejs-goof`) staying as they are, and on a rule set that is not pinned (see the review of #25). Please say in the script to check both projects the day before the demo.
+3. The PR bundles two fixes and a rewritten script. They are small, but separate PRs would have made each easier to review.
+
 ## Open follow-ups from the reviews
 
 These are the suggestions that matter most. None of them is fixed by the review commits.
