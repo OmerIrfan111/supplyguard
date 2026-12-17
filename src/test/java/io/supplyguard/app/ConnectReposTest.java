@@ -139,8 +139,7 @@ class ConnectReposTest {
             assertTrue(s.awaitIdle(Duration.ofSeconds(30)));
             assertEquals(1, gh.pullRequests().size(), "a fix is proposed for the new repository");
             assertEquals("me/py", gh.pullRequests().get(0).repo());
-            assertEquals(DockerTestRunner.PYTHON_IMAGE, testsRun.get(0).image());
-            assertEquals("pytest -q", testsRun.get(0).run());
+            assertEquals(DockerTestRunner.defaults(Ecosystem.PYPI), testsRun.get(0));
         }
     }
 

@@ -133,6 +133,27 @@ cause and fix.
     minute) from the first ten minutes to the last.
   - Memory stayed flat: median 255 MB, 95th percentile 287 MB, over 106 samples.
 
+## BUG-10: no fix could pass its tests in a Python project connected from the dashboard (dashboard code, found while preparing the demo)
+
+- **Symptom:** the demo repository got ten issues but no fix pull request. Its critical issue
+  said "No upgrade could be opened: 2026.10.18: tests failed in 32 s", yet the same tests
+  passed by hand.
+- **Reproduction:** running the two commands in Docker the way SupplyGuard does gave
+  `pytest: not found` (exit 127). In the code:
+  `ConnectReposTest.bug10_whatTheUsualPythonTestsInstallIsStillThereForTheTestRun`, committed
+  before the fix (`d8138ea`).
+- **Location:** `Service.usualTests`. It was found by reading the issue on GitHub and running
+  the commands by hand, not by an `assert`.
+- **Cause:** installing and testing run in two containers that share only `/work`.
+  `pip install` put the packages in the first container, which was deleted before the tests
+  started. The test runner had correct Python settings of its own, but connecting a repository
+  used a second, different copy. npm was not affected, because `node_modules` is in `/work`.
+- **Fix:** connecting a Python repository now uses the test runner's own settings. The example
+  configuration file and the hints on the connect form had the same mistake and are corrected.
+  Repositories connected earlier keep their old settings, so disconnect and connect them again.
+- **Lesson:** keep one copy of a default, and run it once for real. The tests fake Docker, so
+  none of them could see that the commands did not work.
+
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
 assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions
