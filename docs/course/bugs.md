@@ -297,7 +297,7 @@ cause and fix.
 ## BUG-17: the audit said an alert was sent when it was only stored (phase 8 code, found while testing the demo)
 
 - **Symptom:** the audit trail said "alert sent to SLACK" although no Slack address was set up and no
-  alert had left the computer. The overview counted ten alerts as still waiting.
+  alert had left the computer. The overview showed ten messages still waiting.
 - **Reproduction:** `GitHubActionAdapterTest.bug17_anAlertIsRecordedAsWaitingForDeliveryNotAsSent`, which
   fails before the fix (`f4b6f65`).
 - **Location:** `GitHubActionAdapter.perform`. Found by comparing the audit rows with the alert
