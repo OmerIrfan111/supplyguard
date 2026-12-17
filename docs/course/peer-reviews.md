@@ -291,6 +291,24 @@ link under each heading goes to it.
 2. The 44 px target rule for `.explain summary` and `.seg` applies only at 860 px and below. That is fine for touch phones; a tablet in landscape is wider than 860 px, uses touch, and does not get it.
 3. There is no automated check for any of this. A short manual checklist in `DESIGN.md` (what to test at which width, with and without reduced motion) would make the next polish round repeatable.
 
+## #22: Connect projects from the dashboard; find new commits without a webhook
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/22#pullrequestreview-6386700638)
+
+**Verdict:** would approve, with the follow-ups below.
+
+**Checked:** safety (untrusted input, CSRF, rebinding), failing fast, tests (from the description), description against code.
+
+**What is good**
+- The guards on the new POST endpoints are in the code as described: a wrong `Origin` gets 403, a body that is not JSON gets 415, and a body over `MAX_BODY_BYTES` (4,096) gets 413 (`DashboardServer.java`, lines 230 to 242). A request whose `Host` is not the dashboard's own address gets 421 (line 189).
+- A commit found by the 2-minute check and the same commit delivered by a webhook get the same queue key (`"push-" + sha` in `Service.check` and in `WebhookServer`), so it is analysed once.
+- Links on the page are limited to `https://github.com/...` (`DashboardData.GITHUB_URL`), and "not yet run against real GitHub" is stated openly.
+
+**Suggestions**
+1. No test expects the 421 for a foreign `Host` (a search of `src/test` for `421` and "Wrong host" finds nothing), yet `docs/security-review.md` cites `DashboardServerTest` and `DashboardReposTest` as evidence for the Host check. Please add a test with a foreign `Host`, or correct the evidence column.
+2. `Service.check` records the new head (`watched.recordCheck`) before it queues the event (`queue.enqueue`). If storing the event fails, or the process stops in between, that commit is not scanned until a newer commit arrives or someone presses Scan now. Musa's branch `bugfix/lost-reports-alerts-commits` already reproduces and fixes this as BUG-8.
+3. Each project costs two GitHub calls every 2 minutes (`defaultBranch` and `branchHead`), and the default branch rarely changes. Caching it would halve the calls. When GitHub's rate limit is reached, `readError` only shows a message, and the next try is again 2 minutes later, with no back-off. (As far as I know a personal token is limited to 5,000 requests an hour; that is from the GitHub documentation, not from this repo.)
+
 ## Open follow-ups from the reviews
 
 These are the suggestions that matter most. None of them is fixed by the review commits.
