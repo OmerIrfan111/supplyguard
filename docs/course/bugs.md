@@ -231,6 +231,69 @@ cause and fix.
   opened.
 - **Lesson:** when a class promises two things, test both.
 
+## BUG-12: a package imported under another name was called unused (phase 6 code, found in peer review)
+
+- **Symptom:** pycryptodome is imported as `Crypto`. SupplyGuard looked for `import pycryptodome`,
+  found none and called the package not reachable. Even a critical hole then became low severity
+  and was only logged.
+- **Reproduction:** `ReachabilityAnalyzerTest.bug12_aPackageImportedUnderAnotherNameIsNotCalledUnused`,
+  committed before the fix (`abde6fb`).
+- **Location:** `ReachabilityAnalyzer.pythonModule`. Musa found it by reading the code in the review
+  of #9, not by an `assert`.
+- **Cause:** a short list held the packages whose module has another name. For every other package
+  the module name was a guess, but the result was treated as certain.
+- **Fix:** the list is longer, and a second list names common packages whose module has the same
+  name. For any other package, finding no import now gives "unknown", which the default policy
+  does not ignore. Some unused packages will therefore be reported that were not before.
+- **Lesson:** a guess must not lead to the answer "safe".
+
+## BUG-13: links in GitHub alerts did not work (phase 8 code, found in peer review)
+
+- **Symptom:** the ticket link in a "Fix failed" alert was shown as `https[:]//github.com/...`.
+- **Reproduction:** `NotifierTest.bug13_linksToOurOwnTicketsAndPullRequestsWorkInGitHubAlerts`,
+  committed before the fix (`b35953a`).
+- **Location:** `GitHubIssueNotifier.send`. Musa found it by reading the code in the review of #13,
+  not by an `assert`.
+- **Cause:** the whole message is cleaned as untrusted text, and cleaning breaks every link,
+  including SupplyGuard's own.
+- **Fix:** after cleaning, only links to an issue or a pull request on github.com are restored. All
+  others stay broken on purpose.
+
+## BUG-14: a code check interrupted by a stop was never done (dashboard code, found in peer review)
+
+- **Symptom:** if SupplyGuard stopped during a code check, the project stayed "running", or showed a
+  failure, until a new commit arrived or someone pressed Scan now.
+- **Reproduction:** `CodeChecksTest.bug14_aCheckInterruptedByAStopIsDoneAtTheNextStart`, committed
+  before the fix (`95327e8`).
+- **Location:** `CodeScanFlow` and `CodeScans`. Musa found it by reading the code in the review of
+  #25, not by an `assert`.
+- **Cause:** the next start saw that this commit already had a check and did not look at whether
+  the check had finished. Stopping normally also stored the interruption as a failure.
+- **Fix:** a stop is no longer stored as a failure, and checks still marked running are forgotten
+  at start-up, so the first look at the project does them again.
+
+## BUG-15: a failed library check was missing from the History page (dashboard code, found in peer review)
+
+- **Symptom:** when a library check failed, for example because GitHub's advisories could not be
+  read, the History page showed nothing.
+- **Reproduction:** `CodeChecksTest.bug15_aLibraryCheckThatFailsIsListedInTheHistory`, committed
+  before the fix (`76f2824`).
+- **Location:** `Service.logged`. Musa found it by reading the code in the review of #28, not by an
+  `assert`.
+- **Cause:** the check was recorded after the work, and an exception skipped that line.
+- **Fix:** a failure is recorded as "Could not check" and then passed on, so it is still retried.
+  Each failed try is one line, at most five for one commit.
+
+## BUG-16: resetting the demo deleted real daily reports (phase 9 script, found in peer review)
+
+- **Symptom:** `reset-demo.ps1` and `reset-demo.sh` deleted the whole `reports` folder, which also
+  holds the reports of the real service.
+- **Reproduction:** by hand: put a file in `reports`, run the script, and the file is gone. There is
+  no automated test for the scripts.
+- **Location:** both scripts. Musa found it by reading them in the review of #14.
+- **Cause:** the scripts assumed that only the demo writes reports.
+- **Fix:** they delete only `data/demo.db`, which is all the demo needs.
+
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
 assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions

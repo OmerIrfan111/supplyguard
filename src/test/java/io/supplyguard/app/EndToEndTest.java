@@ -437,7 +437,11 @@ class EndToEndTest {
                 s.enqueue(push(gh));
                 assertTrue(s.awaitIdle(Duration.ofMinutes(2)));
                 millis.add(Duration.ofNanos(System.nanoTime() - start).toMillis());
-                assertEquals(200, new AuditStore(db).list(1000).size());
+                assertEquals(
+                        200,
+                        new AuditStore(db)
+                                .list(1000).stream().map(r -> r.findingId()).distinct().count(),
+                        "every finding is decided");
             }
         }
         System.out.println("T8.8 decision times (ms) for 200 dependencies: " + millis);

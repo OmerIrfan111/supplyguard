@@ -32,7 +32,8 @@ The rules are applied in order:
    UNKNOWN.
 4. `getattr` on the module: UNKNOWN.
 5. Imported, but no vulnerable function is referenced: NOT_REACHABLE.
-6. Never imported: NOT_REACHABLE.
+6. Never imported: NOT_REACHABLE if the module name is known, else UNKNOWN. A Python package may have
+   another module name (pycryptodome is imported as `Crypto`), and only common ones are listed.
 
 `decider/ReachabilityCombiner` adds two safety rules. A transitive dependency that is never imported
 becomes UNKNOWN, because another library may call it. The model is consulted only for UNKNOWN, and it
