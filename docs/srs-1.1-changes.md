@@ -1,9 +1,10 @@
 # SRS version 1.1: change list
 
 This list records every change from *SupplyGuard SRS version 1.0* (27 November 2026,
-`docs/SRS.pdf`) to version 1.1, which describes the system as built. Edit `docs/SRS.docx` from this
-list; each row says what to change and why. The Word file holds the text of version 1.0 unchanged.
-It was rebuilt from the PDF because no editable original was found, so its layout differs a little.
+`docs/SRS.pdf`) to version 1.1, which describes the system as built (`docs/SRS-1.1.pdf`,
+editable as `docs/SRS-1.1.docx`). Each row says what changed and why. `docs/SRS.docx` holds the text
+of version 1.0 unchanged. It was rebuilt from the PDF because no editable original was found, so its
+layout differs a little.
 
 **Team (title page):** Omer Irfan, Musa Nadeem, Ali Abdullah. Software Construction, NUST SEECS.
 
@@ -19,6 +20,7 @@ It was rebuilt from the PDF because no editable original was found, so its layou
 | C6 | Overview | Real events only | Adds a seeded telemetry simulator that feeds the same pipeline | The brief requires live simulated data streams; the demo must work offline |
 | C7 | New FR-23, UC-6; FR-1 | Repositories only in the configuration file; new commits only by webhook | Users connect, scan and disconnect repositories from the dashboard; every watched repository is checked for new commits every 2 minutes, so the webhook and relay are optional; `config.yaml` may list none | Without it the dashboard only reported; setting up a token, a webhook secret and a relay for each repository was too hard for the people it is for |
 | C8 | New FR-24 | Only dependencies were checked | Each watched repository's own code is checked with Semgrep's community rules in a locked-down Docker container, on connect, on each new commit and on Scan now; findings show on the project card with a link to the line | A project with up-to-date libraries could still have SQL injection or `eval` in its own code, and the dashboard called it "Safe" |
+| C9 | 3.3.1 User interfaces | No graphical interface is required | A web dashboard, reachable only from the computer that runs the service | Shows the live state and is where repositories are connected (C7) |
 
 ## Gaps in 1.0 and the decisions taken
 

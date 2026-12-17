@@ -11,7 +11,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 
 | Weight | Criterion | Status | Evidence |
 | --- | --- | --- | --- |
-| 10% | Idea submission and brainstorming | [x] | `docs/SRS.pdf`, `docs/course/design.md` |
+| 10% | Idea submission and brainstorming | [x] | `docs/SRS.pdf` (1.0), `docs/SRS-1.1.pdf`, `docs/course/design.md` |
 | 15% | Specifications and immutability | [x] | `ContractTagsTest`, doclint, `ImmutabilityTest`, `AliasingTest`, SpotBugs `EI_EXPOSE_REP` |
 | 10% | Testing, assertions and bug localization | [x] partly | Partitions listed in all 65 test classes, `-ea` everywhere, `docs/course/bugs.md`; see 2.6 |
 | 15% | ADT design and invariants | [x] | `adt/` with AF, RI and `assert checkRep()`; `docs/course/adts.md` |
@@ -84,7 +84,7 @@ These need people, so they cannot be done in the repository alone.
 | Review the merged pull requests in writing | Musa, Ali | Comment on what was checked, using `docs/course/review-checklist.md`. Ali: done (#6 to #21, see `docs/course/peer-reviews.md`). Musa: open |
 | One real commit each under their own account | Musa, Ali | For example, proofreading a course note on a `feature/*` branch. Ali: done on `feature/peer-reviews-ali`. Musa: open |
 | Install from the README on a clean machine (T9.1) | A teammate | Note anything unclear in the README |
-| Edit the SRS PDF to version 1.1 | Team | Changes listed in `docs/srs-1.1-changes.md` |
+| Read SRS version 1.1 before submitting it | Team | `docs/SRS-1.1.pdf` is written; changes listed in `docs/srs-1.1-changes.md` |
 | Build the slides from `docs/demo/slides.md` | Team | About 10 minutes long |
 | Record the backup demo video | Team | Follow `docs/demo/demo-script.md` |
 | Rehearse the demo twice from reset (T9.5) | Team | `scripts/reset-demo.ps1` |
