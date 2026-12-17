@@ -145,6 +145,18 @@ class ConnectReposTest {
     }
 
     @Test
+    void bug10_whatTheUsualPythonTestsInstallIsStillThereForTheTestRun() {
+        // Installing and testing run in two containers that share only the workspace.
+        MockGitHub gh = world();
+        try (Database db = Database.open(dir.resolve("p.db"), clock);
+                Service s = service(db, gh)) {
+            assertEquals(
+                    DockerTestRunner.defaults(Ecosystem.PYPI),
+                    s.connect("me/py", Optional.empty()).test().orElseThrow());
+        }
+    }
+
+    @Test
     void uc6_anNpmRepositoryGetsNodeTestsUnlessTestsAreGiven() {
         MockGitHub gh = world();
         try (Database db = Database.open(dir.resolve("n.db"), clock);
