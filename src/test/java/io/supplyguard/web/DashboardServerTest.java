@@ -34,6 +34,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Set;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -208,7 +209,7 @@ class DashboardServerTest {
             outbox.add(Channel.GITHUB, m);
             outbox.add(Channel.SLACK, m);
             outbox.add(Channel.SLACK, new Message("k2", Severity.LOW, "s", "b"));
-            List<Outbox.Pending> due = outbox.due(10);
+            List<Outbox.Pending> due = outbox.due(Set.of(Channel.values()), 10);
             outbox.sent(due.get(0).id());
             outbox.failed(due.get(1).id(), "down", Instant.now().plusSeconds(60));
             new Reports(db).claim(LocalDate.of(2026, 12, 10));

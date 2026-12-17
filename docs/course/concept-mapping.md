@@ -105,13 +105,13 @@ Paths below are relative to `src/main/java/io/supplyguard/` (code) and
 
 ### Bug fix sprint
 
-- **Where:** `docs/course/bugs.md` records five real bugs with symptom, reproduction, location,
+- **Where:** `docs/course/bugs.md` records eight real bugs with symptom, reproduction, location,
   cause and fix. BUG-4 and BUG-5 were found by the soak runs (`scripts/soak.ps1`); each has a
   failing test committed before its fix on a `bugfix/*` branch (`EventQueueTest.bug4_...`,
   `bug5_...`).
-- **Gap:** the brief asks for bugs localized *with runtime assertions*. Our five bugs were caught
-  by failing tests, a timing harness and thread dumps, not by an assertion firing. We did not
-  invent one.
+- **Gap:** the brief asks for bugs localized *with runtime assertions*. Our eight bugs were caught
+  by failing tests, a timing harness, thread dumps and code reading, not by an assertion firing.
+  We did not invent one.
 
 ---
 
