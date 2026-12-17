@@ -304,8 +304,20 @@ cause and fix.
   counts on the dashboard after a real run, not by an `assert`.
 - **Cause:** the text was written before the outbox existed. Since phase 8 the adapter only stores the
   alert; `OutboxDispatcher` delivers it later.
-- **Fix:** the audit row now says "alert stored for delivery to SLACK". Rows written earlier keep the
+- **Fix:** the audit row now says "alert stored for delivery to SLACK", and the dashboard says "Alert raised". Rows written earlier keep the
   old text, because the audit trail cannot be changed.
+
+## BUG-18: the desktop start ran without assertions (dashboard code, found while preparing the demo)
+
+- **Symptom:** none visible. Started from `start.cmd`, the program ran without `-ea`, so no `assert` and no
+  `checkRep()` was checked, although our documents said the service runs with them.
+- **Reproduction:** `AssertionsOnTest.bug18_everyCommandThatStartsTheProgramTurnsAssertionsOn`, which fails
+  before the fix (`f043e3b`) and names the line in `start.ps1` and two hints on the dashboard.
+- **Location:** `scripts/start.ps1`, last line. Found by reading it.
+- **Cause:** Java leaves assertions off unless `-ea` is given. The README, the container and the soak
+  scripts had it; the start script, written later, did not.
+- **Fix:** all of them now start with `-ea`, and the test checks every script, the container, the README and
+  the dashboard.
 
 ## Localizing two of these bugs with runtime assertions
 

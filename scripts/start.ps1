@@ -59,4 +59,4 @@ if (-not $NoBrowser) { Start-Job -ScriptBlock {
         try { Invoke-WebRequest -UseBasicParsing -TimeoutSec 2 $u | Out-Null; Start-Process $u; return } catch { Start-Sleep -Milliseconds 500 }
     }
 } -ArgumentList $url | Out-Null }
-& $java -jar target\supplyguard.jar run --dashboard $Port
+& $java -ea -jar target\supplyguard.jar run --dashboard $Port

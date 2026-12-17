@@ -180,14 +180,14 @@ const TOPICS = [
   ["1", "Behaviour diagrams", "Sequence diagram of UC-1, activity diagram of FixPrFlow and state diagram of an event, drawn in phase 9 from the finished code (docs/uml/behaviour.md)", "LATER"],
   ["2", "Static checking", "pom.xml fails the build on compiler warnings (-Xlint), SpotBugs and doclint. Real catch in phase 8: DailyReport getters returned their own fields (EI_EXPOSE_REP), fixed with copies", "START"],
   ["2", "Test design", "Each test class lists partitions and boundaries, e.g. SeverityCalculatorTest (6.9, 7.0, 8.9, 9.0); @Tag blackbox and whitebox; tests committed before code. 4 classes got their partition comments later, in phase 9", "START"],
-  ["3", "Unit tests, review", "All 471 tests run offline against mocks: MockGitHub, MockLlmClient, RecordingAdapter. Docker tests are opt-in. docs/course/review-checklist.md", "START"],
+  ["3", "Unit tests, review", "All 472 tests run offline against mocks: MockGitHub, MockLlmClient, RecordingAdapter. Docker tests are opt-in. docs/course/review-checklist.md", "START"],
   ["3", "Version control", "Feature and bugfix branches with small commits from the start. The phase tags phase-0 to phase-8 were added afterwards, in phase 9", "LATER"],
   ["3", "Teammate reviews", "Ali and Musa reviewed #6 to #28 in writing, with AI-written drafts, but after the merge. Of the later ones only #30, #31 and #36 were approved first", "PART"],
   ["4", "Specifications", "@param, @return, @throws, @requires and @ensures on every public method; ContractTagsTest fails the build if one is missing. VersionRange.contains is specified declaratively", "START"],
   ["5", "Assertions", "assert checkRep() for invariants; Checks throws on bad outside input; tests and service run with -ea; event, repository and finding IDs in the log context", "START"],
   ["6", "Mutability", "Records such as TelemetryRecord and Finding copy lists in their constructors and return unmodifiable views; ImmutabilityTest tries to change them; AliasingTest shows a leak, then the fix", "START"],
   ["7", "Recursion", "DependencyGraph.findPath with recursive helper search (visited set, depth limit); RequirementsParser.read follows nested -r files with cycle detection; ExprOps.evaluate walks the policy tree", "START"],
-  ["8", "Bug log", "docs/course/bugs.md from BUG-1 (phase 2) to BUG-17 (phase 9), each with symptom, reproduction, location, cause and fix", "START"],
+  ["8", "Bug log", "docs/course/bugs.md from BUG-1 (phase 2) to BUG-18 (phase 9), each with symptom, reproduction, location, cause and fix", "START"],
   ["8", "Failing test before fix", "Done from BUG-4 on, on bugfix branches. Not for BUG-1 and BUG-3 (caught before their code was first committed) or BUG-16 (a script with no automated test)", "PART"],
   ["8", "Bugs and assertions", "BUG-6 and BUG-8 were localized by an assert that states the broken rule, run on the old code. Added after the fixes: no assert found a bug first, and we did not pretend one did", "LATER"],
   ["10", "Abstract data types", "Version, VersionRange, DependencyGraph, RepoState, RepoGrid and EventQueue each list creators, producers, observers and mutators; clients use only those operations", "START"],
@@ -199,7 +199,7 @@ const TOPICS = [
   ["16", "Little language", "EventProcessor.handle reads the policy once per event; PolicyEvaluator walks its tree; CommandExecutor runs the chosen commands; Service.reloadPolicy swaps rules without a restart", "START"],
   ["16", "Team version control", "git-history.md shows the graph, blame and pull requests. All three members have commits on main; Ali and Musa only from the last week on", "LATER"],
   ["17", "Concept mapping", "docs/course/concept-mapping.md, written in phase 9 after the code, maps each topic to its classes and tests and gives the reasons", "LATER"],
-  ["17", "Slides, demo, video", "This deck and the offline demo (simulate with the dashboard) are ready. The live agent opened a real fix pull request (supplyguard-demo #11). Rehearsals and the backup video still need the team", "PART"],
+  ["17", "Slides, demo, video", "This deck and the offline demo (simulate with the dashboard) are ready. The live agent opened a real fix pull request (supplyguard-demo #11). The backup video is recorded. Rehearsals still need the team", "PART"],
   ["17", "Viva practice", "The question bank is in docs/demo/viva-questions.md; each member still has to practise", "TEAM"],
 ];
 {
@@ -265,13 +265,13 @@ const TOPIC_SLIDES = [
     file: "decider/SeverityCalculatorTest.java",
     code: ["/**", " * Partitions. score band: below 4, 4 to 6.9,", " * 7 to 8.9, 9 to 10; reachability: reachable,", " * unknown, not reachable; score source:",
       " * advisory, NVD, label, none. Boundary values:", " * 0, 3.9, 4.0, 6.9, 7.0, 8.9, 9.0, 10.", " */", "@Tag(\"blackbox\")", "class SeverityCalculatorTest {"],
-    where: ["src/test/java/io/supplyguard: 73 test classes, each with partitions", "@Tag(\"blackbox\") and @Tag(\"whitebox\") on every class", "docs/course/validation.md: verification and validation, separately"],
+    where: ["src/test/java/io/supplyguard: 74 test classes, each with partitions", "@Tag(\"blackbox\") and @Tag(\"whitebox\") on every class", "docs/course/validation.md: verification and validation, separately"],
   },
   {
     week: "3", title: "Unit testing", chips: [["START", "From the start"]],
     simple: "Test each small piece on its own, quickly and repeatably, without the internet or real accounts.",
     how: [
-      "471 tests run on every build, on Linux and Windows.",
+      "472 tests run on every build, on Linux and Windows.",
       "Fake services stand in for real ones: MockGitHub, MockLlmClient and RecordingAdapter.",
       "No test calls real GitHub, Slack or an AI model. The Docker tests run only when asked.",
     ],
@@ -357,7 +357,7 @@ const TOPIC_SLIDES = [
     week: "8", title: "Debugging", chips: [["START", "Bug log: from the start"], ["PART", "Test before fix: partly"], ["LATER", "Located by an assert: added later"]],
     simple: "When something goes wrong: reproduce it, find where it happens, understand why, fix it, and keep a test so it never comes back.",
     how: [
-      "bugs.md records 17 real bugs, each with symptom, reproduction, location, cause and fix.",
+      "bugs.md records 18 real bugs, each with symptom, reproduction, location, cause and fix.",
       "BUG-4 and BUG-5 came from a 2-hour test run that slowed down. Thread dumps showed which database query held the lock.",
       "From BUG-4 on, a failing test came first, then the fix, on a bugfix branch (except BUG-16, a script).",
       "Added later: asserts for the rules BUG-6 and BUG-8 broke. On the old code they stop at the faulty line.",
@@ -365,7 +365,7 @@ const TOPIC_SLIDES = [
     file: "store/Database.java (the BUG-5 fix)",
     code: ["// BUG-5: EventQueue.checkRep runs before and", "// after every queue call; with this index its", "// attempts check looks up two ranges instead", "// of reading every stored event.",
       "\"CREATE INDEX IF NOT EXISTS events_by_attempts\"", "    + \" ON events(attempts)\"", "", "// before: 45 ms per check (SCAN events)", "// after:  0.23 ms (MULTI-INDEX OR)"],
-    where: ["docs/course/bugs.md: BUG-1 to BUG-17", "store/EventQueueTest: bug4_... and bug5_... (tests written first)", "scripts/soak.ps1: the long test run that found BUG-4 and BUG-5"],
+    where: ["docs/course/bugs.md: BUG-1 to BUG-18", "store/EventQueueTest: bug4_... and bug5_... (tests written first)", "scripts/soak.ps1: the long test run that found BUG-4 and BUG-5"],
   },
   {
     week: "10", title: "Abstract data types", chips: [["START", "From the start"]],
@@ -545,7 +545,7 @@ TOPIC_SLIDES.forEach((t) => {
   const s = pres.addSlide({ masterName: "PINK" });
   frame(s, "Quality evidence");
   const stats = [
-    [K.teal, "471", "tests, all passing"],
+    [K.teal, "472", "tests, all passing"],
     [K.yellow, "90.0%", "line coverage"],
     [K.purple, "75.4%", "branch coverage"],
     [K.green, "~1 s", "to decide on 200 dependencies"],
