@@ -361,6 +361,24 @@ link under each heading goes to it.
 2. The rule set is fetched when a scan runs (`RULES = "p/default"`, and `docs/security-review.md` says the container has network "only to download rules"). So a pinned image still gives different results when the rule set changes. For a repeatable demo, consider a rules file kept in the repo.
 3. The limits `--memory=2g`, `--cpus=2` and `--pids-limit=512` are written out here and again in `DockerTestRunner`. A shared constant would keep the two sandboxes in step.
 
+## #26: Pin the Semgrep image by version and digest
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/26#pullrequestreview-6386703206)
+
+**Verdict:** would approve.
+
+**Checked:** supply-chain consistency, tests.
+
+**What is good**
+- `SemgrepScanner.IMAGE` is `semgrep/semgrep:1.188.0@sha256:6b9720fe...`, and its javadoc says that the version and the digest must be changed together.
+- `SemgrepScannerTest` asserts that the docker command contains the image and that it contains `@sha256:` (lines 127 and 128), so a later edit back to a tag fails the build.
+- Pinning by digest is the rule that the review of #12 asks for the sandbox images too; this PR applies it to the scanner.
+
+**Suggestions**
+1. The same rule still does not cover the test sandbox images (`DockerTestRunner.defaults` and `config.example.yaml` use `node:22-alpine`, `python:3.12-slim` and `node:22`).
+2. A digest written in a Java string is not seen by Dependabot: `.github/dependabot.yml` watches the `docker` ecosystem in `/`, which reads the `Dockerfile` and compose file only. The scanner will therefore not be updated automatically. A line in the README ("bump the version and digest together, when") would help.
+3. The test checks that a digest is present, not that it is the digest of version 1.188.0. That is fine, since Docker refuses a wrong pair at run time, but a real run is the only proof.
+
 ## Open follow-ups from the reviews
 
 These are the suggestions that matter most. None of them is fixed by the review commits.
