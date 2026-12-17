@@ -1,6 +1,6 @@
 # Peer reviews
 
-Written reviews of the merged pull requests #6 to #21 by Ali (GitHub account `nowayitsme-eng`),
+Written reviews of the merged pull requests #6 to #28 by Ali (GitHub account `nowayitsme-eng`),
 for FINAL-CHECKLIST item 2.14. Each review was also posted on the pull request on GitHub, and the
 link under each heading goes to it.
 
@@ -16,7 +16,9 @@ link under each heading goes to it.
   account before Ali had read them. Afterwards the assistant showed Ali each point together with
   the code behind it, and the reviews of #6 to #17 were corrected on Ali's answer, point by
   point. For #18 to #20, Ali asked the assistant to apply the remaining corrections without
-  further questions, and #21 was checked and left unchanged. Points that the code did not back up
+  further questions, and #21 was checked and left unchanged. The seven reviews of #22 to #28 were
+  written by the assistant after Ali was asked by the team to post them, from the code on `main`, and
+  posted on 17 December 2026 without Ali reading them first. Points that the code did not back up
   were corrected or removed on GitHub and on this page. Claims that come from the pull request
   description and were not checked by the assistant, such as coverage numbers, are marked as
   such. Anything Ali checked personally is not recorded here, and should be added by Ali.
