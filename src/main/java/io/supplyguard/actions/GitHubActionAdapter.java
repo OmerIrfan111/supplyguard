@@ -105,7 +105,10 @@ public final class GitHubActionAdapter implements ActionAdapter {
             case SendAlert c -> {
                 notifier.send(c.channel(), message(finding, decision, "Vulnerable dependency", ""));
                 yield new ActionResult(
-                        c, Outcome.SUCCEEDED, Optional.empty(), "alert sent to " + c.channel());
+                        c,
+                        Outcome.SUCCEEDED,
+                        Optional.empty(),
+                        "alert stored for delivery to " + c.channel());
             }
             case WriteLog c -> {
                 LOG.info(
