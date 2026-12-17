@@ -25,8 +25,11 @@ import java.util.Optional;
  * Makes the daily report (FR-18, UC-4, T8.5). The report for a date is due at the configured time
  * on the next day. Each call makes every due report not yet made, oldest first, at most {@link
  * #MAX_CATCH_UP} after a long stop. A date is claimed in the database before anything is sent, so
- * firing twice, or two processes, still give one report per date. Each report is saved to a file
- * and sent to the configured channels: the full text to GitHub and the summary to Slack.
+ * firing twice, or two processes, still give one report per date. If making a report fails, its
+ * claim is released and the next call tries again; messages already stored for it are not stored
+ * twice, because their keys repeat. A process killed between the claim and the report still loses
+ * that date; {@link #writeNow} can make it by hand. Each report is saved to a file and sent to the
+ * configured channels: the full text to GitHub and the summary to Slack.
  *
  * <p>Thread safety: meant for one scheduler thread; the stores are thread-safe.
  */
@@ -67,7 +70,8 @@ public final class ReportScheduler {
      * Makes every due report not yet made.
      *
      * @return the dates reported in this call, oldest first
-     * @throws ServiceException if a report file cannot be written
+     * @throws ServiceException if a report file cannot be written; that date is tried again at the
+     *     next call
      * @requires true
      * @ensures each returned date was reported exactly once over all calls
      */
@@ -85,7 +89,12 @@ public final class ReportScheduler {
         List<LocalDate> done = new ArrayList<>();
         for (LocalDate d = first; !d.isAfter(lastDue); d = d.plusDays(1)) {
             if (reports.claim(d)) {
-                publish(d);
+                try {
+                    publish(d);
+                } catch (RuntimeException e) {
+                    reports.release(d);
+                    throw e;
+                }
                 done.add(d);
             }
         }

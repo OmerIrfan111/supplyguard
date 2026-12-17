@@ -70,7 +70,7 @@ public final class Database implements AutoCloseable {
                             + " BEGIN SELECT RAISE(ABORT, 'audit rows are append-only'); END",
                     "CREATE TRIGGER IF NOT EXISTS audit_no_delete BEFORE DELETE ON audit"
                             + " BEGIN SELECT RAISE(ABORT, 'audit rows are append-only'); END",
-                    // FR-21: repositories from the configuration file and from the dashboard,
+                    // FR-23: repositories from the configuration file and from the dashboard,
                     // with the last default-branch commit seen, so new commits are noticed
                     // without a webhook.
                     "CREATE TABLE IF NOT EXISTS watched_repos("
@@ -78,9 +78,9 @@ public final class Database implements AutoCloseable {
                             + " source TEXT NOT NULL CHECK(source IN('config','dashboard')),"
                             + " added_at INTEGER NOT NULL, test_image TEXT, test_install TEXT,"
                             + " test_run TEXT, last_head TEXT, last_checked INTEGER, last_error TEXT)",
-                    // FR-21: the repositories view reads one scan's rows by event id.
+                    // FR-23: the repositories view reads one scan's rows by event id.
                     "CREATE INDEX IF NOT EXISTS audit_by_event ON audit(event_id)",
-                    // FR-22: the latest check of each repository's own code, one row each.
+                    // FR-24: the latest check of each repository's own code, one row each.
                     "CREATE TABLE IF NOT EXISTS code_scans("
                             + "repo TEXT PRIMARY KEY, head TEXT NOT NULL,"
                             + " status TEXT NOT NULL CHECK(status IN('running','done','failed')),"
@@ -97,6 +97,8 @@ public final class Database implements AutoCloseable {
                             + " detail TEXT NOT NULL)",
                     "CREATE INDEX IF NOT EXISTS check_log_by_repo ON check_log(repo, id)",
                     "CREATE TRIGGER IF NOT EXISTS check_log_no_update BEFORE UPDATE ON check_log"
+                            + " BEGIN SELECT RAISE(ABORT, 'check_log rows are append-only'); END",
+                    "CREATE TRIGGER IF NOT EXISTS check_log_no_delete BEFORE DELETE ON check_log"
                             + " BEGIN SELECT RAISE(ABORT, 'check_log rows are append-only'); END");
 
     private final Connection connection;
@@ -117,8 +119,8 @@ public final class Database implements AutoCloseable {
      * @throws NullPointerException if an argument is null
      * @throws ServiceException if the file cannot be opened or the tables cannot be created
      * @requires the folder of file exists
-     * @ensures the tables and the event indexes exist and the audit table refuses updates and
-     *     deletes
+     * @ensures the tables and the event indexes exist, and the audit table and the check history
+     *     refuse updates and deletes
      */
     public static Database open(Path file, Clock clock) {
         Objects.requireNonNull(file, "file");

@@ -119,4 +119,15 @@ class DockerTestRunnerTest {
                         .install()
                         .contains("--only-binary=:all:"));
     }
+
+    @Test
+    void nfr3_defaultImagesArePinnedByDigest() {
+        for (String image :
+                List.of(
+                        DockerTestRunner.PYTHON_IMAGE,
+                        DockerTestRunner.NODE_IMAGE,
+                        DockerTestRunner.NODE_ALPINE_IMAGE)) {
+            assertTrue(image.matches("[a-z]+:[0-9a-z.-]+@sha256:[0-9a-f]{64}"), image);
+        }
+    }
 }

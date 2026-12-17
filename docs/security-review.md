@@ -11,7 +11,7 @@ as the findings it reports.
 | Working tree | `gitleaks dir .` | No leaks |
 | Full Git history | `gitleaks git .` | No leaks |
 | Local database and run data | `gitleaks dir data` | No leaks |
-| CI on every pull request | gitleaks job, CodeQL (Java, security-and-quality) | Passing on PR #13 |
+| CI on every pull request | gitleaks job, CodeQL (Java, security-extended) | Passing on PR #13 |
 | Dependencies | Dependabot security and version updates | Active; one open minor update (#11) |
 
 Test fixtures contain fake tokens such as `ghp_exampleSecretValue123`, made up for redaction
@@ -35,8 +35,8 @@ tests; gitleaks does not flag them and they grant nothing.
 | Dashboard exposes data | Binds to `127.0.0.1` only; answers only requests whose `Host` is that address and port (no DNS rebinding) | `DashboardServerTest`, `DashboardReposTest` |
 | Another web page changes the watched repositories (CSRF) | The only changes are three POST endpoints (connect, scan, disconnect). Each needs an `Origin` equal to the dashboard itself and a JSON body of at most 4 KB; a form on another site cannot send JSON and a script there cannot without a CORS preflight, which is never approved. A read-only dashboard (`dashboard` command) refuses all changes. Disconnecting asks for a second click | `DashboardReposTest` |
 | A typed repository name or test command is abused | Names must match `owner/name`; test images must be a Docker image name; commands are one line of at most 300 characters and run only inside the Docker sandbox above. Whoever can reach the page already runs SupplyGuard on that machine | `DashboardReposTest`, `WatchedReposTest` |
-| Webhook receiver exposed | Optional since FR-21: started only when `SUPPLYGUARD_WEBHOOK_SECRET` is set. Binds to `127.0.0.1`; a relay forwards GitHub deliveries | `OpsCommands.RunCommand` |
-| Scanned code attacks the scanner (FR-22) | Semgrep only reads the code; it never runs it. The container mounts the code read-only, drops every capability, may not gain privileges, is limited in memory, CPU and processes and gets no environment variable, so no token reaches it. It has network only to download rules. Its results are treated as untrusted: paths outside the repository are dropped, texts are shortened, shown as text only, and a line link is built only from a commit id and a checked path | `SemgrepScannerTest`, `CodeScansTest`, `DashboardReposTest` |
+| Webhook receiver exposed | Optional since FR-23: started only when `SUPPLYGUARD_WEBHOOK_SECRET` is set. Binds to `127.0.0.1`; a relay forwards GitHub deliveries | `OpsCommands.RunCommand` |
+| Scanned code attacks the scanner (FR-24) | Semgrep only reads the code; it never runs it. The container mounts the code read-only, drops every capability, may not gain privileges, is limited in memory, CPU and processes and gets no environment variable, so no token reaches it. It has network only to download rules. Its results are treated as untrusted: paths outside the repository are dropped, texts are shortened, shown as text only, and a line link is built only from a commit id and a checked path | `SemgrepScannerTest`, `CodeScansTest`, `DashboardReposTest` |
 | Runaway cost | No paid services; model calls have a daily budget and timeout | `GuardedLlmClientTest` |
 | Container runs as root | The image runs as user `supplyguard` | `Dockerfile` |
 

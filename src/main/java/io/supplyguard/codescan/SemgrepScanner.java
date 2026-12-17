@@ -22,7 +22,7 @@ import java.util.stream.Stream;
 
 /**
  * Checks a repository's code with Semgrep, the free open-source code scanner, inside a throw-away
- * Docker container (FR-22).
+ * Docker container (FR-24).
  *
  * <p>The code is mounted read-only and is only read by Semgrep, never run. The container drops
  * every Linux capability, may not gain privileges, is limited in memory, CPU and processes, and

@@ -88,4 +88,26 @@ class CheckLogTest {
                             || String.valueOf(changed.getCause()).contains("append-only"));
         }
     }
+
+    @Test
+    void bug11_rowsCannotBeDeleted() {
+        try (Database db = Database.open(dir.resolve("d.db"), clock)) {
+            CheckLog log = new CheckLog(db);
+            log.record("me/a", CheckLog.Kind.LIBRARY, Optional.empty(), true, 0, "clean");
+            RuntimeException refused =
+                    assertThrows(
+                            RuntimeException.class,
+                            () ->
+                                    db.locked(
+                                            c -> {
+                                                try (var s = c.createStatement()) {
+                                                    return s.executeUpdate("DELETE FROM check_log");
+                                                }
+                                            }));
+            assertTrue(
+                    String.valueOf(refused.getMessage()).contains("append-only")
+                            || String.valueOf(refused.getCause()).contains("append-only"));
+            assertEquals(1, log.recent(10, Optional.empty()).size());
+        }
+    }
 }

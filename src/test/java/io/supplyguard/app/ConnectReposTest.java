@@ -6,12 +6,14 @@ import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.supplyguard.actions.Checkout;
+import io.supplyguard.actions.DockerTestRunner;
 import io.supplyguard.actions.TestResult;
 import io.supplyguard.actions.TestRunner;
 import io.supplyguard.core.Advisory;
 import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.Channel;
 import io.supplyguard.core.Ecosystem;
+import io.supplyguard.core.ServiceException;
 import io.supplyguard.github.MockGitHub;
 import io.supplyguard.llm.MockLlmClient;
 import io.supplyguard.notifier.OutboxTest;
@@ -20,6 +22,9 @@ import io.supplyguard.store.EventQueue;
 import io.supplyguard.store.WatchedRepos;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.sql.Connection;
+import java.sql.DriverManager;
+import java.sql.Statement;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.LocalTime;
@@ -35,13 +40,14 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * FR-21, UC-6: connecting repositories from the dashboard, and finding new commits without a
+ * FR-23, UC-6: connecting repositories from the dashboard, and finding new commits without a
  * webhook. The service runs with the GitHub mock; nothing leaves the machine.
  *
  * <p>Partitions. connect: Python repository, npm repository, with and without test settings,
  * invalid name, repository GitHub does not show, no dependency file, already watched (config and
- * dashboard); checkRepos: first check, no new commit, new commit, unreadable repository; scanNow:
- * watched, unwatched, same commit twice; disconnect: dashboard repository, config repository.
+ * dashboard); checkRepos: first check, no new commit, new commit, commit that cannot be queued,
+ * unreadable repository; scanNow: watched, unwatched, same commit twice; disconnect: dashboard
+ * repository, config repository.
  */
 @Tag("blackbox")
 class ConnectReposTest {
@@ -138,8 +144,19 @@ class ConnectReposTest {
             assertTrue(s.awaitIdle(Duration.ofSeconds(30)));
             assertEquals(1, gh.pullRequests().size(), "a fix is proposed for the new repository");
             assertEquals("me/py", gh.pullRequests().get(0).repo());
-            assertEquals("python:3.12-slim", testsRun.get(0).image());
-            assertEquals("pytest -q", testsRun.get(0).run());
+            assertEquals(DockerTestRunner.defaults(Ecosystem.PYPI), testsRun.get(0));
+        }
+    }
+
+    @Test
+    void bug10_whatTheUsualPythonTestsInstallIsStillThereForTheTestRun() {
+        // Installing and testing run in two containers that share only the workspace.
+        MockGitHub gh = world();
+        try (Database db = Database.open(dir.resolve("p.db"), clock);
+                Service s = service(db, gh)) {
+            assertEquals(
+                    DockerTestRunner.defaults(Ecosystem.PYPI),
+                    s.connect("me/py", Optional.empty()).test().orElseThrow());
         }
     }
 
@@ -151,7 +168,7 @@ class ConnectReposTest {
             Service.Connected c = s.connect("me/web", Optional.empty());
             assertEquals("trunk", c.defaultBranch());
             assertEquals(List.of("package.json"), c.manifests());
-            assertEquals("node:22", c.test().orElseThrow().image());
+            assertEquals(DockerTestRunner.NODE_IMAGE, c.test().orElseThrow().image());
             s.disconnect("me/web");
             AppConfig.TestSettings own = new AppConfig.TestSettings("node:20", "npm ci", "npm t");
             assertEquals(Optional.of(own), s.connect("me/web", Optional.of(own)).test());
@@ -190,7 +207,7 @@ class ConnectReposTest {
     }
 
     @Test
-    void fr21_checkReposQueuesARepositoryOncePerNewCommit() throws Exception {
+    void fr23_checkReposQueuesARepositoryOncePerNewCommit() throws Exception {
         MockGitHub gh = world();
         try (Database db = Database.open(dir.resolve("k.db"), clock);
                 Service s = service(db, gh)) {
@@ -205,7 +222,7 @@ class ConnectReposTest {
     }
 
     @Test
-    void fr21_anUnreadableRepositoryRecordsWhyAndKeepsItsLastCommit() {
+    void fr23_anUnreadableRepositoryRecordsWhyAndKeepsItsLastCommit() {
         MockGitHub gh = world();
         try (Database db = Database.open(dir.resolve("u.db"), clock);
                 Service s = service(db, gh)) {
@@ -222,7 +239,7 @@ class ConnectReposTest {
     }
 
     @Test
-    void fr21_scanNowQueuesAFreshScanEvenOfTheSameCommit() throws Exception {
+    void fr23_scanNowQueuesAFreshScanEvenOfTheSameCommit() throws Exception {
         MockGitHub gh = world();
         try (Database db = Database.open(dir.resolve("s.db"), clock);
                 Service s = service(db, gh)) {
@@ -238,7 +255,7 @@ class ConnectReposTest {
     }
 
     @Test
-    void fr21_aRefusedTokenIsNamedAsTheCause() {
+    void fr23_aRefusedTokenIsNamedAsTheCause() {
         String bad =
                 Service.readError(
                         "me/x",
@@ -254,7 +271,7 @@ class ConnectReposTest {
     }
 
     @Test
-    void fr21_onlyDashboardRepositoriesCanBeDisconnected() {
+    void fr23_onlyDashboardRepositoriesCanBeDisconnected() {
         MockGitHub gh = world();
         try (Database db = Database.open(dir.resolve("d.db"), clock);
                 Service s = service(db, gh)) {
@@ -263,6 +280,35 @@ class ConnectReposTest {
             assertFalse(s.watches("me/web"));
             assertFalse(s.disconnect(CONFIG_REPO), "config.yaml decides about this one");
             assertTrue(s.watches(CONFIG_REPO));
+        }
+    }
+
+    @Test
+    void bug8_aCommitThatCouldNotBeQueuedIsQueuedAtTheNextCheck() throws Exception {
+        MockGitHub gh = world();
+        Path file = dir.resolve("b8.db");
+        try (Database db = Database.open(file, clock);
+                Service s = service(db, gh)) {
+            refuseEvents(file, true);
+            assertThrows(ServiceException.class, s::checkRepos);
+            assertEquals(
+                    Optional.empty(),
+                    new WatchedRepos(db).get(CONFIG_REPO).orElseThrow().lastHead(),
+                    "a commit that was not queued is not recorded as seen");
+            refuseEvents(file, false);
+            assertEquals(1, s.checkRepos(), "the commit is not lost");
+        }
+    }
+
+    /** Makes storing an event fail, as a full disk or a crash at that moment would. */
+    private static void refuseEvents(Path file, boolean refuse) throws Exception {
+        try (Connection c = DriverManager.getConnection("jdbc:sqlite:" + file);
+                Statement st = c.createStatement()) {
+            st.execute(
+                    refuse
+                            ? "CREATE TRIGGER refuse BEFORE INSERT ON events"
+                                    + " BEGIN SELECT RAISE(ABORT, 'refused'); END"
+                            : "DROP TRIGGER refuse");
         }
     }
 }

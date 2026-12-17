@@ -28,10 +28,10 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | FR-18 | Alerts by GitHub and Slack | `NotifierTest`, `OutboxTest`, `EndToEndTest.t81`, `t83`, `t84` | Partial: real delivery (T8.9) not run |
 | FR-19 | Daily report | `DailyReportTest` (T8.5, T8.6), `EndToEndTest.t82_uc4` | Pass |
 | FR-20 | Audit record per decision | `AuditAndLedgerTest` (T3.6), `AuditCommandTest` (T8.7) | Pass |
-| FR-21 | Connect, scan and disconnect repositories from the dashboard; find new commits without a webhook (UC-6, added in 1.1) | `WatchedReposTest`, `ConnectReposTest`, `DashboardReposTest`, `AppConfigTest.fr21_*` | Pass with GitHub mocked; not yet run against real GitHub |
-| FR-22 | Check each watched repository's own code for risky patterns and show the findings with links to the lines (added in 1.1) | `SemgrepScannerTest`, `CodeScansTest`, `CodeChecksTest`, `DashboardReposTest.fr22_*` | Pass with Docker and GitHub faked; not yet run with real Docker |
 | FR-21 | Repositories in parallel | `EngineConcurrencyTest` (T5.4) | Pass |
 | FR-22 | No lost or duplicated actions | `EngineConcurrencyTest`, `ClaimRaceTest`, `FixPrFlowTest` (T7.6) | Pass |
+| FR-23 | Connect, scan and disconnect repositories from the dashboard; find new commits without a webhook (UC-6, added in 1.1) | `WatchedReposTest`, `ConnectReposTest`, `DashboardReposTest`, `AppConfigTest.fr23_*` | Pass with GitHub mocked; not yet run against real GitHub |
+| FR-24 | Check each watched repository's own code for risky patterns and show the findings with links to the lines (added in 1.1) | `SemgrepScannerTest`, `CodeScansTest`, `CodeChecksTest`, `DashboardReposTest.fr24_*` | Pass with Docker and GitHub faked; not yet run with real Docker |
 | DSL-1, DSL-2 | Operators and actions | `PolicyLanguageTest` | Pass |
 | DSL-3 | First match unless CONTINUE | `PolicyLanguageTest` (T4.6) | Pass |
 | DSL-4 | Reject invalid policy, keep previous | `PolicyHolderTest`, `EndToEndTest.t82_uc4` | Pass |
@@ -46,7 +46,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | NFR-9 | Explain every action | PR body and alert text tests in `FixPrFlowTest`, `GitHubActionAdapterTest`; `audit show` | Pass |
 | CLI | Validate policy, view audit | `PolicyValidateCommandTest`, `AuditCommandTest` | Pass |
 | HTTPS | External calls over HTTPS | URL review in `docs/security-review.md` | Pass (review) |
-| UC-1 to UC-5 | Main use cases | `EndToEndTest` | Pass (mocks) |
+| UC-1 to UC-5 | Main use cases | `EndToEndTest` | Pass (mocks). UC-5: a running service can swap its policy, but only tests do so; a changed file needs a restart |
 
 ## Course brief
 
@@ -57,7 +57,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | Partitioning, boundaries, test-first | Partition comments in every test class; tests-then-code commits | Pass |
 | Immutability, defensive copying | `ImmutabilityTest`, `AliasingTest` | Pass |
 | Recursive search with termination | `DependencyGraph.findPath`, `docs/course/recursion.md` | Pass |
-| Bug fix sprint with runtime assertions | `docs/course/bugs.md` (3 real bugs) | Partial: none localized by a runtime assertion |
+| Bug fix sprint with runtime assertions | `docs/course/bugs.md` (8 real bugs) | Partial: none localized by a runtime assertion |
 | ADTs with AF, RI, `checkRep` | `adt/`, `PolicyHolder`, `Redactor` | Pass |
 | Rep exposure audit | `RepoStateTest.t33_...`, `RepoGridTest.t33_...`, `AliasingTest`, SpotBugs | Pass |
 | ANTLR grammar | `Policy.g4`, built by Maven | Pass |
@@ -66,7 +66,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | Thread safety, race proofs | `docs/course/concurrency.md`, `ClaimRaceTest` | Pass |
 | DSL execution engine | `EventProcessor`, `PolicyEvaluator` | Pass |
 | Feature branches, atomic commits | `docs/course/git-history.md` | Pass |
-| Merged PRs with peer reviews | 13 PRs, 0 reviews | **Gap**: teammates must review |
+| Merged PRs with peer reviews | `docs/course/peer-reviews.md`: Ali reviewed #6 to #21 after they were merged | Partial: Musa's reviews and #22 to #29 are open |
 | Concept mapping with reasoning | `docs/course/concept-mapping.md` | Pass |
 | Demonstration and viva | `docs/demo/` | Prepared; rehearsal (T9.5, T9.6) not done |
 

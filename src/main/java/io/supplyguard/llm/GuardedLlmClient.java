@@ -24,12 +24,15 @@ import java.util.concurrent.ExecutionException;
 import java.util.concurrent.TimeUnit;
 import java.util.concurrent.TimeoutException;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 
 /**
  * Wraps model clients with the safeguards of FR-9 and NFR-3: a daily call budget, a time limit, a
  * fallback client, a cache, and a check that cited evidence really shows the vulnerable call. It
  * never throws for a model failure: every failure becomes an UNKNOWN assessment with no proposed
- * action, so a broken or hostile model can only make the agent more careful.
+ * action, so a broken or hostile model can only make the agent more careful. Each failure is
+ * logged, so a wrong key does not look like a model that is unsure.
  *
  * <p>Abstraction function: a gate in front of {@code clients} in order, which has spent {@code
  * calls} of {@code budget} calls on day {@code day} (UTC), and remembers verified answers in {@code
@@ -47,6 +50,8 @@ import java.util.regex.Pattern;
 public final class GuardedLlmClient implements LlmClient {
     /** Most cached answers; the cache is cleared when full. */
     static final int CACHE_LIMIT = 1_000;
+
+    private static final Logger LOG = LoggerFactory.getLogger(GuardedLlmClient.class);
 
     private final List<LlmClient> clients;
     private final int budget;
@@ -113,6 +118,7 @@ public final class GuardedLlmClient implements LlmClient {
         String reason = "no model configured";
         for (LlmClient client : clients) {
             if (!spend()) {
+                LOG.warn("No model call: the daily budget of {} is spent", budget);
                 return unknown("the daily model budget is spent");
             }
             try {
@@ -127,10 +133,15 @@ public final class GuardedLlmClient implements LlmClient {
             } catch (LlmFormatException e) {
                 reason = "the model reply was malformed";
             } catch (ServiceException e) {
+                // Our clients' messages name the status or address, never a header or key.
                 reason = "the model service failed";
+                LOG.warn("Model service failed: {}", e.getMessage());
+                continue;
             } catch (RuntimeException e) {
                 reason = "the model client failed unexpectedly";
             }
+            // Only the reason: a reply or an unexpected message may hold untrusted text.
+            LOG.warn("No model verdict: {}", reason);
         }
         return unknown(reason);
     }

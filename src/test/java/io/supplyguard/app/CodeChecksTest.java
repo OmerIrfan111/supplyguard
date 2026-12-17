@@ -40,7 +40,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * FR-22: checking each watched repository's own code. The scanner is a fake that reads the
+ * FR-24: checking each watched repository's own code. The scanner is a fake that reads the
  * checked-out files; GitHub is the mock, so nothing leaves the machine.
  *
  * <p>Partitions. When: first check of a repository, same commit again, new commit, Scan now.
@@ -146,7 +146,7 @@ class CodeChecksTest {
     }
 
     @Test
-    void fr22_aConnectedRepositorysCodeIsCheckedOnceAndTheCloneIsDeleted() throws Exception {
+    void fr24_aConnectedRepositorysCodeIsCheckedOnceAndTheCloneIsDeleted() throws Exception {
         MockGitHub gh = world("import yaml\n\ncfg = yaml.load(s)\n");
         try (Database db = Database.open(dir.resolve("a.db"), clock);
                 Service s = service(db, gh, Optional.of(fake))) {
@@ -165,7 +165,7 @@ class CodeChecksTest {
     }
 
     @Test
-    void fr22_aNewCommitOrScanNowChecksTheCodeAgain() throws Exception {
+    void fr24_aNewCommitOrScanNowChecksTheCodeAgain() throws Exception {
         MockGitHub gh = world("import yaml\n\ncfg = yaml.load(s)\n");
         try (Database db = Database.open(dir.resolve("b.db"), clock);
                 Service s = service(db, gh, Optional.of(fake))) {
@@ -188,7 +188,7 @@ class CodeChecksTest {
     }
 
     @Test
-    void fr22_aFailedCheckTellsTheUserWhyAndWaitsForScanNow() throws Exception {
+    void fr24_aFailedCheckTellsTheUserWhyAndWaitsForScanNow() throws Exception {
         MockGitHub gh = world("x = 1\n");
         dockerDown = true;
         try (Database db = Database.open(dir.resolve("c.db"), clock);
@@ -247,7 +247,7 @@ class CodeChecksTest {
     }
 
     @Test
-    void fr22_withoutAScannerNoCodeCheckIsMade() throws Exception {
+    void fr24_withoutAScannerNoCodeCheckIsMade() throws Exception {
         MockGitHub gh = world("import yaml\n\ncfg = yaml.load(s)\n");
         try (Database db = Database.open(dir.resolve("d.db"), clock);
                 Service s = service(db, gh, Optional.empty())) {

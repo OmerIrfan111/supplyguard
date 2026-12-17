@@ -20,7 +20,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
 /**
- * FR-22: running Semgrep in a locked-down container and reading its results. Docker is never
+ * FR-24: running Semgrep in a locked-down container and reading its results. Docker is never
  * started: a fake {@link Processes} plays it, writing the JSON Semgrep would write.
  *
  * <p>Partitions. parse: findings of each severity, a path outside the repository, a result with no
@@ -49,7 +49,7 @@ class SemgrepScannerTest {
     }
 
     @Test
-    void fr22_resultsAreReadWorstFirstWithRepositoryPaths() throws Exception {
+    void fr24_resultsAreReadWorstFirstWithRepositoryPaths() throws Exception {
         List<CodeFinding> f =
                 SemgrepScanner.parse(
                         output(
@@ -66,7 +66,7 @@ class SemgrepScannerTest {
     }
 
     @Test
-    void fr22_resultsPointingOutsideTheRepositoryOrIncompleteAreSkipped() throws Exception {
+    void fr24_resultsPointingOutsideTheRepositoryOrIncompleteAreSkipped() throws Exception {
         List<CodeFinding> f =
                 SemgrepScanner.parse(
                         output(
@@ -80,7 +80,7 @@ class SemgrepScannerTest {
     }
 
     @Test
-    void fr22_atMostTheLimitIsKept() throws Exception {
+    void fr24_atMostTheLimitIsKept() throws Exception {
         String[] many = new String[SemgrepScanner.MAX_FINDINGS + 50];
         for (int i = 0; i < many.length; i++) {
             many[i] = result("r.x", "/src/a.py", i + 1, i % 2 == 0 ? "ERROR" : "INFO");
@@ -91,7 +91,7 @@ class SemgrepScannerTest {
     }
 
     @Test
-    void fr22_textThatIsNotSemgrepOutputIsRefused() {
+    void fr24_textThatIsNotSemgrepOutputIsRefused() {
         assertThrows(CodeScanException.class, () -> SemgrepScanner.parse("not json"));
         assertThrows(CodeScanException.class, () -> SemgrepScanner.parse("{\"x\":1}"));
     }
@@ -131,7 +131,7 @@ class SemgrepScannerTest {
     }
 
     @Test
-    void fr22_dockerProblemsBecomeMessagesForTheUser() throws Exception {
+    void fr24_dockerProblemsBecomeMessagesForTheUser() throws Exception {
         Path ws = Files.createDirectory(dir.resolve("ws2"));
         CodeScanException down =
                 assertThrows(
@@ -165,7 +165,7 @@ class SemgrepScannerTest {
     }
 
     @Test
-    void fr22_aScanOverTheTimeLimitIsKilled() throws Exception {
+    void fr24_aScanOverTheTimeLimitIsKilled() throws Exception {
         Path ws = Files.createDirectory(dir.resolve("ws3"));
         List<List<String>> commands = new ArrayList<>();
         Processes slow =

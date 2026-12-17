@@ -1,6 +1,7 @@
 package io.supplyguard.app;
 
 import io.supplyguard.actions.Checkout;
+import io.supplyguard.actions.DockerTestRunner;
 import io.supplyguard.actions.FixPrFlow;
 import io.supplyguard.actions.GitHubActionAdapter;
 import io.supplyguard.actions.TestRunner;
@@ -19,6 +20,7 @@ import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.Channel;
 import io.supplyguard.core.Checks;
 import io.supplyguard.core.ConfigException;
+import io.supplyguard.core.Ecosystem;
 import io.supplyguard.core.EventType;
 import io.supplyguard.core.Finding;
 import io.supplyguard.core.RateLimitedException;
@@ -83,7 +85,7 @@ public final class Service implements AutoCloseable {
      * @param tests runs a repository's tests
      * @param deliverers send messages to each channel
      * @param reportsDir where daily reports are saved
-     * @param code checks each repository's own code, if set up (FR-22)
+     * @param code checks each repository's own code, if set up (FR-24)
      */
     public record Parts(
             GitHubClient github,
@@ -345,7 +347,7 @@ public final class Service implements AutoCloseable {
 
     /**
      * Asks GitHub for the latest commit on each watched repository's default branch and queues the
-     * ones that changed since the last check (FR-21). This is how new commits are found when no
+     * ones that changed since the last check (FR-23). This is how new commits are found when no
      * webhook is set up; with a webhook, the same commit is queued under the same key, so it is
      * analysed once.
      *
@@ -380,22 +382,21 @@ public final class Service implements AutoCloseable {
                     r.name(), Optional.empty(), Optional.of("The default branch has no commits"));
             return false;
         }
+        // Queue first, then remember the commit: if queueing fails, the next check finds it
+        // again. A commit queued twice is dropped as a repeat.
+        boolean queued = !head.equals(r.lastHead()) && queue.enqueue(push(r.name(), head.get()));
         watched.recordCheck(r.name(), head, Optional.empty());
         boolean codeChecked =
                 codeScans.get(r.name()).map(s -> s.head().equals(head.get())).orElse(false);
         if (!codeChecked) {
             code.ifPresent(f -> f.request(r.name(), branch, head.get()));
         }
-        if (head.equals(r.lastHead())) {
-            return false;
-        }
-        return queue.enqueue(
-                new TelemetryRecord(
-                        "push-" + head.get(),
-                        EventType.PUSH,
-                        r.name(),
-                        Map.of("sha", head.get()),
-                        clock.instant()));
+        return queued;
+    }
+
+    private TelemetryRecord push(String repo, String sha) {
+        return new TelemetryRecord(
+                "push-" + sha, EventType.PUSH, repo, Map.of("sha", sha), clock.instant());
     }
 
     static String readError(String repo, RuntimeException e) {
@@ -451,7 +452,7 @@ public final class Service implements AutoCloseable {
             List.of("requirements.txt", "package.json", "package-lock.json");
 
     /**
-     * Starts watching a repository and queues its first scan (FR-21, UC-6). It checks first that
+     * Starts watching a repository and queues its first scan (FR-23, UC-6). It checks first that
      * the token can read the repository and that it has a dependency file SupplyGuard reads. When
      * no test settings are given, the usual ones for the repository's language are used.
      *
@@ -501,9 +502,9 @@ public final class Service implements AutoCloseable {
 
     private static AppConfig.TestSettings usualTests(List<String> manifests) {
         return manifests.contains("requirements.txt")
-                ? new AppConfig.TestSettings(
-                        "python:3.12-slim", "pip install -r requirements.txt pytest", "pytest -q")
-                : new AppConfig.TestSettings("node:22", "npm ci --ignore-scripts", "npm test");
+                ? DockerTestRunner.defaults(Ecosystem.PYPI)
+                : new AppConfig.TestSettings(
+                        DockerTestRunner.NODE_IMAGE, "npm ci --ignore-scripts", "npm test");
     }
 
     /**
@@ -536,14 +537,17 @@ public final class Service implements AutoCloseable {
         if (head.isEmpty()) {
             throw new IllegalArgumentException("The default branch of " + repo + " has no commits");
         }
-        watched.recordCheck(repo, head, Optional.empty());
-        code.ifPresent(f -> f.request(repo, branch, head.get()));
         // A push of the same commit would be dropped as a repeat, so a manual scan is queued the
         // way advisory news is: analyse the default branch again.
         Instant now = clock.instant();
         String id = "scan-" + repo + "-" + now.toEpochMilli();
-        return queue.enqueue(
-                new TelemetryRecord(id, EventType.ADVISORY, repo, Map.of("advisory", id), now));
+        boolean queued =
+                queue.enqueue(
+                        new TelemetryRecord(
+                                id, EventType.ADVISORY, repo, Map.of("advisory", id), now));
+        watched.recordCheck(repo, head, Optional.empty());
+        code.ifPresent(f -> f.request(repo, branch, head.get()));
+        return queued;
     }
 
     /**

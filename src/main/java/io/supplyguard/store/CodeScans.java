@@ -23,7 +23,7 @@ import java.util.Objects;
 import java.util.Optional;
 
 /**
- * The latest check of each repository's own code (FR-22).
+ * The latest check of each repository's own code (FR-24).
  *
  * <p>Abstraction function: AF(table code_scans) = a map from repository name to its latest code
  * check: the commit checked, whether the check is running, done or failed, when it started and

@@ -18,7 +18,7 @@ The tests pass mocks for every part, so the whole service runs with nothing leav
 | Clock | `tick()` every minute | Due reports are made, then due messages are delivered |
 
 Policy changes (UC-5) go through `reloadPolicy`: text with errors is refused and the old policy
-stays active.
+stays active. Nothing watches the policy file yet, so a changed file is read at the next start.
 
 ## Alerts through an outbox (FR-17, FR-18, T8.3, T8.4)
 
