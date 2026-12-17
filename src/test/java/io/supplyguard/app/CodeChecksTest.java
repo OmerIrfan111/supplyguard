@@ -27,6 +27,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -46,11 +48,20 @@ class CodeChecksTest {
     private final OutboxTest.TestClock clock = new OutboxTest.TestClock();
     private final List<Path> scanned = new CopyOnWriteArrayList<>();
     private volatile boolean dockerDown;
+    private volatile CountDownLatch hang;
 
     /** Reports each line that calls yaml.load, the way a rule would. */
     private final CodeScanner fake =
             ws -> {
                 scanned.add(ws);
+                if (hang != null) {
+                    hang.countDown();
+                    try {
+                        Thread.sleep(60_000);
+                    } catch (InterruptedException e) {
+                        throw new CodeScanException("The code check was stopped.");
+                    }
+                }
                 if (dockerDown) {
                     throw new CodeScanException(
                             "Docker is not running, so the code was not checked.");
@@ -223,6 +234,27 @@ class CodeChecksTest {
             s.connect("me/py", Optional.empty());
             assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
             assertTrue(new CodeScans(db).all().isEmpty());
+        }
+    }
+
+    @Test
+    void bug14_aCheckInterruptedByAStopIsDoneAtTheNextStart() throws Exception {
+        MockGitHub gh = world("import yaml\n\ncfg = yaml.load(s)\n");
+        CountDownLatch started = new CountDownLatch(1);
+        hang = started;
+        try (Database db = Database.open(dir.resolve("i.db"), clock)) {
+            try (Service s = service(db, gh, Optional.of(fake))) {
+                s.connect("me/py", Optional.empty());
+                assertTrue(started.await(30, TimeUnit.SECONDS));
+            }
+            hang = null;
+            try (Service s = service(db, gh, Optional.of(fake))) {
+                s.catchUp();
+                assertTrue(s.awaitCodeChecks(Duration.ofSeconds(30)));
+                CodeScans.Scan scan = new CodeScans(db).get("me/py").orElseThrow();
+                assertEquals(CodeScans.Status.DONE, scan.status());
+                assertEquals(1, scan.findings().size());
+            }
         }
     }
 }
