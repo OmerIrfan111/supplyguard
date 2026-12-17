@@ -326,6 +326,23 @@ link under each heading goes to it.
 1. "From any folder" is only half true. The database defaults to `data/supplyguard.db` (`OpsCommands.java`, line 103) and the reports folder is `Path.of("reports")`; both are relative to the current folder. Starting SupplyGuard from another folder opens a new, empty database with no projects, and nothing says so. Please document it in the README, or default to one fixed folder.
 2. The PR description stops in the middle of the last check ("Started the jar from an empty folder with no config.yaml and a dummy token:") with no result. Please add what was seen.
 
+## #24: Add start.cmd: start SupplyGuard and open the dashboard with a double-click
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/24#pullrequestreview-6386701951)
+
+**Verdict:** would approve.
+
+**Checked:** safety (secrets), description against code. I am on macOS and did not run `start.cmd`.
+
+**What is good**
+- `start.cmd` is four lines. It starts `scripts\start.ps1` with `-NoProfile -ExecutionPolicy Bypass -File`.
+- The token is read with `Read-Host -AsSecureString` and put only in the environment of that process (`$env:SUPPLYGUARD_GITHUB_TOKEN` in PowerShell); I found no line in `start.ps1` that writes it to a file, as the PR says.
+- `.gitattributes` gives `*.cmd` CRLF line endings, so the file works after a clone on Windows.
+
+**Suggestions**
+1. `-ExecutionPolicy Bypass` switches off PowerShell's script policy for this run. That is usual for a double-click starter, but the README should say it, so a user is not surprised.
+2. It exists for Windows only. macOS and Linux users have no equivalent (`reset-demo` has both a `.ps1` and a `.sh`). A `start.sh` that checks for Java 21, asks for the token without echo and opens the page would let any teammate start the app the same way.
+
 ## Open follow-ups from the reviews
 
 These are the suggestions that matter most. None of them is fixed by the review commits.
