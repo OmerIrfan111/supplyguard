@@ -8,8 +8,10 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.Objects;
+import java.util.Set;
 
 /**
  * Messages waiting to be delivered (NFR-5, T8.3, T8.4). A message is stored once per de-duplication
@@ -81,18 +83,23 @@ public final class Outbox {
     }
 
     /**
-     * Lists pending messages whose retry time has come, oldest first.
+     * Lists pending messages of some channels whose retry time has come, oldest first. Messages of
+     * other channels do not count towards the limit, so they cannot hold these back.
      *
+     * @param channels the channels that can deliver now
      * @param limit most messages
-     * @return the messages
+     * @return the messages, none if channels is empty
+     * @throws NullPointerException if channels is null
      * @throws IllegalArgumentException if limit is below 1
      * @requires true
      * @ensures nothing is mutated
      */
-    public List<Pending> due(int limit) {
+    public List<Pending> due(Set<Channel> channels, int limit) {
+        List<Channel> wanted = List.copyOf(channels);
         if (limit < 1) {
             throw new IllegalArgumentException("limit must be at least 1");
         }
+        String marks = String.join(",", Collections.nCopies(wanted.size(), "?"));
         long now = db.now().toEpochMilli();
         return db.locked(
                 c -> {
@@ -100,9 +107,16 @@ public final class Outbox {
                     try (PreparedStatement ps =
                             c.prepareStatement(
                                     "SELECT id,dedup_key,channel,severity,subject,body,attempts FROM outbox"
-                                            + " WHERE sent_at IS NULL AND next_try_at<=? ORDER BY id LIMIT ?")) {
-                        ps.setLong(1, now);
-                        ps.setInt(2, limit);
+                                            + " WHERE sent_at IS NULL AND next_try_at<=?"
+                                            + " AND channel IN("
+                                            + marks
+                                            + ") ORDER BY id LIMIT ?")) {
+                        int i = 1;
+                        ps.setLong(i++, now);
+                        for (Channel ch : wanted) {
+                            ps.setString(i++, ch.name());
+                        }
+                        ps.setInt(i, limit);
                         try (ResultSet rs = ps.executeQuery()) {
                             while (rs.next()) {
                                 Channel ch = Channel.valueOf(rs.getString("channel"));

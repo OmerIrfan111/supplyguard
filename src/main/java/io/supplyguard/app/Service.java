@@ -367,22 +367,21 @@ public final class Service implements AutoCloseable {
                     r.name(), Optional.empty(), Optional.of("The default branch has no commits"));
             return false;
         }
+        // Queue first, then remember the commit: if queueing fails, the next check finds it
+        // again. A commit queued twice is dropped as a repeat.
+        boolean queued = !head.equals(r.lastHead()) && queue.enqueue(push(r.name(), head.get()));
         watched.recordCheck(r.name(), head, Optional.empty());
         boolean codeChecked =
                 codeScans.get(r.name()).map(s -> s.head().equals(head.get())).orElse(false);
         if (!codeChecked) {
             code.ifPresent(f -> f.request(r.name(), branch, head.get()));
         }
-        if (head.equals(r.lastHead())) {
-            return false;
-        }
-        return queue.enqueue(
-                new TelemetryRecord(
-                        "push-" + head.get(),
-                        EventType.PUSH,
-                        r.name(),
-                        Map.of("sha", head.get()),
-                        clock.instant()));
+        return queued;
+    }
+
+    private TelemetryRecord push(String repo, String sha) {
+        return new TelemetryRecord(
+                "push-" + sha, EventType.PUSH, repo, Map.of("sha", sha), clock.instant());
     }
 
     static String readError(String repo, RuntimeException e) {
@@ -523,14 +522,17 @@ public final class Service implements AutoCloseable {
         if (head.isEmpty()) {
             throw new IllegalArgumentException("The default branch of " + repo + " has no commits");
         }
-        watched.recordCheck(repo, head, Optional.empty());
-        code.ifPresent(f -> f.request(repo, branch, head.get()));
         // A push of the same commit would be dropped as a repeat, so a manual scan is queued the
         // way advisory news is: analyse the default branch again.
         Instant now = clock.instant();
         String id = "scan-" + repo + "-" + now.toEpochMilli();
-        return queue.enqueue(
-                new TelemetryRecord(id, EventType.ADVISORY, repo, Map.of("advisory", id), now));
+        boolean queued =
+                queue.enqueue(
+                        new TelemetryRecord(
+                                id, EventType.ADVISORY, repo, Map.of("advisory", id), now));
+        watched.recordCheck(repo, head, Optional.empty());
+        code.ifPresent(f -> f.request(repo, branch, head.get()));
+        return queued;
     }
 
     /**

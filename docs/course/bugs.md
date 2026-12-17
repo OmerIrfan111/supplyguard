@@ -133,6 +133,44 @@ cause and fix.
     minute) from the first ten minutes to the last.
   - Memory stayed flat: median 255 MB, 95th percentile 287 MB, over 106 samples.
 
+## BUG-6: alerts for an unconfigured channel blocked the other channels (phase 8 code)
+
+- **Symptom:** with 100 GitHub alerts waiting and no alert repository set, a Slack alert was never
+  delivered. That setup is the default one plus a Slack address.
+- **Reproduction:** `OutboxTest.bug6_aChannelWithoutADelivererDoesNotBlockTheOthers` (commit
+  ad8de0e, on `bugfix/lost-alerts-and-scans`, before the fix). It failed with "expected: <1> but was: <0>".
+- **Location:** `Outbox.due`, found by reading the code in Ali's review of #13, not by an assertion.
+- **Cause:** `due(100)` took the oldest 100 messages of every channel. The dispatcher skipped those
+  without a deliverer, but they stayed at the front and filled the batch every time.
+- **Fix:** the dispatcher passes the channels it can deliver to, and the query reads only those
+  (commit adb9708).
+
+## BUG-7: a daily report that failed was never made (phase 8 code)
+
+- **Symptom:** if the report file could not be written, that date's report was lost for good.
+- **Reproduction:** `DailyReportTest.bug7_aReportThatFailsIsMadeOnTheNextCall` (commit
+  34b8054, on `bugfix/lost-alerts-and-scans`, before the fix). It failed with "expected: <[2026-12-09]> but was: <[]>".
+- **Location:** `ReportScheduler.runDue`, found by reading the code in Ali's review of #13, not by
+  an assertion.
+- **Cause:** the date is claimed before the report is made, so two processes cannot both make it.
+  Nothing gave the claim back when making the report failed.
+- **Fix:** on failure the claim is released and the next call tries again (commit 712140b).
+  Messages already stored are not stored twice, because their keys repeat.
+- **Still open:** a process killed between the claim and the report still loses that date. The
+  `report now` command can make it by hand.
+
+## BUG-8: a new commit could be recorded as seen without being queued (phase 9 code)
+
+- **Symptom:** if storing the event failed, or the program stopped at that moment, the commit was
+  not scanned until a newer commit arrived or someone pressed Scan now.
+- **Reproduction:** `ConnectReposTest.bug8_aCommitThatCouldNotBeQueuedIsQueuedAtTheNextCheck`
+  (commit cfdefaa, on `bugfix/lost-alerts-and-scans`, before the fix). It makes the database refuse events once.
+- **Location:** `Service.check` and `Service.scanNow`, found by reading the code of #22, not by an
+  assertion.
+- **Cause:** `recordCheck` saved the commit before `enqueue` stored the event.
+- **Fix:** the event is queued first (commit aaa49eb). If the program stops in between, the
+  commit is queued again and dropped as a repeat.
+
 ## BUG-9: work longer than a lease was started twice and ended the worker (phase 5 code, found in phase 9)
 - **Symptom:** none seen in a real run. An event is leased for 5 minutes, but one fix may take
   up to 40 (two versions, each with up to 10 minutes to install and 10 to test). After 5
@@ -161,6 +199,6 @@ cause and fix.
 ## Still needed
 The course plan wants at least two non-trivial real bugs localized with **runtime
 assertions**. BUG-1 was localized by timing, BUG-2 and BUG-3 by failing test assertions
-(JUnit), BUG-4 and BUG-5 by timing and thread dumps, BUG-9 by reading the code, not by a `checkRep()` or `assert` firing
+(JUnit), BUG-4 and BUG-5 by timing and thread dumps, BUG-6 to BUG-9 by reading the code, not by a `checkRep()` or `assert` firing
 at run time. BUG-5 was inside a `checkRep`, but it was a cost problem, not a failed assertion. We do not invent more: if a
 `checkRep()` assertion catches a real bug before submission, record it here.
