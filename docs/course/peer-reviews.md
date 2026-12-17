@@ -309,6 +309,23 @@ link under each heading goes to it.
 2. `Service.check` records the new head (`watched.recordCheck`) before it queues the event (`queue.enqueue`). If storing the event fails, or the process stops in between, that commit is not scanned until a newer commit arrives or someone presses Scan now. Musa's branch `bugfix/lost-reports-alerts-commits` already reproduces and fixes this as BUG-8.
 3. Each project costs two GitHub calls every 2 minutes (`defaultBranch` and `branchHead`), and the default branch rarely changes. Caching it would halve the calls. When GitHub's rate limit is reached, `readError` only shows a message, and the next try is again 2 minutes later, with no back-off. (As far as I know a personal token is limited to 5,000 requests an hour; that is from the GitHub documentation, not from this repo.)
 
+## #23: Let run start without config.yaml, from any folder
+
+[Review on GitHub](https://github.com/OmerIrfan111/supplyguard/pull/23#pullrequestreview-6386701317)
+
+**Verdict:** would approve.
+
+**Checked:** failing fast, description against code, tests (from the description).
+
+**What is good**
+- `AppConfig.defaults()` is a small, clear definition of "no config file": `llm: {provider: none}` and reports to GitHub only (`AppConfig.java`, lines 173 to 175). The new `none` provider means no model key is needed.
+- The default policy is packaged in the jar, so `run` no longer depends on the folder it is started from for its rules.
+- The missing-token and refused-token messages say what to do instead of "check the name" (`Service.readError` for the 401 case).
+
+**Suggestions**
+1. "From any folder" is only half true. The database defaults to `data/supplyguard.db` (`OpsCommands.java`, line 103) and the reports folder is `Path.of("reports")`; both are relative to the current folder. Starting SupplyGuard from another folder opens a new, empty database with no projects, and nothing says so. Please document it in the README, or default to one fixed folder.
+2. The PR description stops in the middle of the last check ("Started the jar from an empty folder with no config.yaml and a dummy token:") with no result. Please add what was seen.
+
 ## Open follow-ups from the reviews
 
 These are the suggestions that matter most. None of them is fixed by the review commits.
