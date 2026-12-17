@@ -385,6 +385,8 @@ public final class Service implements AutoCloseable {
         // Queue first, then remember the commit: if queueing fails, the next check finds it
         // again. A commit queued twice is dropped as a repeat.
         boolean queued = !head.equals(r.lastHead()) && queue.enqueue(push(r.name(), head.get()));
+        assert head.equals(r.lastHead()) || queue.knows(push(r.name(), head.get()))
+                : "A commit of " + r.name() + " would be recorded as seen without being queued";
         watched.recordCheck(r.name(), head, Optional.empty());
         boolean codeChecked =
                 codeScans.get(r.name()).map(s -> s.head().equals(head.get())).orElse(false);
@@ -541,10 +543,10 @@ public final class Service implements AutoCloseable {
         // way advisory news is: analyse the default branch again.
         Instant now = clock.instant();
         String id = "scan-" + repo + "-" + now.toEpochMilli();
-        boolean queued =
-                queue.enqueue(
-                        new TelemetryRecord(
-                                id, EventType.ADVISORY, repo, Map.of("advisory", id), now));
+        TelemetryRecord scan =
+                new TelemetryRecord(id, EventType.ADVISORY, repo, Map.of("advisory", id), now);
+        boolean queued = queue.enqueue(scan);
+        assert queue.knows(scan) : "A scan of " + repo + " would be recorded without being queued";
         watched.recordCheck(repo, head, Optional.empty());
         code.ifPresent(f -> f.request(repo, branch, head.get()));
         return queued;
