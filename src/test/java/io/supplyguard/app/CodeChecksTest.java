@@ -6,11 +6,15 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import io.supplyguard.actions.Checkout;
 import io.supplyguard.actions.TestResult;
+import io.supplyguard.analyzer.AdvisorySource;
 import io.supplyguard.codescan.CodeFinding;
 import io.supplyguard.codescan.CodeScanException;
 import io.supplyguard.codescan.CodeScanner;
+import io.supplyguard.core.Advisory;
 import io.supplyguard.core.AppConfig;
 import io.supplyguard.core.Channel;
+import io.supplyguard.core.Dependency;
+import io.supplyguard.core.ServiceException;
 import io.supplyguard.core.Severity;
 import io.supplyguard.github.MockGitHub;
 import io.supplyguard.notifier.OutboxTest;
@@ -20,9 +24,11 @@ import io.supplyguard.store.Database;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.Duration;
+import java.time.Instant;
 import java.time.LocalTime;
 import java.time.ZoneOffset;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -48,6 +54,7 @@ class CodeChecksTest {
     private final OutboxTest.TestClock clock = new OutboxTest.TestClock();
     private final List<Path> scanned = new CopyOnWriteArrayList<>();
     private volatile boolean dockerDown;
+    private volatile boolean advisoriesDown;
     private volatile CountDownLatch hang;
 
     /** Reports each line that calls yaml.load, the way a rule would. */
@@ -109,7 +116,20 @@ class CodeChecksTest {
         Service.Parts parts =
                 new Service.Parts(
                         gh,
-                        new EndToEndTest.Feed(),
+                        new AdvisorySource() {
+                            @Override
+                            public List<Advisory> fetchChanges(Instant since) {
+                                return List.of();
+                            }
+
+                            @Override
+                            public List<Advisory> query(Collection<Dependency> dependencies) {
+                                if (advisoriesDown) {
+                                    throw new ServiceException("secret detail", null);
+                                }
+                                return List.of();
+                            }
+                        },
                         Optional.empty(),
                         co,
                         (ws, s) -> new TestResult(0, false, "ok", Duration.ofSeconds(1)),
@@ -255,6 +275,26 @@ class CodeChecksTest {
                 assertEquals(CodeScans.Status.DONE, scan.status());
                 assertEquals(1, scan.findings().size());
             }
+        }
+    }
+
+    @Test
+    void bug15_aLibraryCheckThatFailsIsListedInTheHistory() throws Exception {
+        MockGitHub gh = world("x = 1\n");
+        advisoriesDown = true;
+        try (Database db = Database.open(dir.resolve("l.db"), clock);
+                Service s = service(db, gh, Optional.empty())) {
+            s.connect("me/py", Optional.empty());
+            CheckLog log = new CheckLog(db);
+            long end = System.nanoTime() + Duration.ofSeconds(10).toNanos();
+            while (log.recent(1, Optional.empty()).isEmpty() && System.nanoTime() < end) {
+                Thread.sleep(20);
+            }
+            List<CheckLog.Entry> checks = log.recent(10, Optional.empty());
+            assertEquals(1, checks.size(), "the failed check is listed");
+            assertEquals(CheckLog.Kind.LIBRARY, checks.get(0).kind());
+            assertFalse(checks.get(0).ok());
+            assertFalse(checks.get(0).detail().contains("secret detail"));
         }
     }
 }
