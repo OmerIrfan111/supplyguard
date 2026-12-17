@@ -40,6 +40,10 @@ layout differs a little.
 | D12 | FR-18 | Duplicate alerts | Alerts are stored in an outbox keyed by finding and channel; delivered and retried with backoff |
 | D13 | NFR-3 | How "never merge" is enforced | The GitHub client has no merge or default-branch push operation |
 | D14 | Appendix A | Traceability incomplete | Full table in `docs/traceability.md` |
+| D15 | UC-5, DSL-4 | When a changed policy file is read | At start-up. A file with errors stops the service from starting, with the errors listed |
+| D16 | FR-5 | Transitive dependencies promised for every project | Only for npm projects with a `package-lock.json` (see Deferred) |
+| D17 | FR-19 | "Open items" not defined | The report lists findings, actions and pull requests opened; it has no section for open items |
+| D18 | FR-16, FR-18 | Tickets only for medium and alerts only for critical findings | The policy file decides, as for FR-13; the requirements state what the default policy does |
 
 ## Deferred from 1.1 (stated limits)
 
@@ -59,5 +63,5 @@ in Appendix A.
 
 ## Requirements unchanged
 
-FR-3 to FR-7, FR-10, FR-11, FR-16, FR-17, FR-20 to FR-22, DSL-1, DSL-2, DSL-4 and NFR-1, NFR-2,
+FR-3, FR-4, FR-6, FR-7, FR-10, FR-11, FR-17, FR-20 to FR-22, DSL-1, DSL-2 and NFR-1, NFR-2,
 NFR-4 to NFR-9 keep their 1.0 wording; the design above refines how they are met.

@@ -46,7 +46,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | NFR-9 | Explain every action | PR body and alert text tests in `FixPrFlowTest`, `GitHubActionAdapterTest`; `audit show` | Pass |
 | CLI | Validate policy, view audit | `PolicyValidateCommandTest`, `AuditCommandTest` | Pass |
 | HTTPS | External calls over HTTPS | URL review in `docs/security-review.md` | Pass (review) |
-| UC-1 to UC-5 | Main use cases | `EndToEndTest` | Pass (mocks) |
+| UC-1 to UC-5 | Main use cases | `EndToEndTest` | Pass (mocks). UC-5: a running service can swap its policy, but only tests do so; a changed file needs a restart |
 
 ## Course brief
 
