@@ -3,6 +3,9 @@ package io.supplyguard.llm;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import io.supplyguard.core.ActionType;
 import io.supplyguard.core.Evidence;
 import io.supplyguard.core.RateLimitedException;
@@ -12,12 +15,14 @@ import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
 import java.time.ZoneOffset;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.concurrent.atomic.AtomicInteger;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 
 /**
  * T6.4, FR-9, NFR-3, NFR-8. Partitions. primary: answers, malformed, rate limited, fails, hangs;
@@ -217,5 +222,36 @@ class GuardedLlmClientTest {
                         new MutableClock());
         assertEquals(Reachability.UNKNOWN, c.assess(REQUEST).reachability());
         assertEquals(GOOD, c.assess(REQUEST));
+    }
+
+    @Test
+    void nfr8_eachFailureIsLoggedButNotAnUnsureAnswer() {
+        Logger log = (Logger) LoggerFactory.getLogger(GuardedLlmClient.class);
+        ListAppender<ILoggingEvent> lines = new ListAppender<>();
+        lines.start();
+        log.addAppender(lines);
+        try {
+            LlmClient refused =
+                    r -> {
+                        throw new ServiceException("Gemini returned status 403", null);
+                    };
+            LlmClient garbled =
+                    r -> {
+                        throw new LlmFormatException("untrusted reply text");
+                    };
+            guarded(refused, garbled, 10, new MutableClock()).assess(REQUEST);
+            assertEquals(
+                    List.of(
+                            "Model service failed: Gemini returned status 403",
+                            "No model verdict: the model reply was malformed"),
+                    lines.list.stream().map(ILoggingEvent::getFormattedMessage).toList());
+            lines.list.clear();
+            Assessment unsure =
+                    new Assessment(Reachability.UNKNOWN, Optional.empty(), Set.of(), "not sure");
+            guarded(r -> unsure, null, 10, new MutableClock()).assess(REQUEST);
+            assertEquals(List.of(), lines.list);
+        } finally {
+            log.detachAppender(lines);
+        }
     }
 }
