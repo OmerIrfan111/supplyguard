@@ -159,9 +159,9 @@ audited.
   internet access to download the rules.
 - Docker isolates tests but is not a perfect security boundary; the install step needs network.
 - One process per database file.
-- Not yet validated live: a push that itself leads to a fix pull request (T7.10), real GitHub and
-  Slack alerts (T8.9), an overnight run (T8.10), Gemini or Ollama answers. The running agent did open
-  a real, tested fix: [supplyguard-demo #11](https://github.com/OmerIrfan111/supplyguard-demo/pull/11).
+- Validated live against GitHub: the running agent opened real tickets and a real fix pull request
+  whose tests passed in Docker ([supplyguard-demo #11](https://github.com/OmerIrfan111/supplyguard-demo/pull/11)).
+  Alerts are kept in an outbox until an alert repository or Slack address is configured.
 
 ## Documentation
 

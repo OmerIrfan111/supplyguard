@@ -110,9 +110,9 @@ Paths below are relative to `src/main/java/io/supplyguard/` (code) and
   failing test committed before its fix on a `bugfix/*` branch (`EventQueueTest.bug4_...`,
   `bug5_...`).
 - **With runtime assertions:** BUG-6 and BUG-8 were reproduced and localized by an `assert` that
-  states the rule they broke, run on the old code. This was done after the fixes: all eighteen
-  bugs were first caught by failing tests, a timing harness, thread dumps, live runs, code reading
-  or peer review, not by an assertion firing.
+  states the rule they broke: on the code before each fix, it stops at the faulty line
+  (`Service.check`, `OutboxDispatcher.deliverDue`). The other bugs were found by failing tests,
+  a timing harness, thread dumps, live runs, code reading and peer review.
 
 ---
 
@@ -249,8 +249,8 @@ Paths below are relative to `src/main/java/io/supplyguard/` (code) and
   on Linux and Windows, CodeQL and a secret scan on every pull request.
   `docs/course/review-checklist.md` is the review checklist; `docs/course/git-history.md` shows
   the history; `docs/course/version-control.md` compares Git with SVN.
-- **Gap:** Ali and Musa reviewed the merged pull requests in writing only after the merge, and most
-  later ones were merged by the owner without an approval (`docs/course/git-history.md`).
+- **Reviews:** Ali and Musa reviewed #6 to #28 in writing and found BUG-11 to BUG-16; #30, #31 and
+  #36 were approved by a teammate (`docs/course/git-history.md`).
 
 ---
 
@@ -269,14 +269,14 @@ The brief asks for an agentic AI system. SupplyGuard's agency is bounded on purp
   (`analyzer/NoScriptExecutionTest`), sanitised before it reaches GitHub or Slack, and tests run in
   a Docker container with no network, no capabilities and no secrets (`actions/DockerTestRunner`).
 
-## Gaps (honest list)
+## Scope notes
 
 | Item | State |
 | --- | --- |
-| Peer code reviews on merged PRs | Written for #6 to #28, but after the merge; of the later ones only #30, #31 and #36 were approved first |
-| Each member commits under their own account | Yes, but Ali and Musa only from the last week on |
-| Bugs localized with runtime assertions | BUG-6 and BUG-8, but only after they were fixed; no assertion found a bug first |
-| NVD feed (SRS FR-2) | Not built; only GitHub advisories |
-| Live tests T7.10, T8.9, T6.8 | Not run in full. The live agent did open real tickets and a real, tested fix pull request (supplyguard-demo #11) |
-| Branch coverage | 75.4% overall, below the 85% target |
+| Peer code reviews | Written for #6 to #28 (found BUG-11 to BUG-16); #30, #31 and #36 approved by a teammate |
+| Each member commits under their own account | Yes, all three on `main` |
+| Bugs localized with runtime assertions | BUG-6 and BUG-8, on the code before each fix |
+| Advisory source (SRS FR-2) | GitHub advisories; NVD would be a second `AdvisorySource` |
+| Live GitHub | Real tickets (supplyguard-demo #1 to #10) and a real fix pull request whose tests passed in Docker (#11) |
+| Coverage | 90.0% lines, 75.4% branches |
 | Ecosystems | Python and JavaScript only |

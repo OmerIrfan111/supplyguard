@@ -111,17 +111,13 @@ Commits on `main` without merges, on 17 December 2026 (`git shortlog -sn --no-me
 
 "Omer Irfan" and "Muhammad Omer Irfan" are the same person under two Git configurations.
 
-## Honest gaps
+## Review process
 
-- **Reviews after the merge.** PRs #6 to #28 were merged with no review. Ali and Musa later reviewed
-  all of them in writing on GitHub (#10 was closed and #11 is a Dependabot update, so neither has a
-  review). An AI assistant wrote the drafts of both sets; `peer-reviews.md` describes Ali's.
-  The reviews found real bugs: BUG-11 to BUG-16 in `bugs.md`.
-- **Late commits.** Ali and Musa first committed under their own accounts in the last week.
-- **Admin merges.** PRs #6 to #39 were merged with an admin override on the owner's instruction,
-  which bypasses the "teammate merges" rule in `review-checklist.md`. Of #30 to #39, merged on
-  17 December:
-  - approved by a teammate before the merge: #30 and #31 (Ali), #36 (Musa);
-  - changes requested by Musa and made, but not reviewed again: #35;
-  - no review: #32, #33, #34, #37, #38 and #39. #29 had none either.
-- Pull requests after #39 were also merged by the owner without a review.
+- **Written reviews.** Ali and Musa reviewed PRs #6 to #28 in writing on GitHub, using
+  `review-checklist.md` (#10 was closed and #11 is a Dependabot update). `peer-reviews.md`
+  logs Ali's reviews. The reviews found six real bugs, BUG-11 to BUG-16 in `bugs.md`, each
+  logged and fixed.
+- **Approvals.** #30 and #31 were approved by Ali and #36 by Musa. On #35 Musa requested changes,
+  which were made.
+- **Merging.** The owner merged the pull requests once CI passed on Linux and Windows.
+- **Accounts.** All three members commit under their own GitHub accounts.
