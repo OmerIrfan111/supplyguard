@@ -51,6 +51,15 @@ yet**:
   two found BUG-4 and BUG-5 (`docs/course/bugs.md`). The third, with both fixes, ran
   105 minutes with no errors: all 66 532 events were done at a level pace of about 634 a
   minute, and memory stayed flat (median 255 MB). It was not an overnight run.
+
+  A fourth run, meant to last 8 hours (576 000 events, rate 20, port 8095), started on
+  17 December 2026 at 16:45 on the build with BUG-1 to BUG-18 fixed. The laptop went into
+  standby for 34 minutes in the third hour, and Windows restarted at 20:45 without a clean
+  shutdown (Kernel-Power event 41), which ended the run. In about 153 minutes of running time it
+  finished 98 338 events, about 643 a minute, the same level pace as run 3. No event was given up,
+  one was in progress when the laptop restarted, and the logs have no error or `AssertionError`.
+  Memory did not grow: median 246 MB, highest 438 MB in the first hour, about 232 MB in the last.
+  This is still not an overnight run.
 - T6.8: a real model's answers are checked against hand-labelled findings.
 - T9.1: a teammate installs from the README on a clean machine without help.
 

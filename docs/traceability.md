@@ -39,7 +39,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | NFR-2 | No lost events after a crash | `EngineConcurrencyTest` (T5.7), `EventQueueTest` | Pass |
 | NFR-3 | Never merge or push to the default branch | `GitHubSafetyTest`, `MockGitHub.requireAgentBranch` | Pass |
 | NFR-4 | Secrets only in the environment | `SecretsTest`, `RedactorTest`, `DockerSandboxIT`, gitleaks (T9.3) | Pass |
-| NFR-5 | Continuous operation, retry with backoff | `FeedPollerAgentTest`, `OutboxTest`, `EndToEndTest.t84` | Partial: 105-minute soak run passed (T8.10); no overnight run |
+| NFR-5 | Continuous operation, retry with backoff | `FeedPollerAgentTest`, `OutboxTest`, `EndToEndTest.t84` | Partial: soak runs of 105 and about 153 minutes passed with no errors (T8.10); no overnight run |
 | NFR-6 | Separate modules with specifications | `ContractTagsTest`, package structure, `docs/uml/components.md` | Pass |
 | NFR-7 | Mock LLM and GitHub | `MockLlmClient`, `MockGitHub`, all end-to-end tests | Pass |
 | NFR-8 | Replaceable LLM provider | `LlmFactoryTest`, `ProviderClientTest` | Partial: no live Gemini or Ollama call made |
