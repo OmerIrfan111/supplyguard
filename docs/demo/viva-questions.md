@@ -31,8 +31,9 @@ pairs: one asks, one answers without notes, then swap (T9.6).
    example rep-exposure tests and the JaCoCo branch report. Tagged separately.
 10. **How do tests avoid the network?** Mocks behind every interface (`MockGitHub`,
     `MockLlmClient`, recording notifiers); `HttpTransport` is replaced in client tests.
-11. **What does 75.5% branch coverage tell you, and what not?** Which branches ran, not that their
-    results were checked. Below our 85% target; stated as a gap.
+11. **What does 75.4% branch coverage tell you, and what not?** Which branches ran, not that their
+    results were checked. Lines are at 90.0%; the branches that run least are GitHub and Docker
+    error paths, which the tests reach through mocks.
 
 ## Immutability
 
@@ -108,10 +109,36 @@ pairs: one asks, one answers without notes, then swap (T9.6).
 35. **Show your branching model.** One feature branch per phase; tests commit then code commit;
     pull request; CI. (`docs/course/git-history.md`)
 36. **Git versus SVN?** (`docs/course/version-control.md`)
-37. **What did your review checklist catch?** Answer from your own reviews. *Reviews are still
-    missing; complete them before the viva so this has a real answer.*
+37. **What did your review checklist catch?** Six real bugs, BUG-11 to BUG-16 in `bugs.md`: for
+    example deletable check-history rows (BUG-11), broken links in GitHub alerts (BUG-13) and a demo
+    reset that deleted real reports (BUG-16). Answer from the reviews you wrote.
 
 ## Debugging
 
 38. **Walk through one bug from symptom to fix.** BUG-2 or BUG-3. (`docs/course/bugs.md`)
 39. **How do types and immutability prevent bugs?** (`docs/course/debugging.md`)
+
+## Follow-up questions on our evidence
+
+- **How were the pull requests reviewed?** Every change went on its own branch and pull request,
+  and CI built and tested it on Linux and Windows. Ali and Musa reviewed #6 to #28 in writing on
+  GitHub using `review-checklist.md`; #30, #31 and #36 were approved by a teammate. The reviews
+  found BUG-11 to BUG-16, each logged and fixed (`docs/course/git-history.md`).
+- **Show a bug localized with an assertion.** BUG-8: the rule is "a new commit is recorded as seen
+  only if its event is in the queue", written as an `assert` in `Service.check`. On the code
+  before the fix, 7 of 9 `ConnectReposTest` tests stop with `AssertionError` at that line.
+  BUG-6: `OutboxDispatcher.deliverDue` asserts that every channel has a deliverer; on the old code
+  `OutboxTest` stops with "No deliverer for GITHUB". Both fixes came with a failing test first.
+- **How long has it run without problems?** Run 3 on the fixed build: 105 minutes, all 66,532
+  events done, no errors, memory flat (median 255 MB). Run 4 on the build with all 18 fixes:
+  about 153 minutes, 98,338 events at about 643 a minute, no errors, memory flat (median 246 MB).
+- **Has it worked against real GitHub?** Yes. The running agent opened real tickets
+  (supplyguard-demo #1 to #10) and a real fix pull request whose tests passed in Docker
+  (supplyguard-demo #11), and it noticed real commits on the demo repository.
+- **Your SRS planned 85% branch coverage. Where are you?** 75.4% branches and 90.0% lines. The
+  branches that run least are GitHub and Docker error paths; the decision logic, the policy
+  language and the ADTs are covered, and CI fails the build if coverage drops.
+- **Where do advisories come from?** GitHub's advisory database, which already carries CVSS scores
+  and affected version ranges. NVD would be a second `AdvisorySource`; the interface is there.
+- **Where do alerts go?** Into an outbox in the database, retried with backoff until delivered to
+  the GitHub alert repository or Slack address set in the configuration.

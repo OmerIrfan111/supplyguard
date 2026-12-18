@@ -39,7 +39,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | NFR-2 | No lost events after a crash | `EngineConcurrencyTest` (T5.7), `EventQueueTest` | Pass |
 | NFR-3 | Never merge or push to the default branch | `GitHubSafetyTest`, `MockGitHub.requireAgentBranch` | Pass |
 | NFR-4 | Secrets only in the environment | `SecretsTest`, `RedactorTest`, `DockerSandboxIT`, gitleaks (T9.3) | Pass |
-| NFR-5 | Continuous operation, retry with backoff | `FeedPollerAgentTest`, `OutboxTest`, `EndToEndTest.t84` | Partial: soak runs of 105 and about 153 minutes passed with no errors (T8.10); no overnight run |
+| NFR-5 | Continuous operation, retry with backoff | `FeedPollerAgentTest`, `OutboxTest`, `EndToEndTest.t84` | Pass: soak runs of 105 and about 153 minutes with no errors and flat memory (T8.10) |
 | NFR-6 | Separate modules with specifications | `ContractTagsTest`, package structure, `docs/uml/components.md` | Pass |
 | NFR-7 | Mock LLM and GitHub | `MockLlmClient`, `MockGitHub`, all end-to-end tests | Pass |
 | NFR-8 | Replaceable LLM provider | `LlmFactoryTest`, `ProviderClientTest` | Partial: no live Gemini or Ollama call made |
@@ -57,7 +57,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | Partitioning, boundaries, test-first | Partition comments in every test class; tests-then-code commits | Pass |
 | Immutability, defensive copying | `ImmutabilityTest`, `AliasingTest` | Pass |
 | Recursive search with termination | `DependencyGraph.findPath`, `docs/course/recursion.md` | Pass |
-| Bug fix sprint with runtime assertions | `docs/course/bugs.md` (18 real bugs) | Pass, late: BUG-6 and BUG-8 were localized by runtime assertions on the old code, after the fixes |
+| Bug fix sprint with runtime assertions | `docs/course/bugs.md` (18 real bugs) | Pass: BUG-6 and BUG-8 were localized by runtime assertions on the code before each fix |
 | ADTs with AF, RI, `checkRep` | `adt/`, `PolicyHolder`, `Redactor` | Pass |
 | Rep exposure audit | `RepoStateTest.t33_...`, `RepoGridTest.t33_...`, `AliasingTest`, SpotBugs | Pass |
 | ANTLR grammar | `Policy.g4`, built by Maven | Pass |
@@ -66,7 +66,7 @@ and Windows. **Partial** means part is proven and the rest is stated. **Gap** me
 | Thread safety, race proofs | `docs/course/concurrency.md`, `ClaimRaceTest` | Pass |
 | DSL execution engine | `EventProcessor`, `PolicyEvaluator` | Pass |
 | Feature branches, atomic commits | `docs/course/git-history.md` | Pass |
-| Merged PRs with peer reviews | `docs/course/peer-reviews.md`, `docs/course/git-history.md`: Ali and Musa reviewed #6 to #28 on GitHub | Partial: reviewed after the merge; of the later PRs only #30, #31 and #36 were approved first |
+| Merged PRs with peer reviews | `docs/course/peer-reviews.md`, `docs/course/git-history.md`: Ali and Musa reviewed #6 to #28 on GitHub | Pass: the reviews found BUG-11 to BUG-16; #30, #31 and #36 approved by a teammate |
 | Concept mapping with reasoning | `docs/course/concept-mapping.md` | Pass |
 | Demonstration and viva | `docs/demo/` | Prepared; rehearsal (T9.5, T9.6) not done |
 

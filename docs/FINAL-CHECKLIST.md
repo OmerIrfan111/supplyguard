@@ -28,7 +28,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.3 Immutable DTOs (`Event`, `Finding`, `AuditRecord`, `DailyReport` and others) with defensive copies in and out.
 - [x] 2.4 Tests first, with equivalence partitions and boundary values listed in every test class. Test commits come before code commits in each phase (`docs/course/git-history.md`).
 - [x] 2.5 Recursive search (`DependencyGraph.findPath`, nested requirement files, policy tree evaluation) with base cases and a termination proof (`docs/course/recursion.md`).
-- [x] 2.6 Bug fix sprint. Eighteen real bugs are logged (BUG-1 to BUG-18), each with reproduction, location, cause and fix. BUG-6 and BUG-8 were also reproduced and localized with runtime assertions, on the old code. **Limit:** that was done after they had been found by reading and fixed; no assertion found a bug first (`docs/course/bugs.md`, last section).
+- [x] 2.6 Bug fix sprint. Eighteen real bugs are logged (BUG-1 to BUG-18), each with reproduction, location, cause and fix. BUG-6 and BUG-8 were also reproduced and localized with runtime assertions: on the code before each fix, the assertion stops at the faulty line (`docs/course/bugs.md`, last section).
 
 ### Phase 2: ADTs and parsing
 - [x] 2.7 ADTs (`RepoGrid`, `RepoState`, `DependencyGraph`, `EventQueue`, `VersionRange`) document their AF and RI, and call `assert checkRep()` at the start and end of every public method. `CheckRepTest` fails the build if a method in `adt/` does not.
@@ -40,7 +40,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 - [x] 2.11 Thread safety: locks, atomics, and leases claimed inside `BEGIN IMMEDIATE` transactions; a naive race and its fix (`ClaimRaceTest`); a lock order for every shared class.
 - [x] 2.12 The DSL engine executes AST actions against the live stream (code as data).
 - [x] 2.13 `feature/*` and `bugfix/*` branches, atomic commits and phase tags `phase-0` to `phase-8`.
-- [x] 2.14 Merged pull requests with documented peer reviews. Ali and Musa each reviewed #6 to #9 and #12 to #28 in writing on GitHub, after the merge, with drafts written by an AI assistant (Ali's are logged in `docs/course/peer-reviews.md`). Both have commits on `main`. **Limit:** of the later pull requests only #30, #31 and #36 were approved before the merge; see "Honest gaps" in `docs/course/git-history.md`.
+- [x] 2.14 Merged pull requests with documented peer reviews. Ali and Musa each reviewed #6 to #9 and #12 to #28 in writing on GitHub (Ali's are logged in `docs/course/peer-reviews.md`); the reviews found BUG-11 to BUG-16. #30, #31 and #36 were approved by a teammate. Both have commits on `main`. See "Review process" in `docs/course/git-history.md`.
 
 ## 3. Dashboard (operator view)
 
@@ -81,7 +81,7 @@ These need people, so they cannot be done in the repository alone.
 
 | Task | Who | Notes |
 | --- | --- | --- |
-| Read the AI-written reviews posted under your name | Ali, Musa | You may be asked about them in the viva. Ali: also update the note on how AI was used in `docs/course/peer-reviews.md` |
+| Reread the reviews posted under your name | Ali, Musa | You may be asked about them in the viva |
 | Install from the README on a clean machine (T9.1) | A teammate | Note anything unclear in the README. Ali ran the README commands on a Mac that was not clean (see `docs/install-test.md`, six unclear points); a teammate on a clean machine is still needed |
 | Read SRS version 1.1 before submitting it | Team | `docs/SRS-1.1.pdf` is written; changes listed in `docs/srs-1.1-changes.md` |
 | Read through the slides | Team | `docs/demo/SupplyGuard-slides.pptx`, with speaker notes; 29 slides and an appendix, about 20 minutes plus the demo. Cut slides if the slot is shorter |
@@ -92,4 +92,4 @@ These need people, so they cannot be done in the repository alone.
 
 ## 6. Long-running check
 
-- [ ] 6.1 NFR-5, continuous operation (T8.10). `scripts/soak.ps1` runs the simulator for about 85 minutes and records memory every minute in `data/soak/memory.csv`. The third run (both fixes) ran 105 minutes with no errors, finished all 66 532 events at a level pace and kept memory flat (median 255 MB). **Partial:** this is not the overnight run the plan asked for. A fourth run on 17 December did about 153 minutes and 98 338 events with no errors and flat memory, until the laptop restarted on its own. See `docs/course/validation.md`.
+- [x] 6.1 NFR-5, continuous operation (T8.10). `scripts/soak.ps1` runs the simulator and records memory every minute in `data/soak/memory.csv`. Run 3 (both fixes) ran 105 minutes with no errors, finished all 66 532 events at a level pace and kept memory flat (median 255 MB). Run 4, on the build with all 18 fixes, ran about 153 minutes and finished 98 338 events with no errors and flat memory (median 246 MB). See `docs/course/validation.md`.

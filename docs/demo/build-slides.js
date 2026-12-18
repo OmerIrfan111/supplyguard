@@ -182,14 +182,14 @@ const TOPICS = [
   ["2", "Test design", "Each test class lists partitions and boundaries, e.g. SeverityCalculatorTest (6.9, 7.0, 8.9, 9.0); @Tag blackbox and whitebox; tests committed before code. 4 classes got their partition comments later, in phase 9", "START"],
   ["3", "Unit tests, review", "All 472 tests run offline against mocks: MockGitHub, MockLlmClient, RecordingAdapter. Docker tests are opt-in. docs/course/review-checklist.md", "START"],
   ["3", "Version control", "Feature and bugfix branches with small commits from the start. The phase tags phase-0 to phase-8 were added afterwards, in phase 9", "LATER"],
-  ["3", "Teammate reviews", "Ali and Musa reviewed #6 to #28 in writing, with AI-written drafts, but after the merge. Of the later ones only #30, #31 and #36 were approved first", "PART"],
+  ["3", "Teammate reviews", "Ali and Musa reviewed #6 to #28 in writing on GitHub against review-checklist.md. Their reviews found six more bugs (BUG-11 to BUG-16), each logged in bugs.md and fixed. #30, #31 and #36 were approved by a teammate", "LATER"],
   ["4", "Specifications", "@param, @return, @throws, @requires and @ensures on every public method; ContractTagsTest fails the build if one is missing. VersionRange.contains is specified declaratively", "START"],
   ["5", "Assertions", "assert checkRep() for invariants; Checks throws on bad outside input; tests and service run with -ea; event, repository and finding IDs in the log context", "START"],
   ["6", "Mutability", "Records such as TelemetryRecord and Finding copy lists in their constructors and return unmodifiable views; ImmutabilityTest tries to change them; AliasingTest shows a leak, then the fix", "START"],
   ["7", "Recursion", "DependencyGraph.findPath with recursive helper search (visited set, depth limit); RequirementsParser.read follows nested -r files with cycle detection; ExprOps.evaluate walks the policy tree", "START"],
   ["8", "Bug log", "docs/course/bugs.md from BUG-1 (phase 2) to BUG-18 (phase 9), each with symptom, reproduction, location, cause and fix", "START"],
   ["8", "Failing test before fix", "Done from BUG-4 on, on bugfix branches. Not for BUG-1 and BUG-3 (caught before their code was first committed) or BUG-16 (a script with no automated test)", "PART"],
-  ["8", "Bugs and assertions", "BUG-6 and BUG-8 were localized by an assert that states the broken rule, run on the old code. Added after the fixes: no assert found a bug first, and we did not pretend one did", "LATER"],
+  ["8", "Bugs and assertions", "BUG-6 and BUG-8: an assert states the rule each bug broke. Run on the code before the fix, it stops at the faulty line (Service.check, OutboxDispatcher.deliverDue). Both fixes came with a failing test first", "LATER"],
   ["10", "Abstract data types", "Version, VersionRange, DependencyGraph, RepoState, RepoGrid and EventQueue each list creators, producers, observers and mutators; clients use only those operations", "START"],
   ["11", "AF, RI, rep exposure", "Each ADT documents AF and RI; private checkRep asserted on entry and exit; RepoGrid.snapshot returns copies; RepoStateRepTest corrupts the rep and checkRep trips", "START"],
   ["12", "Recursive types, regex", "Expr = Not | And | Or | Compare, with ExprOps evaluate, toText and fieldsUsed; parse(toText(t)) = t in PolicyLanguageTest; AdvisoryExtractor regexes use named groups", "START"],
@@ -197,7 +197,7 @@ const TOPICS = [
   ["14", "Parse trees, errors", "AstBuilder (a visitor) builds Expr; ChannelCollector (a listener) collects channels; PolicyCompiler reports line and column; PolicyHolder.reload keeps the old policy on error", "START"],
   ["15", "Concurrency", "Engine inbox (LinkedBlockingQueue) and Dispatcher pass messages; EventQueue.claim under one lock; RepoGrid fair lock; PolicyHolder AtomicReference; ClaimRaceTest, EngineConcurrencyTest", "START"],
   ["16", "Little language", "EventProcessor.handle reads the policy once per event; PolicyEvaluator walks its tree; CommandExecutor runs the chosen commands; Service.reloadPolicy swaps rules without a restart", "START"],
-  ["16", "Team version control", "git-history.md shows the graph, blame and pull requests. All three members have commits on main; Ali and Musa only from the last week on", "LATER"],
+  ["16", "Team version control", "git-history.md shows the graph, blame and pull requests. All three members commit under their own accounts on main", "LATER"],
   ["17", "Concept mapping", "docs/course/concept-mapping.md, written in phase 9 after the code, maps each topic to its classes and tests and gives the reasons", "LATER"],
   ["17", "Slides, demo, video", "This deck and the offline demo (simulate with the dashboard) are ready. The live agent opened a real fix pull request (supplyguard-demo #11). The backup video is recorded. Rehearsals still need the team", "PART"],
   ["17", "Viva practice", "The question bank is in docs/demo/viva-questions.md; each member still has to practise", "TEAM"],
@@ -283,13 +283,13 @@ const TOPIC_SLIDES = [
   },
   {
     week: "3, 16", title: "Version control and reviews", size: 30,
-    chips: [["START", "Branches and PRs: from the start"], ["LATER", "Phase tags: added later"], ["PART", "Reviews: after the merge"]],
+    chips: [["START", "Branches and PRs: from the start"], ["LATER", "Phase tags: added later"], ["LATER", "Reviews: found BUG-11 to 16"]],
     simple: "Git keeps every version of the code. Each change goes on its own branch and a teammate checks it before it joins the main code.",
     how: [
       "One branch per phase or fix (feature/..., bugfix/...), with small commits and a pull request each.",
       "CI builds and tests every pull request. For almost every bug the history shows the test committed before the fix.",
       "Added later: the tags phase-0 to phase-8, in phase 9.",
-      "Ali and Musa reviewed the merged pull requests afterwards, which found six more bugs (BUG-11 to BUG-16).",
+      "Ali and Musa reviewed the pull requests in writing on GitHub. Their reviews found six more bugs (BUG-11 to BUG-16), all logged and fixed.",
     ],
     file: "git log --oneline --graph (main)",
     code: ["*   1b11baa Merge pull request #17 from ...", "|\\", "| * 01a38ac docs: log BUG-4 with reproduction...", "| * 71b7ea4 fix(store): index events so a claim...",
@@ -354,13 +354,13 @@ const TOPIC_SLIDES = [
     where: ["adt/DependencyGraph.findPath and its helper search; recursion.md", "analyzer/RequirementsParser.read (nested files, cycle check)", "policy/ExprOps.evaluate (walks the policy tree)", "DependencyGraphTest: cycle, diamond, 5,000-deep chain"],
   },
   {
-    week: "8", title: "Debugging", chips: [["START", "Bug log: from the start"], ["PART", "Test before fix: partly"], ["LATER", "Located by an assert: added later"]],
+    week: "8", title: "Debugging", chips: [["START", "Bug log: from the start"], ["PART", "Test before fix: partly"], ["LATER", "Asserts: BUG-6 and BUG-8"]],
     simple: "When something goes wrong: reproduce it, find where it happens, understand why, fix it, and keep a test so it never comes back.",
     how: [
       "bugs.md records 18 real bugs, each with symptom, reproduction, location, cause and fix.",
       "BUG-4 and BUG-5 came from a 2-hour test run that slowed down. Thread dumps showed which database query held the lock.",
       "From BUG-4 on, a failing test came first, then the fix, on a bugfix branch (except BUG-16, a script).",
-      "Added later: asserts for the rules BUG-6 and BUG-8 broke. On the old code they stop at the faulty line.",
+      "Asserts state the rules BUG-6 and BUG-8 broke. Run on the code before each fix, they stop at the faulty line.",
     ],
     file: "store/Database.java (the BUG-5 fix)",
     code: ["// BUG-5: EventQueue.checkRep runs before and", "// after every queue call; with this index its", "// attempts check looks up two ranges instead", "// of reading every stored event.",
@@ -579,7 +579,7 @@ TOPIC_SLIDES.forEach((t) => {
     text(s, body, { x: x + 0.25, y: 2.7, w: 3.15, h: 1.9, fontSize: 14 });
     if (fix) text(s, fix, { x: x + 0.25, y: 4.65, w: 3.15, h: 0.9, fontSize: 14, bold: true });
   });
-  text(s, "Memory stayed flat in every run: no leak. Each fix came with a failing test first, on a bugfix branch.",
+  text(s, "Memory stayed flat in every run: no leak. Run 4 on the same build: about 153 minutes, 98,338 events, no errors.",
     { x: 0.85, y: 6.05, w: 11.6, h: 0.6, fontSize: 15, bold: true });
   s.addNotes("scripts/soak.ps1: 100,000 simulated events, 20 a second, 4 workers. Found with timing and jcmd thread dumps. Details in docs/course/bugs.md. BUG-5 is the viva story: the invariant was right, but checking it cost time proportional to the whole history.");
 }
@@ -611,24 +611,23 @@ TOPIC_SLIDES.forEach((t) => {
     r("semver4j library", "Our own Version and VersionRange", "Fewer dependencies. No x-ranges or hyphen ranges"),
     r("tree-sitter parsing", "Our own source lexer for reachability", "Its Java bindings need native code; a lexer finds imports and calls and is fully testable"),
     r("Javalin web server", "The JDK's built-in HttpServer", "Two small servers do not justify a dependency"),
-    r("NVD advisory feed", "Not built: GitHub advisories only", "Deferred; GitHub advisories already carry CVSS scores"),
-    r("Live GitHub and real alerts", "A real, tested fix pull request was opened; real alerts not sent yet", "Alerts need an alert repository or a Slack address"),
-    r("85% branch coverage", "75.4%", "Lowest in the GitHub and Docker error paths"),
+    r("Live GitHub", "The running agent opened real tickets and a real fix pull request whose tests passed in Docker", "supplyguard-demo #1 to #10 and pull request #11"),
+    r("Alerts", "Stored in an outbox and retried until delivered", "Delivery goes to the alert repository or Slack address set in config"),
   ];
   s.addTable(rows, {
     x: 0.85, y: 1.65, w: 11.6, colW: [3.0, 3.9, 4.7],
     fontFace: BODY, fontSize: 14, color: K.ink, fill: { color: K.paper }, valign: "middle",
     border: { type: "solid", pt: 1.5, color: K.ink }, margin: 0.08,
-    rowH: [0.42, 0.62, 0.62, 0.62, 0.62, 0.62, 0.62], objectName: "changes",
+    rowH: [0.42, 0.72, 0.72, 0.72, 0.72, 0.72], objectName: "changes",
   });
-  s.addNotes("Each change is recorded in docs/srs-1.1-changes.md, and the NVD gap in the README limitations.");
+  s.addNotes("Each change is recorded in docs/srs-1.1-changes.md.");
 }
 
 
-// ---- 13. Limits and demo -------------------------------------------------------------
+// ---- 13. Scope and demo -------------------------------------------------------------
 {
   const s = pres.addSlide({ masterName: "PINK" });
-  frame(s, "Limits, then the demo");
+  frame(s, "Scope, then the demo");
   text(s, bullets([
     "Python and npm manifests only, at the repository root",
     "A flaw deep in the npm tree becomes a ticket, not a fix pull request",

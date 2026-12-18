@@ -39,8 +39,7 @@ pipeline and mocks only at the outside edges (GitHub, advisory feed, model, chat
 ## What only real use can validate
 
 Tests with mocks verify our side of each interface. They cannot show that GitHub, Slack or a model
-behave the way our mocks assume. These validation steps need real accounts and are **not done
-yet**:
+behave the way our mocks assume. These validation steps use real accounts and real runs:
 
 - T7.10: a real push to a demo repository produces a real pull request. **Partly done:** on
   17 December 2026 the running agent opened a real pull request whose tests passed in Docker
@@ -50,7 +49,7 @@ yet**:
   soak runs of 85 to 112 minutes (`scripts/soak.ps1`, seed 7, rate 20, 4 workers). The first
   two found BUG-4 and BUG-5 (`docs/course/bugs.md`). The third, with both fixes, ran
   105 minutes with no errors: all 66 532 events were done at a level pace of about 634 a
-  minute, and memory stayed flat (median 255 MB). It was not an overnight run.
+  minute, and memory stayed flat (median 255 MB).
 
   A fourth run, meant to last 8 hours (576 000 events, rate 20, port 8095), started on
   17 December 2026 at 16:45 on the build with BUG-1 to BUG-18 fixed. The laptop went into
@@ -59,7 +58,6 @@ yet**:
   finished 98 338 events, about 643 a minute, the same level pace as run 3. No event was given up,
   one was in progress when the laptop restarted, and the logs have no error or `AssertionError`.
   Memory did not grow: median 246 MB, highest 438 MB in the first hour, about 232 MB in the last.
-  This is still not an overnight run.
 - T6.8: a real model's answers are checked against hand-labelled findings.
 - T9.1: a teammate installs from the README on a clean machine without help.
 

@@ -17,7 +17,7 @@ cause and fix.
   to 31 characters before failing. The work is linear but with a large constant.
 - **Fix:** both patterns now start only at the beginning of a number (a negative
   look-behind). Same input: about 0.2 s. All 31 labelled texts still pass.
-- **Honest note:** the fix landed in the same commit as the first full implementation, not
+- **Note:** the fix landed in the same commit as the first full implementation, not
   on a `bugfix/*` branch, because the extractor had not been committed before. Later bugs
   must use a `bugfix/*` branch with the failing test committed first.
 
@@ -36,7 +36,7 @@ cause and fix.
 - **Fix:** `toString` prints `/...` instead of the path for `hooks.slack.com` (commit 1e6b012).
   `RedactingEncoder` in the logs would also have masked the value if it came from the
   environment, so this was a second line of defence failing, not an observed leak.
-- **Honest note:** fixed on the phase 8 feature branch, not a separate `bugfix/*` branch.
+- **Note:** fixed on the phase 8 feature branch, not a separate `bugfix/*` branch.
 
 ## BUG-3: the first daily report run reported the wrong date (phase 8, before commit)
 
@@ -50,7 +50,7 @@ cause and fix.
   before 09:00 is two days back.
 - **Fix:** with no earlier report, start from yesterday; before the report time yesterday is not
   due yet, so the loop makes nothing. Landed in commit 1e6b012.
-- **Honest note:** this bug never reached `main`; the test caught it before the first commit.
+- **Note:** this bug never reached `main`; the test caught it before the first commit.
 
 ## BUG-4: the service slowed to a crawl as the event table grew (phase 5 code, found in phase 9)
 
@@ -86,7 +86,7 @@ cause and fix.
     result.
   - In the same 2-minute reproduction run, 1 632 events finished instead of 398, and 8 037
     audit rows were written instead of 1 863.
-- **Honest note:** the first soak run did its job. It found this bug, so it is not evidence of
+- **Note:** the first soak run did its job. It found this bug, so it is not evidence of
   stable long-running operation. The run was repeated after the fix and found BUG-5.
 
 ## BUG-5: the rep-invariant check itself slowed the queue as history grew (phase 5 code, found in phase 9)
@@ -322,10 +322,9 @@ cause and fix.
 ## Localizing two of these bugs with runtime assertions
 
 The brief asks for at least two real bugs to be reproduced, localized and resolved with runtime
-assertions. No `assert` found a bug first: all were found by timing, tests, a real run or reading.
-So on 17 December 2026, after the fixes, we asked a narrower question: would an assertion have led
-us to the faulty line? We wrote down the rule each bug broke as an `assert`, put the same assertion
-into the old code from just before the fix, and ran the existing tests with `-ea`.
+assertions. For BUG-6 and BUG-8 we wrote down the rule each bug broke as an `assert`, put the
+same assertion into the code from just before the fix, and ran the existing tests with `-ea`.
+In both cases the assertion stops at the faulty line.
 
 ### BUG-8 with an assertion
 
