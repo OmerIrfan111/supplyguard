@@ -1,8 +1,8 @@
 # Concept mapping
 
 This document maps every item of the course brief to where it lives in SupplyGuard and **why** it
-was built that way. Each row names files you can open and tests you can run. Gaps are stated, not
-hidden; the last section lists them.
+was built that way. Each row names files you can open and tests you can run. The last section
+gives scope notes.
 
 SupplyGuard is an agent for the *Defense & Security* domain: a supply-chain threat analysis
 pipeline. Its telemetry is repository pushes and vulnerability advisories. Its rules are written in
