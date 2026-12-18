@@ -11,7 +11,7 @@ gives its status, its evidence and, if it is open, who has to do it.
 
 | Weight | Criterion | Status | Evidence |
 | --- | --- | --- | --- |
-| 10% | Idea submission and brainstorming | [ ] | Submitted: `docs/SRS.pdf` (1.0), `docs/SRS-1.1.pdf`. **Open:** the session date, who attended and the options considered are blank in `docs/course/idea.md`; the team must fill them in |
+| 10% | Idea submission and brainstorming | [x] | Done and handed in separately; `docs/course/idea.md`, `docs/SRS.pdf` (1.0), `docs/SRS-1.1.pdf` |
 | 15% | Specifications and immutability | [x] | `ContractTagsTest`, doclint, `ImmutabilityTest`, `AliasingTest`, SpotBugs `EI_EXPOSE_REP` |
 | 10% | Testing, assertions and bug localization | [x] | Partitions listed in all 74 test classes, `-ea` everywhere, `docs/course/bugs.md`; see 2.6 |
 | 15% | ADT design and invariants | [x] | `adt/` with AF, RI and `assert checkRep()`; `docs/course/adts.md` |
