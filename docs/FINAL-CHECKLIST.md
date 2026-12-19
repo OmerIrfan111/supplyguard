@@ -84,7 +84,7 @@ These need people, so they cannot be done in the repository alone.
 | Reread the reviews posted under your name | Ali, Musa | You may be asked about them in the viva |
 | Install from the README on a clean machine (T9.1) | A teammate | Note anything unclear in the README. Ali ran the README commands on a Mac that was not clean (see `docs/install-test.md`, six unclear points); a teammate on a clean machine is still needed |
 | Read SRS version 1.1 before submitting it | Team | `docs/SRS-1.1.pdf` is written; changes listed in `docs/srs-1.1-changes.md` |
-| Read through the slides | Team | `docs/demo/SupplyGuard-slides.pptx`, with speaker notes; 29 slides and an appendix, about 20 minutes plus the demo. Cut slides if the slot is shorter |
+| Read through the slides | Team | `docs/demo/SupplyGuard-Presentation.pptx` (PDF beside it), with speaker notes; 37 slides, the last 14 are the demo screenshots |
 | Watch the backup demo video | Team | A captioned screen recording of the real program, without a voice. It is too large for the repository; Omer has the file. Record your own voice over it if the instructor wants one |
 | Rehearse the demo twice from reset (T9.5) | Team | `scripts/reset-demo.ps1` |
 | Viva practice (T9.6) | Team | `docs/demo/viva-questions.md` |
